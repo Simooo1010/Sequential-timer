@@ -22,3 +22,4 @@ Updated: 2026-11-06. This is a concise project handoff; `docs/SPEC.md` is the dr
 - Revisited finished activity at 00:00 waits for explicit Add time, Restart, or Continue to next.
 - Owner requests a visible web download option for real Windows and Mac programs. Packaging, distribution, signing, updates and support remain undecided. A separate build chat is intended after design and complete spec approval, beginning with a Vercel project and repository connection.
 - Installed desktop apps: core timer works locally and offline without an account; sign-in enables sync. Sync behavior still needs specification.
+- Owner requests an application-built desktop picture-in-picture mode rather than native picture-in-picture. Exact presentation, controls and window behavior need confirmation.

@@ -113,3 +113,7 @@ Removed the unselected timeline and card planning alternatives. Figma contains a
 The web experience should offer a visible way to download a real Windows or Mac program. The installation, signing, distribution, update and offline details require owner decisions before those screens or implementation can be finalized. Do not equate a browser install prompt with a native program without agreement.
 
 Owner decision: the installed Windows and Mac apps should allow core timer use locally and offline without an account. Sign-in enables sync. Account prompts must not imply that sign-in is required for the local core timer.
+
+## Desktop picture-in-picture
+
+The owner requested a custom picture-in-picture experience built for the desktop application rather than the operating system's native picture-in-picture feature. Design its compact view and define what it displays, its controls, placement and window behavior with the owner before implementation. A floating-window interpretation is provisional until confirmed.
