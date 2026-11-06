@@ -2,6 +2,8 @@
 
 **Status:** Discovery and design in progress. Not approved for implementation.
 
+**Owner acknowledgement, 2026-11-06:** The owner replied “Yes, I approve” after being told the specification remained incomplete and that the remaining work needed to be completed before explicit approval. Record this as approval of the current direction; it does not establish that the remaining requirements, dependencies, security design, designs and acceptance criteria are complete. Implementation remains gated on approval of the completed spec.
+
 ## 1. Goal
 
 Help people maintain focus by planning a sequence of small, clearly named activities with specified durations. During a sequence, make the current activity and countdown prominent so the user knows what to do now and can move through the planned work with less interruption. The product is inspired by Focus Sprints, not a guarantee of increased productivity.
@@ -10,23 +12,71 @@ Help people maintain focus by planning a sequence of small, clearly named activi
 
 - Support sequences of activities and optional breaks, with automatic or manual transition modes.
 - Display the current activity and countdown prominently, with previous and next activities minimally visible. Distinguish work from breaks.
-- Offer a website and an installable computer experience, usable offline and online.
+- Offer a website and an installable Windows experience, usable offline and online. macOS is excluded from version 1.
 - Store previous timers and related data, with accounts and synchronization between local and cloud data when online.
-- Let users describe a sequence in natural language for AI-assisted creation. Explore free Grok or OpenRouter options; offline AI should be unavailable or use a local model according to user choice. Provider capabilities, pricing, privacy and feasibility require verification.
+- Let users describe a sequence in natural language for AI-assisted creation. Explore free Groq or OpenRouter options; version 1 does not include offline AI. A possible later integration would use the user's own local model. Provider capabilities, pricing, privacy and feasibility require verification.
 - Explore a database alternative to Supabase; no provider is selected.
 - Light-mode visual direction: ivory background, bold red and orange details, bold sans-serif typography. A separate design chat is developing a design system and Figma mockups.
 
 ## 3. Data and integration scope
 
-Undecided. Define exact entities, retention, account and sync behavior, external systems, permitted writes, and privacy requirements before implementation. No external data writes are currently specified or authorized by this document.
+The owner intends accounts, synchronization, history, backups, and account-linked AI provider keys. Guest data stays locally until the user chooses to sign in and sync; account deletion removes cloud data while preserving Windows-local data unless separately selected. The precise entities, retention, permitted external resources and writes, security architecture, provider configuration, and privacy requirements remain to be specified before implementation. No external data writes are currently authorized by this draft.
 
 ## 4. Open product decisions
 
-Define supported operating systems and browsers; timer behavior during sleep, closure, background operation and connectivity changes; editing and recovery; work/break transitions and alerts; account and offline conflict handling; AI setup and review; accessibility; supported themes and screen sizes; privacy; data export and deletion; deployment; and success criteria. Review these with the owner rather than treating this list as final requirements.
+Reconcile the decision log below into detailed acceptance criteria, including supported OS and browser versions; timer edge cases, editing and recovery; sync and import conflict handling; AI key security and provider behavior; accessibility; mobile and dark-mode designs; data retention and deletion; dependencies, hosting and free-tier limits; installer signing and updates; test devices; and success criteria. Review material unresolved choices with the owner rather than treating proposed behavior as approved.
 
 ## 5. Build order
 
-To be agreed after discovery and design. Steps must be independently testable and reviewable.
+**Proposed, not approved:** Each step requires its own preflight, dependency approval, branch, applicable checks and draft PR. The order and underlying stack remain open until the complete spec is approved.
+
+1. Create the requested Vercel project and connect the target GitHub repository, subject to verified free-plan eligibility and configuration permissions.
+2. Establish the approved application foundation and local persistence, then implement and test the offline sequence and timer logic.
+3. Build the responsive planning, focus, handoff, dashboard and history experiences in English and Italian, including light and dark themes.
+4. Add Windows packaging, compact window, installation and update experience; hold public Windows release if the free trusted-signing and safe-installation gate is not satisfied.
+5. Add approved accounts, opt-in local-data sync and conflict resolution, export/restore and deletion.
+6. Add signed-in AI planning using account-linked user-supplied keys and approved online providers.
+7. Complete independent review, accessibility and device QA, security verification and separate production authorization.
+
+The implementation order may need adjustment after architecture and provider feasibility are verified. A step is not permission to use an unapproved dependency or write to an unapproved external resource.
+
+## 5.1 Acceptance criteria captured so far
+
+- A guest can create and run a sequence locally on Windows and in the browser; after the first web visit the core timer should work offline, subject to verified browser limitations. A planning draft survives closing the app through local autosave.
+- Running timers use elapsed real time through sleep and closure. Automatic mode advances across elapsed activities and shows a completion summary if the entire sequence has elapsed. Manual mode waits at the first finished activity.
+- Running sessions offer pause, skip, back and early end. Future activities can be edited and reordered. Skip is recorded and follows the chosen transition mode. Early end saves a partial history record.
+- Returning to an unfinished activity defaults to resuming its remaining time, with restart available. A revisited finished activity at zero waits for an explicit add-time, restart or continue choice.
+- A user may export and import sequences and history. Import adds to existing data and avoids matching duplicates where possible; exact matching and validation remain open.
+- An account is optional for the core timer. Signing in offers to sync guest sequences and history. Sync conflicts preserve both versions for the user to resolve. Account deletion removes cloud data and preserves Windows-local data unless separately selected for deletion.
+- AI is online-only in version 1, requires sign-in and a user-provided, account-linked provider key, and offers review before suggestions are added or replace a plan. Provider, key security, failure behavior and cost limits need verification.
+- The website supports desktop and mobile, offers a Windows download, and follows system light/dark mode. Windows includes an always-on-top compact view showing activity, countdown, pause/resume and a return control. Both experiences support English and Italian.
+- Activity-end sound and notifications default on where permissions allow, with separate controls. When online services reach limits, affected features explain the problem and the local timer remains usable.
+
+These are a consolidation of owner direction, not a complete or approved specification. Definitions of time, metrics, limits, error handling and device acceptance remain open.
+
+## 5.2 Proposed defaults for owner review
+
+The owner delegated routine remaining choices to the agent on 2026-11-06. The following are recommendations, not verified provider capabilities or spec approval. Revisit any that prove infeasible, affect security or contradict an owner decision.
+
+- Keep active sessions device-local, even when signed in; synchronize completed session records and saved sequences, not live timer control. Retain saved sequences and history until the user deletes them or their account, subject to a documented provider backup-retention limit. Allow deletion of individual records after confirmation.
+- Warn before saving an AI key and before generating if the provider account could incur charges. Offer only models presented as free by the selected provider where this can be verified, but never guarantee that a user's provider account cannot incur charges. Show provider, model and a privacy notice before sending a prompt; never transmit prompts or keys before an explicit user action. Permit key replacement and removal; do not include keys in exports, logs or analytics.
+- Use a versioned, validated JSON backup containing sequences and history, with stable record identifiers for duplicate detection. Preserve existing records; report duplicates and invalid records before import. Reject invalid files without partial changes. Ask the user before importing; never treat a backup as executable code.
+- A plan has named work or break activities, positive durations, optional notes and a chosen transition mode. Allow creating, editing, deleting and reordering draft and saved activities. Preserve the original scheduled duration and record actual focus time separately. A session snapshots its plan so later edits to saved sequences do not rewrite prior history. Bounds, precision and input validation must be finalized with the selected architecture and recorded before implementation.
+- Count completed activities only when they finish, not when skipped. Count a session as completed only when its final activity finishes; early-ended sessions remain in history but do not count as completed. Dashboard focus time uses actual unpaused work time and excludes breaks. The daily/weekly chart groups activity by the user's local date; label the selected period clearly.
+- If a running activity has ten seconds or less remaining, show the automatic handoff immediately. If there is no next activity, show completion at zero. A pause freezes the countdown and resuming continues it. Manual mode waits at zero; automatic mode advances at zero. The app must recover from crashes without silently discarding the saved plan or history. A clock discrepancy requires a warning and user choice; define detection and recoverable choices during technical design.
+- Sound and notification controls default on, but browser/OS permission is requested in context and denial does not block the timer. Notifications cannot be promised while the app is closed or the computer is asleep; on return, show the resulting state and do not fabricate alerts.
+- Prefer accessible keyboard operation, visible focus, text labels in addition to color, reduced-motion support and WCAG 2.2 AA as the proposed accessibility target. Test both themes and English/Italian across agreed desktop and mobile sizes; the owner tests the real Windows device and a mobile device if available. Record exact browser/OS versions before release.
+- Account security must include verified email for password accounts, password reset, secure sessions, rate-limiting, authorization checks for each user's data, encryption in transit and encryption at rest for provider keys, no secret values in logs, and explicit reauthentication and confirmation before deletion. Exact services, key-management design, retention and deletion of backups require security review and feasibility verification before approval for implementation. Do not promise zero risk.
+- Windows updates must come from a verified trusted source, preserve user data and present an explicit install choice. Do not instruct users to disable security controls. Public Windows distribution remains blocked unless a free trustworthy signing/distribution route and safe installation are verified. Free plans are subject to quotas and terms; no paid plan, credential or payment commitment is authorized.
+
+## 5.3 Outstanding specification and release work
+
+- Review [implementation proposal](IMPLEMENTATION-PROPOSAL.md), including the proposed stack, data and security architecture, behavioral limits and acceptance criteria. Obtain dependency approval and verify account-specific free eligibility, OAuth, exact external resources and write scope before the relevant steps. The proposal is not evidence that those checks have passed.
+- Complete mobile and dark-mode designs, compact window and installer flows, account/sync/error states, accessibility review and owner design review. The separate design chat may be editing Figma; coordinate before overlapping changes.
+- Review and validate the proposed timer, recovery, sync and import rules in the implementation proposal. Establish provider-specific backup retention/deletion timing and actual supported/tested browser and OS versions.
+- Define a free, safe update and Windows signing/distribution route; test installation, recovery and updates on the owner's Windows PC. Verify authenticated providers using authorized disposable accounts and data. Complete independent review, security checks, visual/device QA, and obtain separate production authorization.
+
+Until these items are resolved and the complete spec is explicitly approved by the owner, the project remains in specification/design. Neither the delegated routine choices nor a request for a new build chat constitutes spec approval.
 
 ## 6. Workflow settings
 
@@ -66,3 +116,33 @@ Owner direction, 2026-11-06: the online platform should provide a way to downloa
 Owner decision, 2026-11-06: the installed Windows and Mac apps should support the core timer locally and offline without requiring an account. Signing in enables synchronization; exact sync behavior remains to be specified.
 
 Owner direction, 2026-11-06: the desktop app should offer an application-built picture-in-picture experience rather than relying on a native picture-in-picture feature. Its content, controls, placement, always-on-top behavior and supported operating-system details remain to be designed with the owner.
+
+Owner decisions, 2026-11-06: the custom desktop compact view is a floating window that stays above other applications and displays the current activity, countdown, pause/resume, and a control to return to the full app. Placement and other controls remain open.
+
+Owner decision, 2026-11-06: a running timer continues counting elapsed real time during computer sleep and app closure. Recovery, automatic transitions across multiple elapsed activities, notifications, and clock-change handling remain to be specified.
+
+Owner decision, 2026-11-06: when offline edits conflict during sync, preserve both versions and let the user decide. The conflict-resolution interface and behavior for other data types remain open.
+
+Owner direction, 2026-11-06: version 1 offers online AI only, using free models from Groq or OpenRouter, subject to verifying availability, terms, costs, privacy and feasibility. Manual sequence creation remains available offline. Offline AI is excluded from version 1. A later optional integration may let users connect their own local model; the product does not provide that model, and integration options remain to be defined.
+
+Owner decisions, 2026-11-06: when time elapses while the user is away, automatic mode advances through elapsed activities and shows the current activity on return; manual mode stops at the first finished activity and waits for the user. Provide a sound and desktop notification when an activity finishes, with separate options to disable each. Notification behavior when the computer is asleep or the application is closed remains to be specified and checked against platform capabilities.
+
+Owner confirmation, 2026-11-06: the Windows PC used for development is a test device. Its supported OS version and a Mac test device or verification arrangement remain to be established.
+
+Owner decisions, 2026-11-06: version 1 includes Windows and excludes macOS because the owner has no Mac for testing. The earlier Windows-and-Mac download direction is superseded for version 1. Offer functional email/password, Google, Microsoft and Apple sign-in, subject to the necessary provider accounts and configuration. Users can export their data and delete their account and data. Online AI uses the user's own provider API key. Exact export format, deletion scope and timing, key storage and provider setup remain to be specified and verified.
+
+Owner decisions, 2026-11-06: the website should offer the same product experience as the Windows app and provide a visible Windows download. Design and verify the complete download and installer journey to a high standard; packaging, signing, updating and platform-specific limitations remain to be resolved. On sign-in, offer to synchronize sequences and history created locally before sign-in. Deleting an account removes cloud data while preserving Windows-local data unless the user also chooses local deletion. AI provider keys are associated with the user's account. The owner requests security safeguards suitable for a public product; define, review and test the protections, including secure key handling and account/data access, before approval and release. Key architecture, recovery, consent and exact parity across platform-specific features remain open.
+
+Owner decision, 2026-11-06: the web timer can be used without an account, with data stored in that browser until the user chooses to sign in. Offer to synchronize existing browser-local sequences and history on sign-in. Browser storage persistence and offline capabilities require explicit specification and verification.
+
+Owner decisions, 2026-11-06: after the website has been opened once, its core timer should work offline in that browser, subject to browser storage and caching limitations. The Windows app should check for updates and offer installation while preserving user data. The project must be built and operated completely free; provider limits, signing and distribution feasibility must be verified and any unavoidable costs or incompatibilities brought to the owner before commitments. If an entire automatic sequence elapses while the app is closed or asleep, mark it complete and show its summary on reopening. AI requires sign-in because provider keys are account-linked; core timer and manual planning do not require an account.
+
+Owner decisions, 2026-11-06: the product is non-commercial. If no free Apple sign-in route is available, postpone Apple sign-in and use email/password, Google and Microsoft in version 1. If no free trusted Windows signing route is available, continue Windows development but hold its public release until installation can be verified safely; the web app can still be offered. These decisions do not establish that free services, signing or release are feasible; investigate and verify their terms, limits and setup before approval and release.
+
+Owner decisions, 2026-11-06: version 1 supports desktop and mobile browsers. Ending a session early saves a partial history entry with elapsed time and completed or skipped activities, marked as ended early. Users can export sequences and history to a downloadable file and import it to restore them; format and conflict behavior remain open. If a free service reaches its usage limit, temporarily stop affected online features with a clear message while keeping the local timer functional.
+
+Owner decisions, 2026-11-06: backup import adds imported data and preserves existing sequences and history; duplicate handling and file validation remain to be specified. When returning to an unfinished activity, default to resuming its remaining time while allowing restart. Enable activity-end sound and notifications by default, subject to device/browser permissions, with controls to disable each. Automatically save a session plan draft locally before the session starts.
+
+Owner decisions, 2026-11-06: version 1 supports English and Italian on web and Windows. Backup import detects matching records and avoids duplicates where possible; matching rules and validation remain to be specified. Users may edit and reorder upcoming activities during a session without changing completed activities. Skipping records the activity as skipped; automatic mode immediately starts the next activity, while manual mode waits for Start next.
+
+Owner decisions, 2026-11-06: choose English or Italian based on device language and offer a manual override. Dashboard focus time counts actual time spent on focus activities, excluding breaks and paused time. Account deletion requires renewed identity verification and explicit deletion confirmation. If the system clock changes during a running session, warn of the discrepancy and offer recovery choices rather than silently changing the recorded session; detection thresholds and recovery details remain open.

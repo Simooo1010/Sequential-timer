@@ -112,8 +112,18 @@ Removed the unselected timeline and card planning alternatives. Figma contains a
 
 The web experience should offer a visible way to download a real Windows or Mac program. The installation, signing, distribution, update and offline details require owner decisions before those screens or implementation can be finalized. Do not equate a browser install prompt with a native program without agreement.
 
+Owner update, 6 November 2026: version 1 targets Windows only; macOS is excluded because no Mac is available for testing. The web download experience should reflect that scope.
+
+Owner update, 6 November 2026: the website should provide the same product experience as the Windows app, with a visible download option. Design and verify the complete Windows download and installation journey to a high standard. Platform-specific differences and installer details remain to be specified.
+
 Owner decision: the installed Windows and Mac apps should allow core timer use locally and offline without an account. Sign-in enables sync. Account prompts must not imply that sign-in is required for the local core timer.
 
 ## Desktop picture-in-picture
 
-The owner requested a custom picture-in-picture experience built for the desktop application rather than the operating system's native picture-in-picture feature. Design its compact view and define what it displays, its controls, placement and window behavior with the owner before implementation. A floating-window interpretation is provisional until confirmed.
+The owner requested a custom picture-in-picture experience built for the desktop application rather than the operating system's native picture-in-picture feature. Design and review its compact view before implementation.
+
+Owner confirmation, 6 November 2026: the compact view should float above other apps and show the current activity, countdown, pause/resume, and a control to return to the full app. Its placement, visual treatment and any additional controls remain to be designed and reviewed.
+
+## Proposed implementation and review contract — 6 November 2026
+
+Use the desktop visual direction for responsive single-column mobile layouts; preserve usable controls at 320 CSS pixels and review 375, 768, 1200 and 1440 pixel widths. Follow system light/dark mode, support English and Italian, retain visible keyboard focus and reduced-motion support, and verify WCAG 2.2 AA contrast and interaction requirements. Use Inter for supporting text subject to license verification. See `docs/IMPLEMENTATION-PROPOSAL.md` for detailed state coverage and acceptance criteria. These are proposals, not evidence that missing mobile, dark, account, sync, AI-error, compact-window or installer screens have been designed or reviewed.
