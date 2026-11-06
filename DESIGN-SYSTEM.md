@@ -28,11 +28,11 @@ These values are initial proposals for discussion, not approved tokens. Contrast
 | Ink | `#28211E` | Primary text and controls |
 | Secondary ink | `#776C63` | Supporting text; verify contrast |
 | Focus red | `#EF2118` | Focus countdown and key accents |
-| Break orange | `#FF6700` | Break countdown and accents; verify contrast |
+| Break orange | `#FF5900` | Break countdown and accents; verify contrast |
 | Break tint | `#FFF0E3` | Secondary break surface |
 | Divider | `#DED6C9` | Subtle separators |
 
-**Typography:** The baseline uses Inter. Three alternative display fonts are proposed in Figma: Bricolage Grotesque ExtraBold, Unbounded Bold, and Archivo Black. The owner has not selected a font. Use Extra Bold for the countdown and selected headings; Bold for activity names; Medium or Regular for supporting information. Countdown digits should remain stable in width where available. Final scale, typeface, and font licensing/availability remain to be checked.
+**Typography:** The owner selected Unbounded Bold for prominent activity titles and countdowns. Inter remains the supporting typeface in the exploration; its final selection remains open. Countdown digits should remain stable in width where available. Final scale, typeface, and font licensing/availability remain to be checked.
 
 **Shape and spacing:** Spacious layouts, thin dividers, rounded activity cards, and pill-shaped primary controls. Initial desktop exploration uses a 1200 × 760 frame. Responsive rules, spacing scale, focus states, and minimum target sizes are pending.
 
@@ -46,7 +46,7 @@ These values are initial proposals for discussion, not approved tokens. Contrast
 
 ## Figma exploration
 
-The Figma file contains three editable desktop frames: **Focus — running**, **Break — running**, and **Plan a sequence**. Text and shapes are editable; this first exploration is not yet a reusable, token-bound component library or an interactive prototype. Sample activity names and durations are illustrative.
+The Figma file contains editable desktop focus and break frames, the selected centered-list planning layout, AI planning and review, handoff and additional core journey drafts. Text and shapes are editable; this first exploration is not yet a reusable, token-bound component library or an interactive prototype. Sample activity names and durations are illustrative.
 
 ## Decisions and open questions
 
@@ -55,10 +55,61 @@ The Figma file contains three editable desktop frames: **Focus — running**, **
 - Define automatic and manual transitions, pause/resume, skip, completion, notification behavior, and interruptions.
 - Define sequence editing, durations and limits, persistence, sync conflict behavior, offline experience, and optional AI flow in the product spec.
 - Decide supported desktop sizes and later mobile layouts, plus required accessibility and device checks.
-- Select a final typeface and accessible state colors; design keyboard focus, reduced motion, and non-color cues.
+- Confirm supporting typography and accessible state colors; design keyboard focus, reduced motion, and non-color cues.
 
 ## Verification and hand-off
 
 All three frames received visual screenshot checks. Responsive layouts, accessibility contrast, component reuse, interactive behavior, and real-device checks remain pending. No application code or production deployment is included. The complete product spec remains unapproved; Strict is the current default, with Autonomous intended after explicit spec approval. Independent code review and production quality gates remain applicable later.
 
 
+
+## Decision update — 6 November 2026
+
+The owner selected Unbounded Bold for the display typography and approved the vivid red direction. A similarly saturated orange is proposed for breaks. The owner selected the centered-list planning layout; the timeline and card alternatives were removed from Figma. The updated mockups are static design explorations; editing controls and transition behavior are not specified or interactive.
+
+
+## Planning and AI direction — 6 November 2026
+
+The owner chose planning option A, the centered list, as the direction. AI assistance should be integrated into the planning screen to help set up timers. Draft Figma frames `04A` and `04B` explore an inline prompt and a review state. Manual creation remains available. The proposed AI flow asks the user to describe their work, generates a draft for inspection, and requires a deliberate add action; when a plan already exists, the owner chose to offer both adding suggestions and replacing the plan. AI availability, privacy, provider, offline behavior, loading and failure states remain to be defined.
+
+**Review mockup update:** `04B` now shows both “Replace plan” and “Add suggested steps”, and a grey “Add steps first” control. The review frame was visually inspected in the browser. This is a static exploration: confirmation, empty-plan handling, replacement behavior, and other states still require design.
+
+
+## Owner decisions — dashboard, transitions, and history (6 November 2026)
+
+- Open the app to a dashboard with a prominent New session action, saved sequences, and useful focus-session data. The owner selected focus time, completed sessions and activities, daily/weekly chart and recent sessions; precise metric definitions remain open.
+- In manual transition mode, when an activity reaches zero show a transition screen with details of the finished activity and the upcoming activity, and a Start next button. The normal focus screen keeps previous and next activities minimally visible.
+- During a session, provide pause, skip forward, go back, and end session early. Their precise timer and history effects remain to be defined.
+- Keep a history of sessions. From history, the user can save a session as a reusable sequence for faster access. Automatic draft saving was suggested but was not explicitly decided.
+- Ask the owner about missing behavior or data before designing a screen that depends on it.
+
+## Owner decisions — dashboard and handoff details (6 November 2026)
+
+- Dashboard should include focus time, completed-session count, completed-activity count, a daily/weekly chart, and recent sessions, alongside saved sequences and New session.
+- Handoff should include the finished activity's name, planned duration, actual time and completed/skipped status, and full available details of the upcoming activity. The exact definition of actual time and the activity data model remain open.
+- Automatic mode shows the handoff during the final ten seconds of the current activity, and then advances automatically. Behavior for activities of ten seconds or less, interruptions, and the exact handoff controls remain to be defined.
+- Returning to a previous activity offers resume or restart; see the later decision for a finished activity.
+
+## Additional owner decisions — 6 November 2026
+
+Follow the system light/dark setting. Design and check both themes. Activities may include optional descriptions or notes. Automatic handoff replaces the focus view during the final ten seconds, keeps the countdown visible, and offers Pause. Returning to an activity offers resume remaining time and restart its full timer; the owner wants both even when it has finished. The owner subsequently specified that the timer waits at zero for an explicit choice.
+
+When returning to a finished activity, the owner wants both a return at 00:00 and an option to add extra time, in addition to restarting the full timer. The timer waits for an explicit choice as specified below.
+
+At 00:00 after revisiting a finished activity, wait for the user to choose Add time, Restart, or Continue to next; do not advance automatically.
+
+## Screen coverage — work in progress
+
+Existing Figma drafts include light focus and break, centered planning, AI prompt and suggestion review, handoffs, dashboard, history, paused and completion screens, finished-activity waiting, and a first dark focus exploration. The selected planning direction is the centered list. These are static explorations and not complete flows.
+
+Still to design and review: dashboard with selected measures, saved sequences and new session; manual and automatic handoffs; running controls, paused and early-end states; session completion and history; saving a past session; sequence editing and notes; AI loading, error, offline, suggestion add/replace outcomes; account, sync and offline states; settings and system-following themes. Dark counterparts and accessibility checks remain needed. Do not treat these as approved behavior; clarify missing decisions with the owner.
+
+## Mockup update — 6 November 2026
+
+Removed the unselected timeline and card planning alternatives. Figma contains a redesigned automatic handoff and five new light-mode draft frames: dashboard, history, manual transition, paused session, and completion summary. The dashboard and handoff received a visual browser check; the other newly generated frames require review. Sample values are illustrative. In the automatic handoff, the example currently shows 4 minutes actual while eight seconds remain on a four-minute activity; correct that inconsistency before approving it. Dark counterparts beyond the earlier focus exploration are still missing. Figma AI daily credits and the Figma MCP Starter call allowance were exhausted; further design remains possible manually. Figma AI credits were used to generate the new drafts.
+
+## Download requirement — owner direction
+
+The web experience should offer a visible way to download a real Windows or Mac program. The installation, signing, distribution, update and offline details require owner decisions before those screens or implementation can be finalized. Do not equate a browser install prompt with a native program without agreement.
+
+Owner decision: the installed Windows and Mac apps should allow core timer use locally and offline without an account. Sign-in enables sync. Account prompts must not imply that sign-in is required for the local core timer.
