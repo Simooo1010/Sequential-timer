@@ -1,6 +1,6 @@
 # Sequential timer — product specification (draft)
 
-**Status:** Discovery and design in progress. Not approved for implementation.
+**Status:** Approved by the owner for implementation on 2026-11-07, in Autonomous mode, with the scope, limits and open gates recorded in section 6 and in the decision log (section 7). Public production stays on hold. Several feasibility items are still unverified and remain gates (see `docs/BUILD-READINESS.md` section 9).
 
 **Owner acknowledgement, 2026-11-06:** The owner replied “Yes, I approve” after being told the specification remained incomplete and that the remaining work needed to be completed before explicit approval. Record this as approval of the current direction; it does not establish that the remaining requirements, dependencies, security design, designs and acceptance criteria are complete. Implementation remains gated on approval of the completed spec.
 
@@ -128,13 +128,15 @@ See [build readiness](BUILD-READINESS.md) for the chosen stack, dependency candi
 ## 6. Workflow settings
 
 - Playbook: `https://github.com/Simooo1010/claude-project-playbook`, commit `9eec0996a77b87fc35adc4530a67149ac833be05`.
-- Approval mode: Autonomous intended after explicit approval of the completed specification; otherwise specification/design phase.
+- Approval mode: **Autonomous**, from 2026-11-07 (owner approved the completed specification in chat). Autonomous does not waive tests, independent review, dependency approval or production authorization.
 - Owner: Simooo1010 (GitHub name, recorded 2026-11-07).
 - Test devices: owner's Windows 11 PC and an iPhone (Safari on iOS). No Android device. Supported themes and sizes: see sections 5.2 and 5.4.
 - Stack: Vite, React and TypeScript single-page app and PWA; Tauri 2 for Windows; Vercel `/api` functions; Firebase Spark (see `BUILD-READINESS.md`). Hosting: Vercel Hobby. Dependencies and commands: not approved yet; commands appear when build step 2 creates them.
 - External write scope: none approved yet. Build step 1 (Vercel project link) needs exact approval first. The owner can set up Firebase and Vercel only for now.
-- Production merge/release: owner authorization required unless separately delegated in written settings.
-- Design system: `DESIGN-SYSTEM.md` (in progress in a separate chat).
+- Production merge/release: owner authorization is required, except for this written delegation. **Delegation:** approver Simooo1010; date 2026-11-07; scope: merging a build-step pull request into `main`; conditions: the PR is a draft first, lint, build and unit tests pass (where they exist), the independent review gate passes (a separate agent session that did not write the code), no test is skipped or disabled, the PR touches only the approved step, and the step's hand-off is posted. This delegation does not cover public production, a public Windows release, new external writes, new dependencies, or billing. Those need separate approval.
+- Design: the approved design artifacts are linked in `MEMORY.md` (mockups and design system). `DESIGN-SYSTEM.md` holds the repo summary.
+- Approved dependency list: the candidates in `docs/BUILD-READINESS.md` section 3, with exact versions pinned after the compatibility test in build step 2. A package outside that list needs new approval.
+- Approved external write (build step 1 only): one Vercel Hobby project linked to `Simooo1010/Sequential-timer`, with no environment variables, no custom domain, no billing and no team change.
 
 ## 7. Decision log
 
@@ -152,6 +154,9 @@ See [build readiness](BUILD-READINESS.md) for the chosen stack, dependency candi
 | 2026-11-07 | Sign-in order: email/password first. Google and Microsoft sign-in later. Apple stays postponed. | Owner (chat) |
 | 2026-11-07 | Everything stays free and for the owner's personal use. Public production is on hold, including the public Windows release. The Store route needs a code-signed installer (verified in the Tauri docs). | Owner (chat) |
 | 2026-11-07 | Owner name recorded as the GitHub name Simooo1010. | Owner (chat) |
+| 2026-11-07 | Design artifacts (mockups board and design system) approved after the owner tried them: "mockups are great, I tried them, I approve everything". This includes the proposals they show: dark palette, Store listing as the proposed Windows route, Manual as default transition, Apple sign-in shown disabled, and the contrast fixes. Real-device checks on the iPhone and an independent review of the artifacts are still open. | Owner (chat) |
+| 2026-11-07 | Checklist answers B1 to B5 approved (`docs/APPROVAL-CHECKLIST.md`): dependency candidate list; one Vercel Hobby project link as the only step 1 external write; merge of step PRs into `main` under the delegation in section 6; independent review by a separate agent session. Chosen option: "Designs + B1 to B5 + 'Spec approved'". | Owner (chat) |
+| 2026-11-07 | **Spec approved** for implementation, in Autonomous mode. The owner chose the option "Designs + B1 to B5 + 'Spec approved'" in chat. Open gates stay: unverified provider facts, Store route feasibility, sign-in inside the Windows WebView, Safari storage and notifications on the iPhone, transitive license scan, independent review, real-device QA. Public production stays on hold. | Owner (chat) |
 
 **Owner decision, 2026-11-07:** After sign-out, cached account data can only be opened by signing in again (`docs/ARCHITECTURE-AND-TEST-PLAN.md`). There is no offline access to that cache without authentication. The app offers export before sign-out. The owner chose this proposed option in chat.
 

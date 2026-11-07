@@ -1,6 +1,8 @@
 # Owner approval checklist — "Spec approved"
 
-Status: draft for the owner, 7 November 2026. This page is a checklist. It does not approve anything. Approval happens only when the owner writes "Spec approved" in chat after checking this page. Details: `docs/SPEC.md`, `docs/BUILD-READINESS.md`.
+**Result, 7 November 2026:** the owner approved the designs, answered B1 to B5 (approved) and wrote the approval for the spec, in chat. See `docs/SPEC.md` section 7. The open gates in sections C and E remain.
+
+Status when written: draft for the owner, 7 November 2026. This page is a checklist. It does not approve anything. Approval happens only when the owner writes "Spec approved" in chat after checking this page. Details: `docs/SPEC.md`, `docs/BUILD-READINESS.md`.
 
 ## What "Spec approved" means
 

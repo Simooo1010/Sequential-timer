@@ -74,6 +74,7 @@ Proposal, not approved: active sessions stay device-local; only saved sequences 
 - Design artifacts: a separate session builds mockups and a design system as Claude Artifacts (session `session_01HZz1nUr9CTrAxPew4BTB9c`). Results are not yet known.
 
 ## Changelog
+- 2026-11-07: Spec approved by the owner (Autonomous mode). Stack is no longer a candidate list for the first step; see `docs/SPEC.md` sections 6 and 7. Product code can start at build step 1.
 - 2026-11-07: Updated stack, scope and devices after the build readiness decisions (see `docs/BUILD-READINESS.md`).
 - 2026-11-07: Updated after PR #5 merged. Read the five other docs and the pinned playbook. Added the decision-log results and open owner decision.
 - 2026-11-07: First version. Written from `AGENTS.md`, `MEMORY.md`, `docs/SPEC.md`, `DESIGN-SYSTEM.md` and `docs/APPROVAL-PACKAGE.md`. The other docs and the pinned playbook were not read.
