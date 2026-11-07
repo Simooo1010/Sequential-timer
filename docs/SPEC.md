@@ -137,7 +137,7 @@ These choices combine the implementation and step-one drafts. They are proposed 
 | 2026-11-07 | PR #5 (spec consolidation, section 5.4 and `docs/ARCHITECTURE-AND-TEST-PLAN.md`) merged at the owner's request. This does not approve the completed spec or the dependencies. | Owner |
 | 2026-11-07 | Version 1 is Windows only. Earlier "Windows and Mac" wording is historical. The design artifacts (mockups and design system) are built as Claude Artifacts, because the Figma MCP is rate limited. | Owner |
 
-**Open owner decision, 2026-11-07:** After sign-out, cached account data can only be opened by signing in again (`docs/ARCHITECTURE-AND-TEST-PLAN.md`). This means no offline access to that cache without authentication. Options: keep this rule and offer export before sign-out (proposed), or allow offline read-only access. Not decided.
+**Owner decision, 2026-11-07:** After sign-out, cached account data can only be opened by signing in again (`docs/ARCHITECTURE-AND-TEST-PLAN.md`). There is no offline access to that cache without authentication. The app offers export before sign-out. The owner chose this proposed option in chat.
 
 Design decision, 2026-11-06: the owner selected Unbounded Bold for prominent display typography and approved the vivid red direction. The saturated orange treatment remains under review. This does not approve the product spec.
 

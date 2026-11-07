@@ -70,7 +70,7 @@ Proposal, not approved: active sessions stay device-local; only saved sequences 
 - Free-tier limits and terms for all candidate services. Provider backup retention and deletion timing.
 - Timer bounds are now proposed in `docs/SPEC.md` section 5.4 (1 s to 24 h, 100 activities). Clock-change detection and import duplicate matching still need tests. [unverified]
 - Resolved on 2026-11-07 (decision log): closed-app recovery asks the user. The AI rule is recorded (build and test with owner accounts that have no payment method, cost notice, free default, AI off until verified).
-- Open owner decision: offline access to cached account data after sign-out (`docs/ARCHITECTURE-AND-TEST-PLAN.md`).
+- Decided on 2026-11-07: after sign-out, cached account data needs sign-in to open again. Export is offered before sign-out (`docs/SPEC.md` section 7).
 - Design artifacts: a separate session builds mockups and a design system as Claude Artifacts (session `session_01HZz1nUr9CTrAxPew4BTB9c`). Results are not yet known.
 
 ## Changelog
