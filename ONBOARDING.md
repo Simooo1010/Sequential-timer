@@ -19,7 +19,7 @@ Last updated: 2026-11-07 by Claude Code (build step 2a)
 - Workflow: playbook `Simooo1010/claude-project-playbook` at `9eec0996a77b87fc35adc4530a67149ac833be05`; run its preflight each session. Approval mode: Autonomous (spec approved 2026-11-07).
 
 ## Architecture (traced flow)
-There is no code to trace. This is the intended product flow from `docs/SPEC.md` (decisions by the owner; design is a proposal).
+Code flow today: `index.html` → `src/main.ts` → `src/i18n` (placeholder text in EN/IT). Below is the intended product flow from `docs/SPEC.md` (decisions by the owner; design is a proposal).
 
 ```mermaid
 flowchart LR

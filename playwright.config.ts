@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // Browser tests run against the production build served by `vite preview`.
+// `npm run test:browser` builds first; the web server only serves dist/.
 // Only Chromium is tested here. WebView2 (Windows app) and Safari on iPhone
 // are NOT covered and stay pending for the owner's real devices.
 // Read CI without Node type definitions (@types/node is not an approved dependency).
@@ -30,7 +31,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run build && npx vite preview --port 4173 --strictPort',
+    command: 'npx vite preview --port 4173 --strictPort',
     url: 'http://localhost:4173',
     reuseExistingServer: !isCI,
     timeout: 120_000,

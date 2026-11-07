@@ -57,7 +57,7 @@ Not checked: licenses of transitive packages and Rust crates, `npm audit`. These
 | Package | Pinned | Note |
 | --- | --- | --- |
 | vite | 8.3.6 | |
-| vite-plugin-pwa | 2.0.0 | Builds `sw.js` (generateSW); not registered (`injectRegister: false`). Pulls workbox-build 7.4.1. |
+| vite-plugin-pwa | 2.0.0 | Builds `sw.js` (generateSW); not registered (`injectRegister: false`). The files ship in `dist/` (and in preview deployments) but are not active. Pulls workbox-build 7.4.1. |
 | vitest | 5.1.0 | |
 | typescript | 6.0.3 | **Fallback** from 7.0.2: typescript-eslint 8.72.1 needs TypeScript <6.1. |
 | eslint, @eslint/js, typescript-eslint | 10.14.0, 10.0.1, 8.72.1 | eslint family; flat config, `strictTypeChecked`. |
@@ -68,7 +68,7 @@ Not checked: licenses of transitive packages and Rust crates, `npm audit`. These
 
 Evidence: `npm run lint`, `npm run typecheck`, `npm test` (3 tests), `npm run build`, `npm run test:browser` (2 tests) all pass locally on Node 22.23.4.
 
-**License scan (lockfile, 498 packages, 2026-11-07):** runtime packages (shipped): react, react-dom, scheduler, react-i18next, html-parse-stringify, i18next, zod (MIT), idb (ISC). Development-only packages: MIT 414, ISC 24, Apache-2.0 23, BSD 15, BlueOak-1.0.0 8, `(MIT OR CC0-1.0)` 1, and two non-permissive-type licenses, both build tools not shipped in `dist/`: `lightningcss` (MPL-2.0, Vite CSS tool, 12 packages incl. platform binaries) and `caniuse-lite` (CC-BY-4.0, browser data). Reported to the coordinator. Rust crate licenses: not applicable until step 4.
+**License scan (lockfile, 498 packages, 2026-11-07):** runtime packages (shipped): react, react-dom, scheduler, react-i18next, html-parse-stringify, i18next, zod (MIT), idb (ISC). Totals for all 498 packages: MIT 414, ISC 24, Apache-2.0 23, BSD 15, BlueOak-1.0.0 8, `(MIT OR CC0-1.0)` 1, MPL-2.0 12, CC-BY-4.0 1. The only licenses that are not permissive are, both build tools not shipped in `dist/`: `lightningcss` (MPL-2.0, Vite CSS tool, 12 packages incl. platform binaries) and `caniuse-lite` (CC-BY-4.0, browser data). Reported to the coordinator. Rust crate licenses: not applicable until step 4.
 
 **`npm audit` (2026-11-07):** runtime dependencies (`--omit=dev`): 0 vulnerabilities. All dependencies: 15 (2 low, 13 moderate), all in development tools: minimatch GHSA-g3hv-75wg-m249 (via eslint, typescript-eslint, workbox-build), glob GHSA-3g3m-2fjr-6pw4 and deepmerge GHSA-gcqx-w48m-w2h4 (via workbox-build). The only offered fixes are major downgrades (eslint 9, typescript-eslint 8.36, vite-plugin-pwa 1.1). Accepted for now: they run only on our own files at build time. Recheck at each step.
 
