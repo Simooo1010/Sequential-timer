@@ -2,6 +2,10 @@
 
 Updated: 2026-11-06. This is a concise project handoff; `docs/SPEC.md` is the draft product source of truth. Recheck current files, Git status and the pinned playbook at each session.
 
+- 2026-11-07: GitHub main added communication guidance in `AGENTS.md`; local main was fast-forwarded to `4fd7ebc`. `docs/STEP-ONE-DRAFT.md` records proposed recovery, sync, deletion, AI and screen-state requirements. Actual missing visual designs, provider feasibility, completed-spec approval and production gates remain open. `docs/SPEC-READINESS-REVIEW.md` was already untracked and was preserved.
+- 2026-11-07: reviewed the existing Figma layer inventory in Chrome; Figma MCP Starter call limit blocked structured access. Added `docs/DEPENDENCY-REVIEW.md`, `docs/APPROVAL-PACKAGE.md`, and a static `docs/design-review.html` draft. Chrome blocked local-file access, so the board has not been visually reviewed. Microsoft documents a potentially free Store MSIX signing path and free new developer registration, but this project's eligibility, package, certification and installation are unverified. The approval package is not ready; no product code or cloud setup was performed.
+- 2026-11-07: the owner said “I do approve the work” after the incomplete draft PR #3 handoff. Recorded as approval of the work presented; the completed-specification and dependency approval gate remains open until the outstanding package is ready and explicitly approved.
+
 - Project: Sequential timer, a focus-oriented sequence of named, timed activities, inspired by Dr. Sahar Yousef's Focus Sprints.
 - The owner wants a website and an installable computer experience usable offline, with account-based cloud synchronization when connected.
 - Sequences should support automatic and manual transitions and optional breaks. AI may turn a natural-language description into a sequence; online provider and optional local offline model remain undecided.

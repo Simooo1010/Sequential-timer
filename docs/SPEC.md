@@ -4,6 +4,8 @@
 
 **Owner acknowledgement, 2026-11-06:** The owner replied “Yes, I approve” after being told the specification remained incomplete and that the remaining work needed to be completed before explicit approval. Record this as approval of the current direction; it does not establish that the remaining requirements, dependencies, security design, designs and acceptance criteria are complete. Implementation remains gated on approval of the completed spec.
 
+**Owner acknowledgement, 2026-11-07:** After being shown draft PR #3 and told the package was not ready for approval, the owner replied “I do approve the work.” This records approval of the work presented; it does not establish that the outstanding design and feasibility work is complete or that the completed specification and dependencies have been approved for implementation.
+
 ## 1. Goal
 
 Help people maintain focus by planning a sequence of small, clearly named activities with specified durations. During a sequence, make the current activity and countdown prominent so the user knows what to do now and can move through the planned work with less interruption. The product is inspired by Focus Sprints, not a guarantee of increased productivity.
@@ -70,6 +72,10 @@ The owner delegated routine remaining choices to the agent on 2026-11-06. The fo
 - Windows updates must come from a verified trusted source, preserve user data and present an explicit install choice. Do not instruct users to disable security controls. Public Windows distribution remains blocked unless a free trustworthy signing/distribution route and safe installation are verified. Free plans are subject to quotas and terms; no paid plan, credential or payment commitment is authorized.
 
 ## 5.3 Outstanding specification and release work
+
+Working draft, 7 November 2026: see [step-one behavior and design review](STEP-ONE-DRAFT.md) for proposed recovery, sync, deletion, AI and screen-state contracts. These proposals do not establish feasibility, complete visual designs or approval. Where earlier summaries suggest uninterrupted automatic recovery after a closed-app clock change, the draft explicitly offers a choice because elapsed time may be uncertain.
+
+See the [dependency and cost review](DEPENDENCY-REVIEW.md) for current public-documentation findings and remaining account-specific gates. A potentially free Microsoft Store MSIX path warrants verification; it is not evidence of a verified Windows release.
 
 - Review [implementation proposal](IMPLEMENTATION-PROPOSAL.md), including the proposed stack, data and security architecture, behavioral limits and acceptance criteria. Obtain dependency approval and verify account-specific free eligibility, OAuth, exact external resources and write scope before the relevant steps. The proposal is not evidence that those checks have passed.
 - Complete mobile and dark-mode designs, compact window and installer flows, account/sync/error states, accessibility review and owner design review. The separate design chat may be editing Figma; coordinate before overlapping changes.
