@@ -44,6 +44,8 @@ The implementation order may need adjustment after architecture and provider fea
 
 ## 5.1 Acceptance criteria captured so far
 
+**Reading note, 7 November 2026:** The bullets in this section record owner direction. Section 5.4 gives the more precise proposed behavior for review, including the uncertainty after closure. Earlier statements about automatic recovery do not prove that an offline clock change can be detected. No proposal in section 5.4 is approved or tested.
+
 - A guest can create and run a sequence locally on Windows and in the browser; after the first web visit the core timer should work offline, subject to verified browser limitations. A planning draft survives closing the app through local autosave.
 - Running timers use elapsed real time through sleep and closure. Automatic mode advances across elapsed activities and shows a completion summary if the entire sequence has elapsed. Manual mode waits at the first finished activity.
 - Running sessions offer pause, skip, back and early end. Future activities can be edited and reordered. Skip is recorded and follows the chosen transition mode. Early end saves a partial history record.
@@ -83,6 +85,36 @@ See the [dependency and cost review](DEPENDENCY-REVIEW.md) for current public-do
 - Define a free, safe update and Windows signing/distribution route; test installation, recovery and updates on the owner's Windows PC. Verify authenticated providers using authorized disposable accounts and data. Complete independent review, security checks, visual/device QA, and obtain separate production authorization.
 
 Until these items are resolved and the complete spec is explicitly approved by the owner, the project remains in specification/design. Neither the delegated routine choices nor a request for a new build chat constitutes spec approval.
+
+## 5.4 Consolidated behavior proposal for review
+
+These choices combine the implementation and step-one drafts. They are proposed under the owner's delegation, not provider verification or spec approval. Where historical decision-log wording differs, this section describes the proposed resolution; the history remains intact.
+
+### Timer and history
+
+- A sequence has 1–100 ordered activities. Each activity has a plain-text name of 1–120 characters, an optional note of up to 2,000 characters, a work/break type and a duration of 1 second to 24 hours in whole seconds. Default transition mode is manual. The app saves drafts locally and snapshots the plan at session start.
+- A device has at most one active session. Other devices can run independent sessions; live session control is not synchronized. Store each state transition locally and atomically. Pausing freezes elapsed session time. Editing or reordering upcoming activities changes the session snapshot, not completed visits or the saved sequence.
+- Automatic mode advances at zero and shows the handoff for the last ten seconds when a next activity exists. A shorter activity enters handoff immediately. Manual mode waits at zero for Start next. Skipping records the visit as skipped; automatic mode advances immediately and manual mode waits. Ending early records a partial session.
+- Returning to an unfinished activity defaults to its remaining time and offers restart. A completed activity revisited at zero waits for Add time, Restart or Continue to next. Restart creates a new visit without erasing earlier history. Focus time is actual unpaused work time, excluding breaks. Completed-activity counts exclude skips; a session reaching its end counts as completed even if activities were skipped.
+- While a trustworthy elapsed-time source exists, reconcile from elapsed time rather than display ticks. After closure or an unreliable elapsed-time measurement, present the estimated time away and explain that clock changes may make it wrong. Offer Apply estimated time or Resume from last saved state. Applying the estimate advances automatic mode through elapsed activities, or stops manual mode at the first zero. A paused session remains paused. The app cannot guarantee detection of clock changes while closed. Test sleep, restart and clock behavior per platform before release.
+
+### Local data, backup and sync
+
+- Guest data and each account's cached data use separate local namespaces. First sign-in offers to copy guest sequences and history; declining leaves guest data in place. Signing out stops sync and returns to the guest namespace. Access to cached account data requires signing in to that account; account data is not silently transferred to another account.
+- Export saved sequences and history as versioned JSON, excluding credentials and active sessions. Import validates the entire file before changing data, previews counts, rejects unsupported versions and files over 10 MiB, and adds records atomically. Matching ID and content is a duplicate; matching ID with different content is preserved with a new ID and flagged. Failure leaves existing records intact.
+- Synchronize only authenticated account-owned saved sequences and completed or early-ended history. Stable IDs, revisions and conditional updates prevent silent overwrites. Preserve concurrent edits and edit-versus-delete conflicts until the user chooses a version, keeps both, or confirms deletion. Retry interrupted uploads idempotently. Tombstones and stale-device reconciliation need a provider-supported retention design before sync implementation; expired devices must not silently resurrect deleted data.
+
+### Account deletion and AI
+
+- Account deletion requires recent identity verification and explicit confirmation. Stop new sync, delete cloud credentials and records through retryable operations, and remove identity only when cleanup can reliably finish. Show pending or failed status until verified. Preserve local Windows data unless separately selected for deletion; offer a separate browser-local choice. Publish only verified backup and log retention periods.
+- AI is online, optional and user initiated. A signed-in user supplies a provider key; show provider, model and privacy/cost information before a prompt is sent. Suggestions require review before Add or Replace. Never include keys in exports, logs or client bundles. Use reviewed server-side authenticated encryption and authorization; a server-held master key is not end-to-end encryption.
+- Do not attach billing or require paid services. Keep AI unavailable until its free path, paid-fallback controls, privacy and key handling have been verified. The local timer and manual planning remain available if online services or quotas fail.
+
+### Acceptance and release gates
+
+- Verify the timer math, pause/skip/revisit, clock uncertainty and history with meaningful automated tests and real-device sleep/restart checks. Verify import atomicity, account isolation, conflict preservation, retry, deletion, key isolation and quota errors using approved disposable resources.
+- Target current stable Chrome and Edge on the owner's Windows PC, plus current stable Chrome on Android and Safari on iOS where real devices are available. Record actual versions. Test 320, 375, 768, 1200 and 1440 CSS-pixel layouts, both themes and both languages, keyboard focus, reduced motion and WCAG 2.2 AA. Unavailable real-device checks stay pending.
+- The proposed stack and provider plans remain candidates. Owner approval of the completed spec and dependencies precedes product code. Production requires separate authorization, independent review and all applicable QA. The free trusted Windows distribution route and account-specific provider behavior remain unverified.
 
 ## 6. Workflow settings
 

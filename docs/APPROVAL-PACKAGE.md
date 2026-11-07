@@ -25,6 +25,10 @@ flowchart LR
 
 Detailed proposals, data bounds and test criteria: [implementation proposal](IMPLEMENTATION-PROPOSAL.md), [behavior and screen review](STEP-ONE-DRAFT.md), and [dependency review](DEPENDENCY-REVIEW.md). Where these drafts differ, resolve the conflict in `SPEC.md` before approval.
 
+The 7 November consolidation in `SPEC.md` section 5.4 is the current proposed behavior for review. It is still a draft. Provider-specific retention, feasibility and the remaining visual review are not resolved by consolidation.
+
+The [architecture and acceptance plan](ARCHITECTURE-AND-TEST-PLAN.md) describes proposed platform and security boundaries, concrete tests and owner-only setup. Its sign-out/offline cache tradeoff is a material proposal for owner review.
+
 ## Design evidence
 
 The existing Figma file was inspected in Chrome on 7 November. Its visible layer list contains desktop planning, focus, break, AI, handoff, dashboard, history, pause and completion drafts, plus one dark focus draft. The Figma MCP Starter call limit blocked programmatic inspection. The existing handoff timing inconsistency remains to be corrected.
@@ -40,4 +44,4 @@ The separate [static design review board](design-review.html) proposes mobile li
 
 ## Verification record
 
-Public provider documentation was reviewed; no live cloud configuration, payment method, account creation, production write or provider test was performed. No application code, deployment, automated application tests, independent production review or real-device QA exists in this step. Current review artifacts remain local until a verified documentation checkpoint is committed and pushed under the playbook.
+Public provider documentation was reviewed; no live cloud configuration, payment method, account creation, production write or provider test was performed. No application code, deployment, automated application tests, independent production review or real-device QA exists in this step. The initial review artifacts were merged in PR #3; later changes require their own verified checkpoint.

@@ -2,6 +2,8 @@
 
 Status: proposed for inclusion in the completed specification, 2026-11-06. The owner delegated product choices to the agent. This is not evidence of dependency approval, provider configuration, completed design, tests, or release authorization. `docs/SPEC.md` remains the source of product decisions.
 
+Reconciliation note, 7 November 2026: `SPEC.md` section 5.4 is the current consolidated proposal. In particular, after closure or an unreliable elapsed-time measurement, recovery presents the estimate and a user choice; the text below must not be read as a guarantee that a closed-app clock change is detectable. Provider and design gates remain open.
+
 ## Candidate architecture and cost boundaries
 
 - Use TypeScript and React with Next.js App Router for the website and Vercel server endpoints; use Tauri 2 for the real Windows app with locally bundled web assets and Windows WebView2. Keep the timer engine and presentation shared, and isolate platform-specific integrations. Use IndexedDB for browser and Windows-local records, subject to testing on the actual WebView. Do not require an account or network for locally available core operations. A browser's storage can be evicted and its first offline launch is only guaranteed after the service worker and assets have been cached successfully.
