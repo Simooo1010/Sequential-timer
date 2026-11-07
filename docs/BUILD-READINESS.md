@@ -48,6 +48,7 @@ This replaces the Next.js candidate in `IMPLEMENTATION-PROPOSAL.md`. The reason:
 | i18next / react-i18next | 27.0.0 / 18.0.0 | MIT | Both published today. Consider the previous major. |
 | eslint | 10.14.0 | MIT | New major. |
 | zod | 4.6.7 | MIT | |
+| @types/react, @types/react-dom | 19.3.0 | MIT | Added 2026-11-07 by owner approval (dev, type-only). |
 | Unbounded, Inter (fonts) | n/a | SIL OFL 1.1 | VERIFIED. Bundle the files locally. Ship the license text. Do not use a font CDN in the Windows build. |
 
 Not checked: licenses of transitive packages and Rust crates, `npm audit`. These need a lockfile and a scan (UNVERIFIED). No dependency is approved by this table.
@@ -59,10 +60,10 @@ Not checked: licenses of transitive packages and Rust crates, `npm audit`. These
 | vite | 8.3.6 | |
 | vite-plugin-pwa | 2.0.0 | Builds `sw.js` (generateSW); not registered (`injectRegister: false`). The files ship in `dist/` (and in preview deployments) but are not active. Pulls workbox-build 7.4.1. |
 | vitest | 5.1.0 | |
-| typescript | 6.0.3 | **Fallback** from 7.0.2: typescript-eslint 8.72.1 needs TypeScript <6.1. |
+| typescript | 6.0.3 | **Fallback** from 7.0.2: typescript-eslint 8.72.1 needs TypeScript <6.1. Accepted by the owner, 2026-11-07. |
 | eslint, @eslint/js, typescript-eslint | 10.14.0, 10.0.1, 8.72.1 | eslint family; flat config, `strictTypeChecked`. |
 | i18next, react-i18next | 27.0.1, 18.0.0 | i18next 27.0.1 is a patch after the table above. |
-| react, react-dom | 19.3.1 | Installed; not used until step 3. `@types/react` is not on the list (asked the coordinator). |
+| react, react-dom | 19.3.1 | Installed; not used until step 3. `@types/react` and `@types/react-dom` approved by the owner on 2026-11-07 (added in step 3 when React code starts). |
 | zod, idb | 4.6.7, 8.0.4 | |
 | @playwright/test | 1.65.0 | Its own Chromium revision is 1254; the cloud session has 1243 preinstalled, used through `PW_CHROMIUM_PATH`. CI installs the matching browser. |
 
