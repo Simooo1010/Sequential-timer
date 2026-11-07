@@ -10,14 +10,35 @@ Apply the pinned workflow's model and subagent policy: choose the least costly a
 
 Keep secrets out of files, commits, output and chat. Do not invent product decisions, test results or approval. Keep the local repository and GitHub synchronized at appropriate verified checkpoints when authorized and possible; do not overwrite remote changes or claim continuous background synchronization. Follow the playbook's branch, draft PR, checks and release rules.
 
-## ASD-STE100-inspired communication style
+## Communication and Visual Explanations
 
-For owner-facing explanations, reasoning summaries, decisions, and progress reports, follow this writing prompt when responding in English:
+### Writing style
 
-> Explain your reasoning and results in English, approximately 80% of the way to ASD-STE100 Simplified Technical English. Use clear, short sentences, consistent terminology, and direct explanations. Preserve technical precision and necessary detail. Avoid unnecessary jargon and verbosity.
+Explain reasoning summaries, decisions, technical findings, and progress reports in English, approximately 80% of the way to ASD-STE100 Simplified Technical English. Use short, clear sentences, consistent terminology, and direct explanations. Avoid unnecessary jargon, verbosity, and ambiguity. Preserve technical accuracy and necessary depth. This is a readability preference, not a requirement for strict ASD-STE100 compliance.
 
-This is an approximate readability preference, not a claim of formal ASD-STE100 compliance. When the owner communicates in another language, respond in that language as required by the pinned playbook's `docs/WORKFLOW.md` §11, while using equivalent clarity principles; do not force English. Apply the style to explanatory prose, not to source code, tests, commands, raw logs, API names, technical identifiers, or quoted material. Preserve all mandatory workflow details, technical evidence, approval gates, and hand-off requirements.
+Reply in the user's language when they communicate in another language. Apply the same clarity principles without forcing English. Do not modify source code, tests, commands, logs, API names, or technical identifiers to match this writing style.
 
-## Visual explanations for software engineering
+### Visual-first explanations for software engineering
 
-Use explanatory visuals frequently when they improve understanding of complex coding work: architecture, component interactions, data and synchronization flows, timer state transitions, asynchronous behavior, debugging paths, and important before/after changes. Prefer compact Mermaid flowcharts, sequence/state diagrams, or readable ASCII diagrams grounded in inspected code or clearly labeled proposals. Explain decisions in prose too. Skip diagrams for trivial fixes; avoid redundant or decorative visuals. Interactive HTML explanations are optional only when static visuals are insufficient and their creation is within the authorized scope; video explanations require an explicit owner request. Do not add dependencies, costs, app features, or external calls solely for explanation without authorization. The canonical guidance is in the playbook's `docs/WORKFLOW.md` §11.1 on the new playbook revision; because this project pins an older playbook commit, this local paragraph is effective independently until an explicit pin upgrade.
+Frequently and proactively use visual explanations when they improve understanding, especially for complex coding tasks. Prefer diagrams alongside concise prose rather than long text-only explanations.
+
+Prioritize visuals for:
+- Software architecture, components, and dependencies.
+- Data flows, synchronization, APIs, and asynchronous operations.
+- Algorithms, state machines, and transitions.
+- Debugging, root-cause analysis, and execution paths.
+- Complex implementation plans and important before/after changes.
+
+Prefer Mermaid flowcharts, sequence diagrams, and state diagrams when supported. Otherwise, use clear ASCII diagrams, tables, or annotated code excerpts.
+
+Create diagrams proactively when useful; do not ask permission for ordinary diagrams. Ground every diagram in inspected code or clearly label it as a proposal. Distinguish verified behavior from assumptions.
+
+For complex implementation steps, consider a diagram during planning, debugging, or final handoff. Skip unnecessary or decorative visuals for trivial changes.
+
+Consider interactive HTML explanations or small visual simulations when static diagrams are insufficient and interaction materially improves understanding. Use them only when supported and within the authorized scope. Do not add project dependencies, files, external API calls, or costs solely for explanations without authorization.
+
+Create explainer videos only when explicitly requested.
+
+### Engineering priorities
+
+Visuals support engineering work; they never replace implementation, testing, verification, technical evidence, required reports, security checks, or approval gates. Keep the communication useful and proportional to the complexity of the task.
