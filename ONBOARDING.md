@@ -11,11 +11,12 @@ Last updated: 2026-11-07 by Claude Code (Sonnet 5.5)
 ## Entry points
 - None. There is no application to start.
 - Documents to read first: `AGENTS.md` → `MEMORY.md` → `docs/SPEC.md` → `DESIGN-SYSTEM.md` → `docs/APPROVAL-PACKAGE.md`.
-- Other docs: `docs/IMPLEMENTATION-PROPOSAL.md`, `docs/STEP-ONE-DRAFT.md`, `docs/DEPENDENCY-REVIEW.md`, `docs/SPEC-READINESS-REVIEW.md`, `docs/design-review.html`. [unverified: I did not read these five]
+- Other docs (read in the update): `docs/IMPLEMENTATION-PROPOSAL.md`, `docs/STEP-ONE-DRAFT.md`, `docs/DEPENDENCY-REVIEW.md`, `docs/SPEC-READINESS-REVIEW.md`, `docs/ARCHITECTURE-AND-TEST-PLAN.md`. `docs/design-review.html` was not read. [unverified]
+- `docs/SPEC.md` section 5.4 is the current consolidated behavior proposal. Section 7 is the decision log.
 
 ## Configuration
 - No env vars, config files, build tools, lint setup or CI exist.
-- Workflow is governed by the external playbook `Simooo1010/claude-project-playbook` at commit `9eec0996a77b87fc35adc4530a67149ac833be05`. At each session: read its `AGENTS.md`, `docs/WORKFLOW.md`, owner guide and provider adapter, then run its preflight. [unverified: not done in this pass]
+- Workflow is governed by the external playbook `Simooo1010/claude-project-playbook` at commit `9eec0996a77b87fc35adc4530a67149ac833be05`. At each session: read its `AGENTS.md`, `docs/WORKFLOW.md`, owner guide and provider adapter, then run its preflight. Done on 2026-11-07: the pinned commit was checked out and its `AGENTS.md`, `docs/WORKFLOW.md`, `docs/HOW-TO-WORK-WITH-AGENTS.md` and `docs/PROVIDER-ADAPTERS.md` were read. Result: READY for spec work, BLOCKED for product code. A newer playbook commit exists (`e9abfef`, communication guidance only). Upgrading it is a recorded owner decision.
 - Approval mode: Strict now. Autonomous only after the owner explicitly approves the completed spec. Production release needs separate authorization.
 - Secrets: none in the repo. Keep it that way. Planned design: AI keys stored per account, encrypted at rest. [proposal, not built]
 - Environment seen in the 2026-11-07 session: Node v22.23.4, npm 10.9.9, outbound network limited to allowed hosts (npm registry, PyPI, api.github.com reachable; example.com blocked). The setup-script output was not observable.
@@ -67,9 +68,11 @@ Proposal, not approved: active sessions stay device-local; only saved sequences 
 - Free Windows signing and distribution (Microsoft Store MSIX is a candidate). Public Windows release is held until verified.
 - Apple sign-in is postponed if no free route exists.
 - Free-tier limits and terms for all candidate services. Provider backup retention and deletion timing.
-- Exact timer rules: duration bounds, clock-change detection, import duplicate matching.
-- Drafts may disagree with each other. Resolve them in `docs/SPEC.md`.
-- `STEP-ONE-DRAFT.md` and `APPROVAL-PACKAGE.md` qualify the owner's automatic-recovery decision (offer a choice on uncertain clock). Treat this as a proposal for owner review.
+- Timer bounds are now proposed in `docs/SPEC.md` section 5.4 (1 s to 24 h, 100 activities). Clock-change detection and import duplicate matching still need tests. [unverified]
+- Resolved on 2026-11-07 (decision log): closed-app recovery asks the user. The AI rule is recorded (build and test with owner accounts that have no payment method, cost notice, free default, AI off until verified).
+- Open owner decision: offline access to cached account data after sign-out (`docs/ARCHITECTURE-AND-TEST-PLAN.md`).
+- Design artifacts: a separate session builds mockups and a design system as Claude Artifacts (session `session_01HZz1nUr9CTrAxPew4BTB9c`). Results are not yet known.
 
 ## Changelog
+- 2026-11-07: Updated after PR #5 merged. Read the five other docs and the pinned playbook. Added the decision-log results and open owner decision.
 - 2026-11-07: First version. Written from `AGENTS.md`, `MEMORY.md`, `docs/SPEC.md`, `DESIGN-SYSTEM.md` and `docs/APPROVAL-PACKAGE.md`. The other docs and the pinned playbook were not read.
