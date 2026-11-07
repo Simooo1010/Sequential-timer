@@ -116,12 +116,23 @@ These choices combine the implementation and step-one drafts. They are proposed 
 - Target current stable Chrome and Edge on the owner's Windows PC, plus current stable Chrome on Android and Safari on iOS where real devices are available. Record actual versions. Test 320, 375, 768, 1200 and 1440 CSS-pixel layouts, both themes and both languages, keyboard focus, reduced motion and WCAG 2.2 AA. Unavailable real-device checks stay pending.
 - The proposed stack and provider plans remain candidates. Owner approval of the completed spec and dependencies precedes product code. Production requires separate authorization, independent review and all applicable QA. The free trusted Windows distribution route and account-specific provider behavior remain unverified.
 
+## 5.5 Build readiness (2026-11-07)
+
+See [build readiness](BUILD-READINESS.md) for the chosen stack, dependency candidates, provider findings, the corrected Windows route, iPhone risks, the adjusted build order and the owner checklist. In short:
+
+- Version 1 is for personal use. Public production is on hold. The public-product safeguards stay as the target for a later public release.
+- Sign-in starts with email/password. Google and Microsoft sign-in come later. Apple sign-in stays postponed.
+- The Microsoft Store route needs a code-signed EXE/MSI installer for Tauri. No free signing route is known. This corrects `DEPENDENCY-REVIEW.md` and `ARCHITECTURE-AND-TEST-PLAN.md`.
+- None of this approves the completed spec or any dependency.
+
 ## 6. Workflow settings
 
 - Playbook: `https://github.com/Simooo1010/claude-project-playbook`, commit `9eec0996a77b87fc35adc4530a67149ac833be05`.
 - Approval mode: Autonomous intended after explicit approval of the completed specification; otherwise specification/design phase.
-- Owner: project owner; name not recorded.
-- Test devices, supported themes/sizes, dependencies, commands, external write scope and hosting: undecided.
+- Owner: Simooo1010 (GitHub name, recorded 2026-11-07).
+- Test devices: owner's Windows 11 PC and an iPhone (Safari on iOS). No Android device. Supported themes and sizes: see sections 5.2 and 5.4.
+- Stack: Vite, React and TypeScript single-page app and PWA; Tauri 2 for Windows; Vercel `/api` functions; Firebase Spark (see `BUILD-READINESS.md`). Hosting: Vercel Hobby. Dependencies and commands: not approved yet; commands appear when build step 2 creates them.
+- External write scope: none approved yet. Build step 1 (Vercel project link) needs exact approval first. The owner can set up Firebase and Vercel only for now.
 - Production merge/release: owner authorization required unless separately delegated in written settings.
 - Design system: `DESIGN-SYSTEM.md` (in progress in a separate chat).
 
@@ -136,6 +147,11 @@ These choices combine the implementation and step-one drafts. They are proposed 
 | 2026-11-07 | AI rule (owner approved the plan that contains it, and confirmed that the owner's own provider accounts have no payment method): build and test AI with owner accounts that have no payment method; ship with a cost notice and a free-model default; keep AI off until a test shows no paid fallback. The notice stays because other users may have billing on their own provider accounts. | Owner (plan approval in chat) |
 | 2026-11-07 | PR #5 (spec consolidation, section 5.4 and `docs/ARCHITECTURE-AND-TEST-PLAN.md`) merged at the owner's request. This does not approve the completed spec or the dependencies. | Owner |
 | 2026-11-07 | Version 1 is Windows only. Earlier "Windows and Mac" wording is historical. The design artifacts (mockups and design system) are built as Claude Artifacts, because the Figma MCP is rate limited. | Owner |
+| 2026-11-07 | Stack: Vite, React and TypeScript single-page app and PWA (one static build for web and Windows), Tauri 2, Vercel `/api` functions, Firebase Spark. This replaces the Next.js candidate. | Owner (chat) |
+| 2026-11-07 | Test devices: Windows 11 PC and iPhone. Owner can set up Firebase and Vercel only for now. | Owner (chat) |
+| 2026-11-07 | Sign-in order: email/password first. Google and Microsoft sign-in later. Apple stays postponed. | Owner (chat) |
+| 2026-11-07 | Everything stays free and for the owner's personal use. Public production is on hold, including the public Windows release. The Store route needs a code-signed installer (verified in the Tauri docs). | Owner (chat) |
+| 2026-11-07 | Owner name recorded as the GitHub name Simooo1010. | Owner (chat) |
 
 **Owner decision, 2026-11-07:** After sign-out, cached account data can only be opened by signing in again (`docs/ARCHITECTURE-AND-TEST-PLAN.md`). There is no offline access to that cache without authentication. The app offers export before sign-out. The owner chose this proposed option in chat.
 

@@ -3,8 +3,8 @@ Last updated: 2026-11-07 by Claude Code (Sonnet 5.5)
 
 ## Stack
 - No code exists. The repository is docs-only (spec and design stage).
-- No language, framework or package manager is chosen. `package.json` does not exist.
-- Candidates only (not approved): Firebase Spark (sync, auth), Vercel Hobby (web hosting), Tauri (Windows app). [unverified: free eligibility, limits, terms]
+- Chosen by the owner on 2026-11-07 (dependencies not yet approved): Vite + React + TypeScript single-page app and PWA, Tauri 2 for Windows, Vercel Hobby `/api` functions, Firebase Spark (Auth, Firestore). See `docs/BUILD-READINESS.md`.
+- `package.json` does not exist yet. Scope: personal use only, public production on hold. Test devices: Windows 11 PC and iPhone.
 - Planned AI providers: Groq or OpenRouter, with the user's own key. [unverified: free route]
 - Design tools: Figma file `dCXTpkeazgdIWOj0gYSwxm` (separate design chat). Typefaces: Unbounded Bold (display), Inter (support, license unverified).
 
@@ -74,5 +74,6 @@ Proposal, not approved: active sessions stay device-local; only saved sequences 
 - Design artifacts: a separate session builds mockups and a design system as Claude Artifacts (session `session_01HZz1nUr9CTrAxPew4BTB9c`). Results are not yet known.
 
 ## Changelog
+- 2026-11-07: Updated stack, scope and devices after the build readiness decisions (see `docs/BUILD-READINESS.md`).
 - 2026-11-07: Updated after PR #5 merged. Read the five other docs and the pinned playbook. Added the decision-log results and open owner decision.
 - 2026-11-07: First version. Written from `AGENTS.md`, `MEMORY.md`, `docs/SPEC.md`, `DESIGN-SYSTEM.md` and `docs/APPROVAL-PACKAGE.md`. The other docs and the pinned playbook were not read.
