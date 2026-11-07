@@ -27,6 +27,8 @@ Detailed proposals, data bounds and test criteria: [implementation proposal](IMP
 
 The 7 November consolidation in `SPEC.md` section 5.4 is the current proposed behavior for review. It is still a draft. Provider-specific retention, feasibility and the remaining visual review are not resolved by consolidation.
 
+The [architecture and acceptance plan](ARCHITECTURE-AND-TEST-PLAN.md) describes proposed platform and security boundaries, concrete tests and owner-only setup. Its sign-out/offline cache tradeoff is a material proposal for owner review.
+
 ## Design evidence
 
 The existing Figma file was inspected in Chrome on 7 November. Its visible layer list contains desktop planning, focus, break, AI, handoff, dashboard, history, pause and completion drafts, plus one dark focus draft. The Figma MCP Starter call limit blocked programmatic inspection. The existing handoff timing inconsistency remains to be corrected.
