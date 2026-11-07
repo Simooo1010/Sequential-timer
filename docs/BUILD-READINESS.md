@@ -92,7 +92,7 @@ Result: no public Windows release. This matches the owner decision above. For pe
 
 ## 7. Build order adjustments (proposal)
 
-1. Vercel project link (needs exact owner approval of the external write).
+1. Vercel project link. Done 2026-11-07 (external write approved as B3; see `SPEC.md` section 6, step 1 record).
 2. App foundation, local persistence, timer engine, **compatibility test first**.
 3. Planning, focus, handoff, dashboard, history in English and Italian, light and dark.
 4. Windows app for personal use (Tauri dev and local builds). No public release.
