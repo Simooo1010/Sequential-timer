@@ -92,7 +92,7 @@ Result: no public Windows release. This matches the owner decision above. For pe
 
 ## 7. Build order adjustments (proposal)
 
-1. Vercel project link (needs exact owner approval of the external write).
+1. Vercel project link. Done 2026-11-07 (external write approved as B3; see `SPEC.md` section 6, step 1 record).
 2. App foundation, local persistence, timer engine, **compatibility test first**.
 3. Planning, focus, handoff, dashboard, history in English and Italian, light and dark.
 4. Windows app for personal use (Tauri dev and local builds). No public release.
@@ -105,14 +105,14 @@ Result: no public Windows release. This matches the owner decision above. For pe
 
 | # | Item | Status |
 | --- | --- | --- |
-| 1 | Review the design artifacts (mockups and design system) | Pending: design session is building |
+| 1 | Review the design artifacts (mockups and design system) | Approved 2026-11-07 |
 | 2 | Accept the stack in section 2 | Decided 2026-11-07 |
-| 3 | Accept the dependency candidates in section 3, after the compatibility test | Pending |
+| 3 | Accept the dependency candidates in section 3, after the compatibility test | Approved 2026-11-07 (B1); compatibility test in step 2 |
 | 4 | Accept the scope decision in section 1 | Decided 2026-11-07 |
-| 5 | Create the Firebase project (Spark plan, no billing) and the Vercel link | Owner action, at the relevant step |
-| 6 | Approve the exact external writes for build step 1 (Vercel project) | Pending |
-| 7 | Confirm the open items in section 9 | Pending |
-| 8 | Say "Spec approved" explicitly | Pending |
+| 5 | Create the Firebase project (Spark plan, no billing) and the Vercel link | Vercel link done 2026-11-07 (step 1); Firebase before step 5 |
+| 6 | Approve the exact external writes for build step 1 (Vercel project) | Approved 2026-11-07 (B3) |
+| 7 | Confirm the open items in section 9 | Kept as open gates at approval, 2026-11-07 |
+| 8 | Say "Spec approved" explicitly | Done 2026-11-07 |
 
 ## 9. Still open or unverified
 
