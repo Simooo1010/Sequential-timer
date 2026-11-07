@@ -127,3 +127,7 @@ Owner confirmation, 6 November 2026: the compact view should float above other a
 ## Proposed implementation and review contract — 6 November 2026
 
 Use the desktop visual direction for responsive single-column mobile layouts; preserve usable controls at 320 CSS pixels and review 375, 768, 1200 and 1440 pixel widths. Follow system light/dark mode, support English and Italian, retain visible keyboard focus and reduced-motion support, and verify WCAG 2.2 AA contrast and interaction requirements. Use Inter for supporting text subject to license verification. See `docs/IMPLEMENTATION-PROPOSAL.md` for detailed state coverage and acceptance criteria. These are proposals, not evidence that missing mobile, dark, account, sync, AI-error, compact-window or installer screens have been designed or reviewed.
+
+## Review board — 7 November 2026
+
+The existing Figma layer list was checked in Chrome; it remains a desktop-led set with one dark focus frame. The Figma MCP Starter limit blocked structured access. A separate static [review board](docs/design-review.html) proposes mobile light/dark, recovery, conflict, AI error, deletion, compact and download screens. Browser security blocked opening the local file in this session; the board has not received a visual screenshot review. It is not an approved or complete design. The original handoff sample-time correction and accessibility, language and device checks remain pending.

@@ -71,6 +71,10 @@ The owner delegated routine remaining choices to the agent on 2026-11-06. The fo
 
 ## 5.3 Outstanding specification and release work
 
+Working draft, 7 November 2026: see [step-one behavior and design review](STEP-ONE-DRAFT.md) for proposed recovery, sync, deletion, AI and screen-state contracts. These proposals do not establish feasibility, complete visual designs or approval. Where earlier summaries suggest uninterrupted automatic recovery after a closed-app clock change, the draft explicitly offers a choice because elapsed time may be uncertain.
+
+See the [dependency and cost review](DEPENDENCY-REVIEW.md) for current public-documentation findings and remaining account-specific gates. A potentially free Microsoft Store MSIX path warrants verification; it is not evidence of a verified Windows release.
+
 - Review [implementation proposal](IMPLEMENTATION-PROPOSAL.md), including the proposed stack, data and security architecture, behavioral limits and acceptance criteria. Obtain dependency approval and verify account-specific free eligibility, OAuth, exact external resources and write scope before the relevant steps. The proposal is not evidence that those checks have passed.
 - Complete mobile and dark-mode designs, compact window and installer flows, account/sync/error states, accessibility review and owner design review. The separate design chat may be editing Figma; coordinate before overlapping changes.
 - Review and validate the proposed timer, recovery, sync and import rules in the implementation proposal. Establish provider-specific backup retention/deletion timing and actual supported/tested browser and OS versions.
