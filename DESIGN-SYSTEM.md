@@ -116,7 +116,7 @@ Owner update, 6 November 2026: version 1 targets Windows only; macOS is excluded
 
 Owner update, 6 November 2026: the website should provide the same product experience as the Windows app, with a visible download option. Design and verify the complete Windows download and installation journey to a high standard. Platform-specific differences and installer details remain to be specified.
 
-Owner decision: the installed Windows and Mac apps should allow core timer use locally and offline without an account. Sign-in enables sync. Account prompts must not imply that sign-in is required for the local core timer.
+Owner decision (version 1 is Windows only; the Mac wording is historical): the installed Windows app should allow core timer use locally and offline without an account. Sign-in enables sync. Account prompts must not imply that sign-in is required for the local core timer.
 
 ## Desktop picture-in-picture
 
