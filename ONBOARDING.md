@@ -1,25 +1,22 @@
 # ONBOARDING.md
-Last updated: 2026-11-07 by Claude Code (Sonnet 5.5)
+Last updated: 2026-11-07 by Claude Code (build step 2a)
 
 ## Stack
-- No code exists. The repository is docs-only (spec and design stage).
-- Chosen by the owner on 2026-11-07 (dependencies not yet approved): Vite + React + TypeScript single-page app and PWA, Tauri 2 for Windows, Vercel Hobby `/api` functions, Firebase Spark (Auth, Firestore). See `docs/BUILD-READINESS.md`.
-- `package.json` does not exist yet. Scope: personal use only, public production on hold. Test devices: Windows 11 PC and iPhone.
-- Planned AI providers: Groq or OpenRouter, with the user's own key. [unverified: free route]
-- Design tools: Figma file `dCXTpkeazgdIWOj0gYSwxm` (separate design chat). Typefaces: Unbounded Bold (display), Inter (support, license unverified).
+- Build step 2a (2026-11-07) created the foundation: Vite 8.3.6, TypeScript 6.0.3 (strict), Vitest 5.1.0, ESLint 10 + typescript-eslint, Playwright 1.65.0 (Chromium), i18next 27 (EN/IT), zod 4, idb 8, vite-plugin-pwa 2 (build check only). React 19.3.1 is installed, not used yet. Exact versions: `package-lock.json`; details and fallback: `docs/BUILD-READINESS.md` section 3.
+- Planned later: Tauri 2 (Windows, step 4), Firebase Spark (step 5), Vercel `/api` (steps 5-6). Scope: personal use, public production on hold. Test devices: Windows 11 PC and iPhone.
+- Design: approved artifacts linked in `MEMORY.md`; `DESIGN-SYSTEM.md` holds the repo summary.
 
 ## Entry points
-- None. There is no application to start.
-- Documents to read first: `AGENTS.md` → `MEMORY.md` → `docs/SPEC.md` → `DESIGN-SYSTEM.md` → `docs/APPROVAL-PACKAGE.md`.
-- Other docs (read in the update): `docs/IMPLEMENTATION-PROPOSAL.md`, `docs/STEP-ONE-DRAFT.md`, `docs/DEPENDENCY-REVIEW.md`, `docs/SPEC-READINESS-REVIEW.md`, `docs/ARCHITECTURE-AND-TEST-PLAN.md`. `docs/design-review.html` was not read. [unverified]
-- `docs/SPEC.md` section 5.4 is the current consolidated behavior proposal. Section 7 is the decision log.
+- `index.html` → `src/main.ts`: placeholder page (no product screens until step 3).
+- `src/i18n/`: EN/IT message catalogs and language detection.
+- Documents to read first: `AGENTS.md` → `MEMORY.md` → `docs/SPEC.md` (sections 5.4, 6, 7) → `docs/BUILD-READINESS.md`.
 
-## Configuration
-- No env vars, config files, build tools, lint setup or CI exist.
-- Workflow is governed by the external playbook `Simooo1010/claude-project-playbook` at commit `9eec0996a77b87fc35adc4530a67149ac833be05`. At each session: read its `AGENTS.md`, `docs/WORKFLOW.md`, owner guide and provider adapter, then run its preflight. Done on 2026-11-07: the pinned commit was checked out and its `AGENTS.md`, `docs/WORKFLOW.md`, `docs/HOW-TO-WORK-WITH-AGENTS.md` and `docs/PROVIDER-ADAPTERS.md` were read. Result: READY for spec work, BLOCKED for product code. A newer playbook commit exists (`e9abfef`, communication guidance only). Upgrading it is a recorded owner decision.
-- Approval mode: Strict now. Autonomous only after the owner explicitly approves the completed spec. Production release needs separate authorization.
-- Secrets: none in the repo. Keep it that way. Planned design: AI keys stored per account, encrypted at rest. [proposal, not built]
-- Environment seen in the 2026-11-07 session: Node v22.23.4, npm 10.9.9, outbound network limited to allowed hosts (npm registry, PyPI, api.github.com reachable; example.com blocked). The setup-script output was not observable.
+## Configuration and commands
+- Node 22 (`.nvmrc`, `engines`). `npm ci` then: `npm run dev`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run test:browser`.
+- In the cloud session, browser tests need `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` (preinstalled revision differs from Playwright's).
+- CI: `.github/workflows/ci.yml` runs all gates on each PR. No secrets, no deployment.
+- `vercel.json`: Vercel builds preview deployments only; production builds are skipped (see `docs/SPEC.md` section 6). No env vars. Secrets: none in the repo. Keep it that way.
+- Workflow: playbook `Simooo1010/claude-project-playbook` at `9eec0996a77b87fc35adc4530a67149ac833be05`; run its preflight each session. Approval mode: Autonomous (spec approved 2026-11-07).
 
 ## Architecture (traced flow)
 There is no code to trace. This is the intended product flow from `docs/SPEC.md` (decisions by the owner; design is a proposal).
@@ -55,7 +52,7 @@ Proposal, not approved: active sessions stay device-local; only saved sequences 
   - Sync local and GitHub only at verified checkpoints. Do not overwrite remote changes.
 - Branch and PR flow: follow the playbook (branch, draft PR, checks). Recent history shows docs branches merged by PR (#1, #3).
 - Docs style: `MEMORY.md` is a dated, short handoff log. `docs/SPEC.md` has a decision log table plus dated owner-decision paragraphs.
-- Tests: none yet. Test device: the owner's Windows PC. Mobile device if available.
+- Tests: Vitest unit tests in `tests/unit/`, Playwright browser tests in `tests/browser/`. Branches `step-2a-...`, commits `Step 2a: ...`, spec changes in `SPEC:` commits.
 
 ## Open questions / unverified
 - Whether the environment setup script ran.
@@ -74,6 +71,7 @@ Proposal, not approved: active sessions stay device-local; only saved sequences 
 - Design artifacts: a separate session builds mockups and a design system as Claude Artifacts (session `session_01HZz1nUr9CTrAxPew4BTB9c`). Results are not yet known.
 
 ## Changelog
+- 2026-11-07: Build step 2a: foundation, commands, CI and preview-only Vercel builds.
 - 2026-11-07: Spec approved by the owner (Autonomous mode). Stack is no longer a candidate list for the first step; see `docs/SPEC.md` sections 6 and 7. Product code can start at build step 1.
 - 2026-11-07: Updated stack, scope and devices after the build readiness decisions (see `docs/BUILD-READINESS.md`).
 - 2026-11-07: Updated after PR #5 merged. Read the five other docs and the pinned playbook. Added the decision-log results and open owner decision.
