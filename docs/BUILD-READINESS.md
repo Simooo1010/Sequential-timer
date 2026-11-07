@@ -48,11 +48,32 @@ This replaces the Next.js candidate in `IMPLEMENTATION-PROPOSAL.md`. The reason:
 | i18next / react-i18next | 27.0.0 / 18.0.0 | MIT | Both published today. Consider the previous major. |
 | eslint | 10.14.0 | MIT | New major. |
 | zod | 4.6.7 | MIT | |
+| @types/react, @types/react-dom | 19.3.0 | MIT | Added 2026-11-07 by owner approval (dev, type-only). |
 | Unbounded, Inter (fonts) | n/a | SIL OFL 1.1 | VERIFIED. Bundle the files locally. Ship the license text. Do not use a font CDN in the Windows build. |
 
 Not checked: licenses of transitive packages and Rust crates, `npm audit`. These need a lockfile and a scan (UNVERIFIED). No dependency is approved by this table.
 
-First task of build step 2 (before any feature): a short compatibility test of Vite 8, vite-plugin-pwa, Vitest, ESLint, TypeScript and the i18n packages. Pin exact versions in the lockfile. Record the result.
+**Compatibility test result (build step 2a, 2026-11-07): PASS** with the versions below, pinned in `package-lock.json`:
+
+| Package | Pinned | Note |
+| --- | --- | --- |
+| vite | 8.3.6 | |
+| vite-plugin-pwa | 2.0.0 | Builds `sw.js` (generateSW); not registered (`injectRegister: false`). The files ship in `dist/` (and in preview deployments) but are not active. Pulls workbox-build 7.4.1. |
+| vitest | 5.1.0 | |
+| typescript | 6.0.3 | **Fallback** from 7.0.2: typescript-eslint 8.72.1 needs TypeScript <6.1. Accepted by the owner, 2026-11-07. |
+| eslint, @eslint/js, typescript-eslint | 10.14.0, 10.0.1, 8.72.1 | eslint family; flat config, `strictTypeChecked`. |
+| i18next, react-i18next | 27.0.1, 18.0.0 | i18next 27.0.1 is a patch after the table above. |
+| react, react-dom | 19.3.1 | Installed; not used until step 3. `@types/react` and `@types/react-dom` approved by the owner on 2026-11-07 (added in step 3 when React code starts). |
+| zod, idb | 4.6.7, 8.0.4 | |
+| @playwright/test | 1.65.0 | Its own Chromium revision is 1254; the cloud session has 1243 preinstalled, used through `PW_CHROMIUM_PATH`. CI installs the matching browser. |
+
+Evidence: `npm run lint`, `npm run typecheck`, `npm test` (3 tests), `npm run build`, `npm run test:browser` (2 tests) all pass locally on Node 22.23.4.
+
+**License scan (lockfile, 498 packages, 2026-11-07):** runtime packages (shipped): react, react-dom, scheduler, react-i18next, html-parse-stringify, i18next, zod (MIT), idb (ISC). Totals for all 498 packages: MIT 414, ISC 24, Apache-2.0 23, BSD 15, BlueOak-1.0.0 8, `(MIT OR CC0-1.0)` 1, MPL-2.0 12, CC-BY-4.0 1. The only licenses that are not permissive are, both build tools not shipped in `dist/`: `lightningcss` (MPL-2.0, Vite CSS tool, 12 packages incl. platform binaries) and `caniuse-lite` (CC-BY-4.0, browser data). Reported to the coordinator. Rust crate licenses: not applicable until step 4.
+
+**`npm audit` (2026-11-07):** runtime dependencies (`--omit=dev`): 0 vulnerabilities. All dependencies: 15 (2 low, 13 moderate), all in development tools: minimatch GHSA-g3hv-75wg-m249 (via eslint, typescript-eslint, workbox-build), glob GHSA-3g3m-2fjr-6pw4 and deepmerge GHSA-gcqx-w48m-w2h4 (via workbox-build). The only offered fixes are major downgrades (eslint 9, typescript-eslint 8.36, vite-plugin-pwa 1.1). Accepted for now: they run only on our own files at build time. Recheck at each step.
+
+Original plan text: first task of build step 2 (before any feature): a short compatibility test of Vite 8, vite-plugin-pwa, Vitest, ESLint, TypeScript and the i18n packages. Pin exact versions in the lockfile. Record the result.
 
 Dev machine needs for Tauri: Rust (MSVC toolchain), Microsoft C++ Build Tools, Node LTS. WebView2 is already on Windows 11. User PCs do not need Rust.
 
@@ -121,6 +142,6 @@ Result: no public Windows release. This matches the owner decision above. For pe
 - Sign-in pop-ups or redirects inside the Windows WebView (needs a real test). The Windows app calls the Vercel URL, so CORS and origin checks are needed. The service worker must be off inside Tauri.
 - Tombstone retention and stale-device reconciliation design for sync.
 - Safari data eviction and notification behavior on the owner's iPhone.
-- Transitive licenses, `npm audit`, Rust crate licenses.
+- Transitive licenses and `npm audit`: done in step 2a (section 3). Rust crate licenses: step 4.
 - Legal pages: a free app with accounts in the EU probably needs a privacy notice and a short storage notice. This is not legal advice and no primary source was read. Needed only before any public release.
 - The handoff mockup fix (3:52 elapsed) and the design review.
