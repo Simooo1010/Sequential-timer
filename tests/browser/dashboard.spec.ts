@@ -106,7 +106,7 @@ test('history: list, detail with ended-early note, and save as sequence', async 
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('status').filter({ hasText: 'Saved as a sequence: Morning writing' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Home' }).first().click();
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
   const saved = page.locator('section').filter({ hasText: 'Saved sequences' });
   await expect(saved.getByText('Morning writing')).toBeVisible();
   await expect(saved.getByText('3 activities · 20 min')).toBeVisible();
