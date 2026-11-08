@@ -86,6 +86,24 @@ test('menu closes when keyboard focus leaves it', async ({ page }) => {
   await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
 });
 
+test('menu item click works when the press blurs the button without a new focus target (Safari)', async ({ page }) => {
+  await page.goto('/');
+  const menuButton = page.getByRole('button', { name: 'Menu: settings and account' });
+  await menuButton.focus();
+  await page.keyboard.press('Enter');
+  await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+  // Safari sequence: pointerdown on the link, the button loses focus with no
+  // relatedTarget (links are not focused on click), then the click happens.
+  const settings = page.getByRole('link', { name: 'Settings' });
+  await settings.dispatchEvent('pointerdown', { bubbles: true });
+  await menuButton.evaluate((el) => {
+    el.blur();
+  });
+  await expect(settings).toBeVisible();
+  await settings.dispatchEvent('click');
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+});
+
 test('only one link is named Home; the wordmark has its own name', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Home', exact: true })).toHaveCount(1);
