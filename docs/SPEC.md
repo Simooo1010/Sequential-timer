@@ -98,6 +98,14 @@ These choices combine the implementation and step-one drafts. They are proposed 
 - Returning to an unfinished activity defaults to its remaining time and offers restart. A completed activity revisited at zero waits for Add time, Restart or Continue to next. Restart creates a new visit without erasing earlier history. Focus time is actual unpaused work time, excluding breaks. Completed-activity counts exclude skips; a session reaching its end counts as completed even if activities were skipped.
 - While a trustworthy elapsed-time source exists, reconcile from elapsed time rather than display ticks. After closure or an unreliable elapsed-time measurement, present the estimated time away and explain that clock changes may make it wrong. Offer Apply estimated time or Resume from last saved state. Applying the estimate advances automatic mode through elapsed activities, or stops manual mode at the first zero. A paused session remains paused. The app cannot guarantee detection of clock changes while closed. Test sleep, restart and clock behavior per platform before release.
 
+**Engine rules from the step 2c review (2026-11-08):**
+- Moving forward into an activity that was already completed (after several Back actions) is treated as a revisit: it waits at 00:00 for Add time, Restart or Continue to next. Derived from the owner rule for revisited finished activities; owner confirmation requested (queued with the coordinator).
+- Add time after a Skip gives the skipped activity's remaining time plus the added time; at 00:00 after a finished or revisited activity it gives only the added time.
+- The handoff "actual time" is the total unpaused time over all visits of that activity in the session (a restarted activity can show more than its planned time). Owner confirmation requested.
+- If the clock is behind the last trustworthy time, the estimate of time away is 0 and both recovery choices keep the time already counted.
+- Recovery after closure uses a "last seen" time that the app saves regularly while open, not the time of the last command.
+- Dashboard totals count finished sessions (completed or ended early) only.
+
 ### Local data, backup and sync
 
 - Guest data and each account's cached data use separate local namespaces. First sign-in offers to copy guest sequences and history; declining leaves guest data in place. Signing out stops sync and returns to the guest namespace. Access to cached account data requires signing in to that account; account data is not silently transferred to another account.
