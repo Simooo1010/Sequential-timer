@@ -20,10 +20,6 @@ export const uiEn = {
     body: 'It arrives in a later part of this build step.',
     back: 'Go to Home',
   },
-  planSoon: {
-    title: 'Planning is almost ready',
-    body: 'The planning screen arrives in the next update of this build step.',
-  },
   notFound: {
     title: 'Page not found',
     body: 'This address does not match a screen in the app.',
@@ -256,10 +252,6 @@ export const uiIt: Widen<typeof uiEn> = {
     title: 'Questa schermata non è ancora pronta',
     body: 'Arriva in una parte successiva di questa fase.',
     back: 'Vai alla Home',
-  },
-  planSoon: {
-    title: 'La pianificazione è quasi pronta',
-    body: 'La schermata di pianificazione arriva nel prossimo aggiornamento di questa fase.',
   },
   notFound: {
     title: 'Pagina non trovata',

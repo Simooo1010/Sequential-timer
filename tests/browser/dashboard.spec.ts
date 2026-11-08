@@ -148,8 +148,8 @@ test('the chart label lists every bar value for screen readers', async ({ page }
   expect(label.match(/: \d+ min/g)).toHaveLength(7);
 });
 
-test('New session opens a planning placeholder, not Page not found', async ({ page }) => {
+test('New session opens the planning screen', async ({ page }) => {
   await page.goto(`${DEV}/`);
   await page.getByRole('link', { name: 'New session' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Planning is almost ready' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Make a little plan.' })).toBeVisible();
 });
