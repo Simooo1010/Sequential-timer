@@ -130,6 +130,8 @@ test('only one link is named Home; the wordmark has its own name', async ({ page
 
 test('keyboard focus is visible with a 3px ring', async ({ page }) => {
   await page.goto('/');
+  // The app renders after async start-up; press Tab only once the page is there.
+  await expect(page.locator('h1')).toBeVisible();
   await page.keyboard.press('Tab');
   const skip = page.getByRole('link', { name: 'Skip to main content' });
   await expect(skip).toBeFocused();
