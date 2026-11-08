@@ -8,12 +8,23 @@
  * No package and no audio file: the tone is generated with WebAudio.
  */
 
-/** A crossing seen more than this long after it happened (sleep, background tab) gets no alert. */
-export const LIVE_ALERT_WINDOW_MS = 2_000;
+/**
+ * The longest gap between two checks that still counts as "the app was
+ * running". A background tab slows timers (Chrome: about once per second,
+ * and about once per minute after 5 minutes hidden), so the gap can reach
+ * about 60 s while the app is still alive. Sleep or a closed app gives a
+ * longer gap, or no earlier check at all.
+ */
+export const MAX_LIVE_GAP_MS = 65_000;
 
-/** Alert only for an activity end the app saw happen live. */
-export function shouldAlert(crossingAt: number, seenAt: number): boolean {
-  return seenAt >= crossingAt && seenAt - crossingAt <= LIVE_ALERT_WINDOW_MS;
+/**
+ * Alert only for an activity end the app saw while it was running: the end
+ * happened after the previous check, and the gap since that check is short
+ * enough (a slowed background tab, not sleep). The first check time is when
+ * the app (or screen) opened, so an end during closure never alerts.
+ */
+export function shouldAlert(crossingAt: number, seenAt: number, previousCheckAt: number): boolean {
+  return crossingAt >= previousCheckAt && seenAt >= crossingAt && seenAt - previousCheckAt <= MAX_LIVE_GAP_MS;
 }
 
 type AudioContextCtor = new () => AudioContext;

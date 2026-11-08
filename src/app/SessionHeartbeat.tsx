@@ -66,14 +66,22 @@ export function SessionHeartbeat() {
       })();
     }
 
-    const beat = async () => {
+    // The time of the previous check while the app was running (set when each timer fires, before any await).
+    let aliveAt = Date.now();
+    const tickAlive = () => {
+      const previous = aliveAt;
+      aliveAt = Date.now();
+      return previous;
+    };
+
+    const beat = async (previous: number) => {
       if (recoveryGate() !== 'clear') return;
       const active = await repo.getActive();
       if (run.stopped || !active || recoveryGate() !== 'clear') return;
       const now = Date.now();
       await storage.storage.saveLastSeen(GUEST, active.session.id, now);
       if (sessionScreenOpen()) return; // the session screen stores crossings and alerts
-      await storeCrossing(now);
+      await storeCrossing(now, previous);
       // An activity that reaches zero before the next beat: store it (and alert) at that moment.
       const fresh = await repo.getActive();
       if (isStopped() || !fresh) return;
@@ -81,27 +89,29 @@ export function SessionHeartbeat() {
       if (at - now < LAST_SEEN_INTERVAL_MS) {
         window.clearTimeout(crossingTimer);
         crossingTimer = window.setTimeout(() => {
-          storeCrossing(Date.now()).catch(() => undefined);
+          const previousCheck = tickAlive();
+          storeCrossing(Date.now(), previousCheck).catch(() => undefined);
         }, Math.max(0, at - Date.now()) + 50);
       }
     };
     let crossingTimer = 0;
     // Store an automatic crossing at zero. Alert only when this write stored it
-    // and the end was seen live (not after sleep or a throttled background tab).
-    const storeCrossing = async (now: number) => {
+    // and the end was seen while the app was running (not after sleep or closure).
+    const storeCrossing = async (now: number, previous: number) => {
       if (isStopped() || sessionScreenOpen() || recoveryGate() !== 'clear') return;
       const active = await repo.getActive();
       if (isStopped() || !active || sessionScreenOpen()) return;
       const next = advance(active.session, { now, newId });
       if (!crossed(active.session, next)) return;
-      const live = shouldAlert(crossingAt(active.session), now);
+      const live = shouldAlert(crossingAt(active.session), now, previous);
       const finished = active.session.plan.activities[active.session.currentIndex];
       // A commit from another screen or tab wins; a stale write is rejected by storage.
       const result = await commitResult(repo, active, { ok: true, session: next });
       if (result.ok && live && finished && !isStopped()) onEnd.current(finished);
     };
     const timer = window.setInterval(() => {
-      beat().catch(() => undefined);
+      const previous = tickAlive();
+      beat(previous).catch(() => undefined);
     }, LAST_SEEN_INTERVAL_MS);
     return () => {
       run.stopped = true;

@@ -140,13 +140,17 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
   // An automatic crossing at zero is stored like a command before it is shown.
   useEffect(() => {
     if (!sessionId || waitingForRecovery) return;
+    // The time of the previous check: the end is seen "live" only while the screen keeps running.
+    let lastTick = Date.now();
     const timer = window.setInterval(() => {
       const at = Date.now();
+      const previousTick = lastTick;
+      lastTick = at;
       setNow(at);
       const base = storedRef.current;
       if (base && crossed(base.session, advance(base.session, ctxAt(at)))) {
         // Alert only when the end is seen live (not after sleep or a background pause).
-        const live = shouldAlert(crossingAt(base.session), at);
+        const live = shouldAlert(crossingAt(base.session), at, previousTick);
         const finished = base.session.plan.activities[base.session.currentIndex];
         void commit(
           (s, ctx) => ({ ok: true, session: advance(s, ctx) }),
