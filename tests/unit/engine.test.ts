@@ -297,6 +297,19 @@ describe('back, revisit, restart and add time', () => {
   });
 });
 
+describe('backward clock (regression from the random-sequence test)', () => {
+  it('an end time is never earlier than the start time', () => {
+    const clock = new FakeClock();
+    const t0 = clock.now;
+    let s = start(plan([60, 30], 'manual'), clock);
+    s = must(skip(s, clock.set(t0 - HOUR).ctx));
+    expect(s.visits[0]?.endedAt).toBe(t0);
+    expect(s.visits[0]?.elapsedMs).toBe(0);
+    s = must(endEarly(s, clock.ctx));
+    expect(s.endedAt).toBe(t0);
+  });
+});
+
 describe('end early', () => {
   it('saves a partial session marked ended early', () => {
     const clock = new FakeClock();

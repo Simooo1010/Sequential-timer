@@ -1,4 +1,4 @@
-import type { Session } from '../../../src/domain/schema';
+import { sessionSchema, type Session } from '../../../src/domain/schema';
 import type { EngineContext, EngineResult } from '../../../src/engine/session';
 import { idFactory } from './fixtures';
 
@@ -25,6 +25,9 @@ export class FakeClock {
 
 export function must(result: EngineResult): Session {
   if (!result.ok) throw new Error(`Engine error: ${result.error}`);
+  // Every session the engine produces must satisfy the stored-session schema.
+  const parsed = sessionSchema.safeParse(result.session);
+  if (!parsed.success) throw new Error(`Engine produced an invalid session: ${parsed.error.message}`);
   return result.session;
 }
 

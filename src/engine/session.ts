@@ -6,6 +6,7 @@
  * Rules: docs/SPEC.md section 5.4 and docs/IMPLEMENTATION-PROPOSAL.md.
  */
 import {
+  LIMITS,
   activityListSchema,
   isActive,
   planSnapshotSchema,
@@ -93,7 +94,8 @@ function openVisit(s: Session, activity: Activity, allottedMs: number, at: numbe
 function closeVisit(v: Visit, at: number, outcome: NonNullable<Visit['outcome']>): void {
   v.elapsedMs = outcome === 'completed' ? v.allottedMs : Math.min(v.allottedMs, visitElapsedMs(v, at));
   v.runStartedAt = null;
-  v.endedAt = at;
+  // If the clock moved backward, an end time is never earlier than the start.
+  v.endedAt = Math.max(at, v.startedAt);
   v.outcome = outcome;
 }
 
@@ -116,7 +118,7 @@ function enterForward(s: Session, index: number, at: number, ctx: EngineContext)
   if (!activity) {
     s.state = 'completed';
     s.waitReason = null;
-    s.endedAt = at;
+    s.endedAt = Math.max(at, s.startedAt);
     return;
   }
   s.currentIndex = index;
@@ -130,7 +132,7 @@ function afterActivity(s: Session, at: number, reason: Extract<WaitReason, 'fini
     // The session reached its end. It counts as completed even if some activities were skipped.
     s.state = 'completed';
     s.waitReason = null;
-    s.endedAt = at;
+    s.endedAt = Math.max(at, s.startedAt);
   } else if (s.plan.transitionMode === 'automatic') {
     enterForward(s, nextIndex, at, ctx);
   } else {
@@ -300,7 +302,9 @@ export function restart(session: Session, ctx: EngineContext): EngineResult {
  * starts on the current activity.
  */
 export function addTime(session: Session, seconds: number, ctx: EngineContext): EngineResult {
-  if (!Number.isInteger(seconds) || seconds < 1 || seconds > 24 * 60 * 60) return fail('invalid-add-time');
+  if (!Number.isInteger(seconds) || seconds < LIMITS.minAddSeconds || seconds > LIMITS.maxAddSeconds) {
+    return fail('invalid-add-time');
+  }
   const s = prepare(session, ctx);
   if (!isActive(s.state)) return fail('invalid-state');
   const v = currentVisit(s);
@@ -320,7 +324,7 @@ export function endEarly(session: Session, ctx: EngineContext): EngineResult {
   if (v) closeVisit(v, ctx.now, 'interrupted');
   s.state = 'ended-early';
   s.waitReason = null;
-  s.endedAt = ctx.now;
+  s.endedAt = Math.max(ctx.now, s.startedAt);
   return finish(s, ctx.now);
 }
 
