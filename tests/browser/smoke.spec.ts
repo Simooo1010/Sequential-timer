@@ -15,7 +15,12 @@ async function hasHorizontalOverflow(page: Page): Promise<boolean> {
 test('home loads and does not register a service worker', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  // A new installation has no history: the dashboard shows its empty state.
+  await expect(page.getByRole('heading', { level: 1, name: 'Ready when you are.' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'New session' })).toBeVisible();
+  await expect(page.getByText('No focus time yet')).toBeVisible();
+  await expect(page.getByText('No saved sequences')).toBeVisible();
+  await expect(page.getByText('No sessions yet')).toBeVisible();
   const registrations = await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length);
   expect(registrations).toBe(0);
 });
@@ -81,6 +86,40 @@ test('menu closes when keyboard focus leaves it', async ({ page }) => {
   await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
 });
 
+test('menu item click works when the press blurs the button without a new focus target (Safari)', async ({ page }) => {
+  await page.goto('/');
+  const menuButton = page.getByRole('button', { name: 'Menu: settings and account' });
+  await menuButton.focus();
+  await page.keyboard.press('Enter');
+  await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+  // Safari sequence: pointerdown on the link, the button loses focus with no
+  // relatedTarget (links are not focused on click), then the click happens.
+  const settings = page.getByRole('link', { name: 'Settings' });
+  await settings.dispatchEvent('pointerdown', { bubbles: true });
+  await menuButton.evaluate((el) => {
+    el.blur();
+  });
+  await expect(settings).toBeVisible();
+  await settings.dispatchEvent('click');
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+});
+
+test('a press that starts in the menu and ends outside does not block closing on Tab', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('h1')).toBeVisible();
+  const menuButton = page.getByRole('button', { name: 'Menu: settings and account' });
+  await menuButton.click();
+  await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+  // Press inside the menu, release elsewhere, no click.
+  await page.getByRole('link', { name: 'Settings' }).dispatchEvent('pointerdown', { bubbles: true });
+  await page.locator('h1').dispatchEvent('pointerup', { bubbles: true });
+  await menuButton.focus();
+  await page.keyboard.press('Tab'); // Settings
+  await page.keyboard.press('Tab'); // Account
+  await page.keyboard.press('Tab'); // out
+  await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('only one link is named Home; the wordmark has its own name', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Home', exact: true })).toHaveCount(1);
@@ -91,6 +130,8 @@ test('only one link is named Home; the wordmark has its own name', async ({ page
 
 test('keyboard focus is visible with a 3px ring', async ({ page }) => {
   await page.goto('/');
+  // The app renders after async start-up; press Tab only once the page is there.
+  await expect(page.locator('h1')).toBeVisible();
   await page.keyboard.press('Tab');
   const skip = page.getByRole('link', { name: 'Skip to main content' });
   await expect(skip).toBeFocused();

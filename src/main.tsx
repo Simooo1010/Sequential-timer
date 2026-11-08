@@ -6,6 +6,7 @@ import { createI18n, detectLanguage } from './i18n';
 import { PreferencesProvider, resolveLanguage } from './app/PreferencesContext';
 import { browserStore, readPreferences } from './app/preferences';
 import { createAppRouter } from './app/router';
+import { StorageProvider } from './app/StorageContext';
 import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/base.css';
@@ -21,7 +22,9 @@ async function start(): Promise<void> {
     <StrictMode>
       <I18nextProvider i18n={i18n}>
         <PreferencesProvider i18n={i18n} deviceLanguages={deviceLanguages}>
-          <RouterProvider router={createAppRouter()} />
+          <StorageProvider>
+            <RouterProvider router={createAppRouter()} />
+          </StorageProvider>
         </PreferencesProvider>
       </I18nextProvider>
     </StrictMode>,

@@ -10,9 +10,25 @@ export function HeaderMenu() {
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  // True between a pointer press inside the menu area and the end of that click.
+  // Safari does not focus links on click, so the blur that the press causes has
+  // no relatedTarget; without this flag the menu would hide before the click.
+  const pointerInside = useRef(false);
   const close = () => {
     setOpen(false);
   };
+
+  // A press has ended (inside or outside): the blur it caused is already handled.
+  // Always on, because the press that opens the menu starts while it is closed.
+  useEffect(() => {
+    const onPointerUp = () => {
+      pointerInside.current = false;
+    };
+    document.addEventListener('pointerup', onPointerUp);
+    return () => {
+      document.removeEventListener('pointerup', onPointerUp);
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -37,7 +53,16 @@ export function HeaderMenu() {
     <div
       className="ah-r"
       ref={wrapRef}
+      onPointerDown={() => {
+        pointerInside.current = true;
+      }}
+      onPointerCancel={() => {
+        pointerInside.current = false;
+      }}
       onBlur={(event) => {
+        // A press inside the menu area is not "focus leaving": outside presses are handled by the
+        // document pointerdown listener.
+        if (pointerInside.current) return;
         // Close when keyboard focus leaves the button and the menu (also when it leaves the page content).
         const next = event.relatedTarget;
         if (!(next instanceof Node) || !event.currentTarget.contains(next)) setOpen(false);
