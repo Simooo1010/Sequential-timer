@@ -1,0 +1,518 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import type { Activity } from '../../domain/schema';
+import { addTime, back, endEarly, pause, restart, resume, skip, startNext } from '../../engine/session';
+import { countdownSeconds, type SessionView } from '../../engine/view';
+import { useDocumentTitle } from '../../app/useDocumentTitle';
+import { Icon } from '../../app/Icon';
+import { formatElapsed, formatFocusTotal } from '../format';
+import { sessionSummary } from '../history/historyModel';
+import { countdownParts, formatCountdown, nextIsRevisit, parseAddMinutes, QUICK_ADD_MINUTES } from './sessionModel';
+import { useSessionController } from './useSessionController';
+
+export function SessionScreen() {
+  const { t } = useTranslation();
+  const { state, view, commit, recover } = useSessionController();
+  useDocumentTitle(t('ui.session.title'));
+
+  if (state.status === 'loading') {
+    return (
+      <div className="body narrow">
+        <p className="muted" role="status">
+          {t('ui.dashboard.loading')}
+        </p>
+      </div>
+    );
+  }
+  if (state.status === 'error') {
+    return (
+      <div className="body narrow">
+        <h1 className="h1">{t('ui.session.title')}</h1>
+        <div className="ban warn" role="alert">
+          <Icon name="info" />
+          <p>{t('ui.dashboard.storageError')}</p>
+        </div>
+      </div>
+    );
+  }
+  if (state.status === 'none' || !view) {
+    return (
+      <div className="body narrow center">
+        <h1 className="h1">{t('ui.session.noActive')}</h1>
+        <p className="lead">{t('ui.session.noActiveBody')}</p>
+        <Link className="btn btn-primary" to="/plan">
+          {t('ui.session.goPlan')}
+        </Link>
+      </div>
+    );
+  }
+
+  const errorBanner = state.error && (
+    <div className="ban warn" role="alert">
+      <Icon name="info" />
+      <p>{t(state.error === 'stale' ? 'ui.session.staleSession' : 'ui.session.commandFailed')}</p>
+    </div>
+  );
+
+  if (state.recovery && state.recovery.kind === 'choice') {
+    return <RecoveryDialog view={view} awayMs={state.recovery.estimatedAwayMs} clockBack={state.recovery.clockWentBackward} onChoose={recover} />;
+  }
+
+  if (view.phase === 'completed' || view.phase === 'ended-early') return <Summary view={view} />;
+
+  const run = (fn: Parameters<typeof commit>[0]) => {
+    void commit(fn);
+  };
+
+  if (view.phase === 'waiting' && view.waitReason === 'revisit-finished') {
+    return (
+      <div className="body center">
+        {errorBanner}
+        <Revisit view={view} onAdd={(seconds) => { run((s, c) => addTime(s, seconds, c)); }} onRestart={() => { run(restart); }} onContinue={() => { run(startNext); }} onBack={() => { run((s, c) => back(s, c)); }} />
+      </div>
+    );
+  }
+
+  if (view.phase === 'waiting' || view.phase === 'handoff') {
+    return (
+      <div className="body center">
+        {errorBanner}
+        <Handoff
+          view={view}
+          onPause={() => { run(pause); }}
+          onResume={() => { run(resume); }}
+          onStartNext={() => { run(startNext); }}
+          onBack={() => { run((s, c) => back(s, c)); }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {errorBanner && <div className="body narrow">{errorBanner}</div>}
+      <FocusView
+        view={view}
+        onPause={() => { run(pause); }}
+        onResume={() => { run(resume); }}
+        onSkip={() => { run(skip); }}
+        onBack={() => { run((s, c) => back(s, c)); }}
+        onEnd={() => { run(endEarly); }}
+      />
+    </>
+  );
+}
+
+function TypeBadge({ activity }: { activity: Activity }) {
+  const { t } = useTranslation();
+  return <span className={`badge ${activity.kind === 'work' ? 'b-work' : 'b-break'}`}>{t(activity.kind === 'work' ? 'ui.session.work' : 'ui.session.break')}</span>;
+}
+
+/** Countdown with a spoken name read on demand (not announced every second). */
+function Countdown({ seconds, kind, zero, small }: { seconds: number; kind: Activity['kind']; zero?: boolean; small?: boolean }) {
+  const { t } = useTranslation();
+  const p = countdownParts(seconds);
+  const spoken = p.hours > 0 ? t('ui.session.spokenHMS', { h: p.hours, m: p.minutes, s: p.seconds }) : t('ui.session.spokenMS', { m: p.minutes, s: p.seconds });
+  return (
+    <div className={`cd${zero ? ' zero' : kind === 'break' ? ' brk' : ''}${small ? ' mid' : ''}`} role="timer" aria-label={spoken} aria-live="off">
+      {formatCountdown(seconds)}
+    </div>
+  );
+}
+
+function Progress({ view }: { view: SessionView }) {
+  return (
+    <div className="prog" aria-hidden="true">
+      {view.session.plan.activities.map((a, i) => (
+        <span key={a.id} className={`${a.kind === 'work' ? 'w' : 'b'}${i === view.session.currentIndex ? ' cur' : ''}${i > view.session.currentIndex ? ' todo' : ''}`} />
+      ))}
+    </div>
+  );
+}
+
+function sessionTitle(view: SessionView, fallback: string): string {
+  return view.session.plan.title || fallback;
+}
+
+function FocusView({ view, onPause, onResume, onSkip, onBack, onEnd }: { view: SessionView; onPause: () => void; onResume: () => void; onSkip: () => void; onBack: () => void; onEnd: () => void }) {
+  const { t } = useTranslation();
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const plan = view.session.plan;
+  return (
+    <section className="fv" aria-label={view.current.name}>
+      <div className="meta">
+        {t('ui.session.meta', { title: sessionTitle(view, t('ui.session.untitled')), position: view.session.currentIndex + 1, count: plan.activities.length })}
+      </div>
+      <Progress view={view} />
+      <div className="row center">
+        {view.paused && <span className="badge b-solid">{t('ui.session.paused')}</span>}
+        <TypeBadge activity={view.current} />
+      </div>
+      <h1 className="title">{view.current.name}</h1>
+      <Countdown seconds={countdownSeconds(view.remainingMs)} kind={view.current.kind} />
+      {view.current.note && <p className="quiet">{view.current.note}</p>}
+      <div className="ctl">
+        {view.paused ? (
+          <button type="button" className="btn btn-primary" onClick={onResume}>
+            <Icon name="play" />
+            {t('ui.session.resume')}
+          </button>
+        ) : (
+          <button type="button" className="btn btn-ink" onClick={onPause}>
+            <Icon name="pause" />
+            {t('ui.session.pause')}
+          </button>
+        )}
+      </div>
+      <div className="ctl">
+        <button type="button" className="btn btn-plain sm" onClick={onBack} disabled={view.session.currentIndex === 0}>
+          <Icon name="back" />
+          {t('ui.session.back')}
+        </button>
+        <button type="button" className="btn btn-plain sm" onClick={onSkip}>
+          <Icon name="skip" />
+          {t('ui.session.skip')}
+        </button>
+        <button type="button" className="btn btn-ghost sm" onClick={() => { setConfirmEnd(true); }}>
+          <Icon name="stop" />
+          {t('ui.session.end')}
+        </button>
+      </div>
+      <div className="ctx">
+        <div>
+          <div className="lab">{t('ui.session.previous')}</div>
+          <div className="nm">{view.previous?.name ?? t('ui.session.none')}</div>
+        </div>
+        <div className="r">
+          <div className="lab">{t('ui.session.next')}</div>
+          <div className="nm">{view.next?.name ?? t('ui.session.none')}</div>
+        </div>
+      </div>
+      {confirmEnd && (
+        <ConfirmEnd
+          onCancel={() => { setConfirmEnd(false); }}
+          onConfirm={() => {
+            setConfirmEnd(false);
+            onEnd();
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+function ConfirmEnd({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
+  const { t } = useTranslation();
+  const ref = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  useEffect(() => {
+    if (ref.current && !ref.current.open) ref.current.showModal();
+  }, []);
+  return (
+    <dialog ref={ref} className="dlg" aria-labelledby={`${id}-t`} onClose={onCancel}>
+      <div className="stack lg">
+        <h2 className="h2" id={`${id}-t`}>
+          {t('ui.session.endDialog.title')}
+        </h2>
+        <p>{t('ui.session.endDialog.body')}</p>
+        <div className="acts">
+          <button type="button" className="btn btn-ghost" onClick={() => { ref.current?.close(); }}>
+            {t('ui.session.endDialog.cancel')}
+          </button>
+          <button type="button" className="btn btn-primary" onClick={onConfirm}>
+            {t('ui.session.endDialog.confirm')}
+          </button>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+function Handoff({ view, onPause, onResume, onStartNext, onBack }: { view: SessionView; onPause: () => void; onResume: () => void; onStartNext: () => void; onBack: () => void }) {
+  const { t } = useTranslation();
+  const info = view.handoff;
+  if (!info) return null;
+  const auto = view.phase === 'handoff';
+  const revisit = nextIsRevisit(view);
+  const status = info.finished.status === 'completed' ? t('ui.session.handoff.finished') : info.finished.status === 'skipped' ? t('ui.session.handoff.skipped') : t('ui.session.handoff.inProgress');
+  const eyebrow = auto
+    ? t('ui.session.handoff.eyebrowAuto', { seconds: countdownSeconds(view.remainingMs) })
+    : t(view.waitReason === 'skipped' ? 'ui.session.handoff.eyebrowSkipped' : 'ui.session.handoff.eyebrowManual');
+  return (
+    <div className="stack lg handoff" style={{ width: '100%', alignItems: 'center' }}>
+      <div className="stack" style={{ alignItems: 'center' }}>
+        <p className="eyebrow red">{eyebrow}</p>
+        <h1 className="h1">{info.next ? t('ui.session.handoff.titleNext', { name: info.next.name }) : t('ui.session.handoff.titleDone')}</h1>
+      </div>
+      {auto && (
+        <div className="rem">
+          <Countdown seconds={countdownSeconds(view.remainingMs)} kind={view.current.kind} small />
+          {view.paused && <span className="badge b-solid">{t('ui.session.paused')}</span>}
+        </div>
+      )}
+      <div className="ho">
+        <div className="card lg">
+          <div className="row">
+            <span className={`badge ${info.finished.status === 'completed' ? 'b-ok' : 'b-neutral'}`}>{status}</span>
+            <TypeBadge activity={info.finished.activity} />
+          </div>
+          <h2 className="h2">{info.finished.activity.name}</h2>
+          <div className="kv">
+            <div>
+              <span className="k">{t('ui.session.handoff.planned')}</span>
+              <span className="v">{formatElapsed(info.finished.plannedSeconds * 1000)}</span>
+            </div>
+            <div>
+              <span className="k">{t('ui.session.handoff.actual')}</span>
+              <span className="v">{formatElapsed(info.finished.actualMs)}</span>
+            </div>
+          </div>
+        </div>
+        <div className="arrow" aria-hidden="true">
+          <span>
+            <Icon name="arrow" />
+          </span>
+        </div>
+        {info.next ? (
+          <div className={`card lg${info.next.kind === 'break' ? ' tint-break' : ''}`}>
+            <div className="row">
+              <span className={`badge ${revisit ? 'b-warn' : 'b-neutral'}`}>{t(revisit ? 'ui.session.handoff.revisitNext' : 'ui.session.handoff.upNext')}</span>
+              <TypeBadge activity={info.next} />
+            </div>
+            <h2 className="h2">{info.next.name}</h2>
+            <div className="kv">
+              <div>
+                <span className="k">{t('ui.session.handoff.planned')}</span>
+                <span className="v">{formatElapsed(info.next.durationSeconds * 1000)}</span>
+              </div>
+            </div>
+            {info.next.note && <p className="small">{info.next.note}</p>}
+            {revisit && <p className="small">{t('ui.session.handoff.revisitNote')}</p>}
+          </div>
+        ) : (
+          <div className="card lg">
+            <p>{t('ui.session.handoff.lastStep')}</p>
+          </div>
+        )}
+      </div>
+      <div className="row center mstack">
+        {auto ? (
+          view.paused ? (
+            <button type="button" className="btn btn-primary" onClick={onResume}>
+              <Icon name="play" />
+              {t('ui.session.resume')}
+            </button>
+          ) : (
+            <button type="button" className="btn btn-ink" onClick={onPause}>
+              <Icon name="pause" />
+              {t('ui.session.pause')}
+            </button>
+          )
+        ) : (
+          <>
+            <button type="button" className="btn btn-ghost" onClick={onBack}>
+              <Icon name="back" />
+              {t('ui.session.back')}
+            </button>
+            <button type="button" className="btn btn-primary" onClick={onStartNext}>
+              <Icon name="play" />
+              {info.next ? t('ui.session.startNext') : t('ui.session.finish')}
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Revisit({ view, onAdd, onRestart, onContinue, onBack }: { view: SessionView; onAdd: (seconds: number) => void; onRestart: () => void; onContinue: () => void; onBack: () => void }) {
+  const { t } = useTranslation();
+  const [custom, setCustom] = useState('');
+  const [error, setError] = useState(false);
+  const id = useId();
+  return (
+    <section className="fv" aria-label={view.current.name}>
+      <div className="row center">
+        <span className="badge b-ok">{t('ui.session.revisit.eyebrow')}</span>
+        <TypeBadge activity={view.current} />
+      </div>
+      <h1 className="title">{view.current.name}</h1>
+      <Countdown seconds={0} kind={view.current.kind} zero />
+      <p className="quiet">{t('ui.session.revisit.body')}</p>
+      <div className="stack" style={{ alignItems: 'center' }}>
+        <span className="lbl" id={`${id}-add`}>
+          {t('ui.session.revisit.addTime')}
+        </span>
+        <div className="chips" role="group" aria-labelledby={`${id}-add`}>
+          {QUICK_ADD_MINUTES.map((m) => (
+            <button key={m} type="button" className="chip" onClick={() => { onAdd(m * 60); }}>
+              {t('ui.session.revisit.addMinutes', { count: m })}
+            </button>
+          ))}
+        </div>
+        <form
+          noValidate
+          className="row center"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const seconds = parseAddMinutes(custom);
+            if (seconds === null) {
+              setError(true);
+              return;
+            }
+            onAdd(seconds);
+          }}
+        >
+          <div className="fld" style={{ maxWidth: 220 }}>
+            <label className="lbl" htmlFor={`${id}-min`}>
+              {t('ui.session.revisit.custom')}
+            </label>
+            <input
+              id={`${id}-min`}
+              className="inp"
+              inputMode="numeric"
+              value={custom}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${id}-err ${id}-hint` : `${id}-hint`}
+              onChange={(e) => {
+                setCustom(e.target.value);
+                setError(false);
+              }}
+            />
+          </div>
+          <button type="submit" className="btn btn-ghost sm">
+            {t('ui.session.revisit.customAdd')}
+          </button>
+        </form>
+        {error && (
+          <div className="err" id={`${id}-err`}>
+            {t('ui.session.revisit.customError')}
+          </div>
+        )}
+        <div className="hint small muted" id={`${id}-hint`}>
+          {t('ui.session.revisit.customHint')}
+        </div>
+      </div>
+      <div className="ctl">
+        <button type="button" className="btn btn-ghost" onClick={onRestart}>
+          <Icon name="restart" />
+          {t('ui.session.restart')}
+        </button>
+        <button type="button" className="btn btn-primary" onClick={onContinue}>
+          <Icon name="play" />
+          {view.next ? t('ui.session.continueNext') : t('ui.session.finish')}
+        </button>
+      </div>
+      <div className="ctl">
+        <button type="button" className="btn btn-plain sm" onClick={onBack} disabled={view.session.currentIndex === 0}>
+          <Icon name="back" />
+          {t('ui.session.back')}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function Summary({ view }: { view: SessionView }) {
+  const { t } = useTranslation();
+  const sum = sessionSummary(view.session);
+  return (
+    <div className="body center">
+      <div className="stack" style={{ alignItems: 'center' }}>
+        <p className="eyebrow red">{sessionTitle(view, t('ui.session.untitled'))}</p>
+        <h1 className="h1">{t(sum.endedEarly ? 'ui.session.summary.endedEarly' : 'ui.session.summary.completed')}</h1>
+        {sum.endedEarly && <p className="lead">{t('ui.session.summary.endedEarlyNote')}</p>}
+      </div>
+      <div className="kv" style={{ justifyContent: 'center' }}>
+        <div>
+          <span className="k">{t('ui.history.summary.focus')}</span>
+          <span className="v">{formatFocusTotal(sum.focusMs)}</span>
+        </div>
+        <div>
+          <span className="k">{t('ui.history.summary.actual')}</span>
+          <span className="v">{formatElapsed(sum.actualMs)}</span>
+        </div>
+        <div>
+          <span className="k">{t('ui.history.summary.planned')}</span>
+          <span className="v">{formatElapsed(sum.plannedMs)}</span>
+        </div>
+        <div>
+          <span className="k">{t('ui.history.summary.completed')}</span>
+          <span className="v">
+            {sum.completed}/{sum.total}
+          </span>
+        </div>
+      </div>
+      <div className="row center mstack">
+        <Link className="btn btn-primary" to="/">
+          {t('ui.session.summary.home')}
+        </Link>
+        <Link className="btn btn-ghost" to={`/history/${view.session.id}`}>
+          {t('ui.session.summary.history')}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function RecoveryDialog({ view, awayMs, clockBack, onChoose }: { view: SessionView; awayMs: number; clockBack: boolean; onChoose: (c: 'apply-estimate' | 'resume-from-saved') => void }) {
+  const { t } = useTranslation();
+  const [choice, setChoice] = useState<'apply-estimate' | 'resume-from-saved'>('resume-from-saved');
+  const ref = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  useEffect(() => {
+    if (ref.current && !ref.current.open) ref.current.showModal();
+  }, []);
+  return (
+    <div className="body narrow">
+      <dialog
+        ref={ref}
+        className="dlg"
+        aria-labelledby={`${id}-t`}
+        onCancel={(e) => {
+          // A choice is required: Escape does not dismiss the dialog.
+          e.preventDefault();
+        }}
+      >
+        <div className="stack lg">
+          <h2 className="h2" id={`${id}-t`}>
+            {t('ui.session.recovery.title')}
+          </h2>
+          <p>{t('ui.session.recovery.body', { name: view.current.name })}</p>
+          <div className="ban warn" role="note">
+            <Icon name="info" />
+            <div>
+              <p className="h3">{clockBack ? t('ui.session.recovery.clockBack') : t('ui.session.recovery.away', { time: formatElapsed(awayMs) })}</p>
+              <p className="small">{t('ui.session.recovery.uncertain')}</p>
+            </div>
+          </div>
+          <div className="stack" role="radiogroup" aria-labelledby={`${id}-t`}>
+            {(['apply-estimate', 'resume-from-saved'] as const).map((c) => (
+              <button key={c} type="button" role="radio" aria-checked={choice === c} className={`opt${choice === c ? ' sel' : ''}`} onClick={() => { setChoice(c); }}>
+                <span className="radio" aria-hidden="true" />
+                <span>
+                  <span className="ot">{t(c === 'apply-estimate' ? 'ui.session.recovery.apply' : 'ui.session.recovery.resume')}</span>
+                  <span className="od">{t(c === 'apply-estimate' ? 'ui.session.recovery.applyHint' : 'ui.session.recovery.resumeHint')}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="acts">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                ref.current?.close();
+                onChoose(choice);
+              }}
+            >
+              {t('ui.session.recovery.confirm')}
+            </button>
+          </div>
+        </div>
+      </dialog>
+    </div>
+  );
+}
+

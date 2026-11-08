@@ -288,3 +288,31 @@ describe('store first, then show', () => {
     expect(engineError).toEqual({ ok: false, error: 'invalid-state' });
   });
 });
+
+describe('last seen time (recovery reference)', () => {
+  it('saves and reads the last seen time only for the matching namespace and session', async () => {
+    const { storage } = await fresh();
+    expect(await storage.lastSeen(GUEST, testId(1))).toBeNull();
+    await storage.saveLastSeen(GUEST, testId(1), 1_700_000_000_000);
+    expect(await storage.lastSeen(GUEST, testId(1))).toBe(1_700_000_000_000);
+    expect(await storage.lastSeen(GUEST, testId(2))).toBeNull(); // another session
+    expect(await storage.lastSeen(accountNamespace('abc'), testId(1))).toBeNull(); // another namespace
+    await storage.saveLastSeen(GUEST, testId(1), 1_700_000_005_000);
+    expect(await storage.lastSeen(GUEST, testId(1))).toBe(1_700_000_005_000);
+  });
+
+  it('rejects an invalid time', async () => {
+    const { storage } = await fresh();
+    await expect(storage.saveLastSeen(GUEST, testId(1), Number.NaN)).rejects.toBeInstanceOf(StorageError);
+    await expect(storage.saveLastSeen(GUEST, testId(1), -1)).rejects.toBeInstanceOf(StorageError);
+  });
+});
+
+describe('database upgrades from another tab', () => {
+  it('closes this connection when a newer version is requested, so the upgrade is not blocked', async () => {
+    const { name } = await fresh(); // keeps an open connection to the database
+    const newer = await openDB(name, 2); // resolves only if the old connection closes
+    expect(newer.version).toBe(2);
+    newer.close();
+  });
+});

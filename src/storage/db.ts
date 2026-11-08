@@ -56,6 +56,18 @@ interface DeviceIdRecord {
   value: string;
 }
 
+/**
+ * The last time the app was seen running with the active session open. The
+ * session screen saves it regularly; recovery after closure uses it as the
+ * reference time (engine contract, src/engine/recovery.ts).
+ */
+interface LastSeenRecord {
+  key: 'lastSeen';
+  namespace: Namespace;
+  sessionId: string;
+  at: number;
+}
+
 interface TimerDB extends DBSchema {
   sequences: { key: [Namespace, string]; value: StoredRecord<Sequence>; indexes: { byNamespace: Namespace } };
   drafts: { key: [Namespace, string]; value: StoredRecord<Draft>; indexes: { byNamespace: Namespace } };
@@ -64,7 +76,7 @@ interface TimerDB extends DBSchema {
     value: StoredSession;
     indexes: { byNamespace: Namespace; byNamespaceEndedAt: [Namespace, number] };
   };
-  meta: { key: string; value: ActiveSessionPointer | DeviceIdRecord };
+  meta: { key: string; value: ActiveSessionPointer | DeviceIdRecord | LastSeenRecord };
 }
 
 export type StorageErrorCode =
@@ -105,8 +117,32 @@ function partition<T>(schema: z.ZodType<T>, records: StoredRecord<unknown>[]): L
   return out;
 }
 
-export async function openStorage(name: string = DB_NAME): Promise<Storage> {
+/**
+ * Mark a transaction's `done` promise as handled. If a request inside the
+ * transaction fails, `done` rejects too; without this, that second rejection
+ * would be unhandled. Callers still `await tx.done` to learn the outcome.
+ */
+function handled(tx: { done: Promise<void> }): void {
+  tx.done.catch(() => undefined);
+}
+
+/**
+ * @param onClosed called when this connection is closed because another tab
+ *   opened a newer database version; the caller must ask the user to reload.
+ */
+export async function openStorage(name: string = DB_NAME, onClosed?: () => void): Promise<Storage> {
   const db = await openDB<TimerDB>(name, DB_VERSION, {
+    // A newer version (another tab after an app update) waits for this connection:
+    // close it so the upgrade can go on. This tab then needs a reload.
+    blocking(_currentVersion, _blockedVersion, event) {
+      (event.target as IDBDatabase).close();
+      onClosed?.();
+    },
+    // This tab wants a newer version but an older tab keeps the database open.
+    // The open waits until that tab closes; nothing to do here.
+    blocked() {
+      return undefined;
+    },
     upgrade(database) {
       const sequences = database.createObjectStore('sequences', { keyPath: ['namespace', 'id'] });
       sequences.createIndex('byNamespace', 'namespace');
@@ -131,6 +167,7 @@ export class Storage {
   /** Stable ID of this installation (browser profile or Windows app), created on first use. */
   async deviceId(newId: () => string): Promise<string> {
     const tx = this.db.transaction('meta', 'readwrite');
+    handled(tx);
     const existing = await tx.store.get('deviceId');
     if (existing?.key === 'deviceId') {
       await tx.done;
@@ -146,6 +183,19 @@ export class Storage {
   async activeSessionPointer(): Promise<{ namespace: Namespace; sessionId: string } | null> {
     const p = await this.db.get('meta', 'activeSession');
     return p?.key === 'activeSession' ? { namespace: p.namespace, sessionId: p.sessionId } : null;
+  }
+
+  /** The saved "last seen" time for an active session, or null when none matches. */
+  async lastSeen(ns: Namespace, sessionId: string): Promise<number | null> {
+    const record = await this.db.get('meta', 'lastSeen');
+    return record?.key === 'lastSeen' && record.namespace === ns && record.sessionId === sessionId ? record.at : null;
+  }
+
+  /** Save the "last seen" time of the active session (called regularly while the session screen is open). */
+  async saveLastSeen(ns: Namespace, sessionId: string, at: number): Promise<void> {
+    if (!isNamespace(ns)) throw new StorageError('invalid-namespace');
+    if (!Number.isSafeInteger(at) || at < 0) throw new StorageError('invalid-record');
+    await this.db.put('meta', { key: 'lastSeen', namespace: ns, sessionId, at });
   }
 
   namespace(ns: Namespace): NamespaceStore {
@@ -210,6 +260,7 @@ class SessionRepository {
     const parsed = parseOrThrow(sessionSchema, session);
     if (!isActive(parsed.state)) throw new StorageError('not-active-session');
     const tx = this.db.transaction(['sessions', 'meta'], 'readwrite');
+    handled(tx);
     const meta = tx.objectStore('meta');
     const pointer = await meta.get('activeSession');
     if (pointer?.key === 'activeSession') {
@@ -238,6 +289,7 @@ class SessionRepository {
   async commit(next: Session, base: VersionedSession): Promise<VersionedSession> {
     const parsed = parseOrThrow(sessionSchema, next);
     const tx = this.db.transaction(['sessions', 'meta'], 'readwrite');
+    handled(tx);
     const sessions = tx.objectStore('sessions');
     const meta = tx.objectStore('meta');
     const fail = async (code: StorageErrorCode): Promise<never> => {
@@ -266,6 +318,7 @@ class SessionRepository {
   /** The active session if it belongs to this namespace. */
   async getActive(): Promise<VersionedSession | null> {
     const tx = this.db.transaction(['sessions', 'meta'], 'readonly');
+    handled(tx);
     const pointer = await tx.objectStore('meta').get('activeSession');
     if (pointer?.key !== 'activeSession' || pointer.namespace !== this.ns) {
       await tx.done;
@@ -303,6 +356,7 @@ class SessionRepository {
   /** Delete a finished session from history. The active session cannot be deleted here. */
   async delete(id: string): Promise<void> {
     const tx = this.db.transaction(['sessions', 'meta'], 'readwrite');
+    handled(tx);
     const pointer = await tx.objectStore('meta').get('activeSession');
     if (pointer?.key === 'activeSession' && pointer.namespace === this.ns && pointer.sessionId === id) {
       tx.abort();

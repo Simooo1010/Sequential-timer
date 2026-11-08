@@ -17,6 +17,8 @@ interface DashboardData {
   history: Session[];
   sequences: Sequence[];
   invalidCount: number;
+  /** Name of the session in progress on this device, if any. */
+  activeTitle: string | null;
 }
 
 export function DashboardScreen() {
@@ -33,14 +35,20 @@ export function DashboardScreen() {
   useEffect(() => {
     if (storage.status !== 'ready') return;
     let cancelled = false;
-    Promise.all([storage.store.sessions.history(), storage.store.sequences.list()]).then(
-      ([history, sequences]) => {
+    Promise.all([
+      storage.store.sessions.history(),
+      storage.store.sequences.list(),
+      // A damaged active record must not hide the dashboard: treat it as no active session.
+      storage.store.sessions.getActive().catch(() => null),
+    ]).then(
+      ([history, sequences, active]) => {
         if (cancelled) return;
         setNow(Date.now());
         setData({
           history: history.items,
           sequences: [...sequences.items].sort((a, b) => b.updatedAt - a.updatedAt),
           invalidCount: history.invalidIds.length + sequences.invalidIds.length,
+          activeTitle: active ? active.session.plan.title : null,
         });
       },
       () => {
@@ -94,6 +102,19 @@ export function DashboardScreen() {
         </p>
       ) : (
         <>
+          {data.activeTitle !== null && (
+            <div className="ban info" role="status">
+              <Icon name="clock" />
+              <div className="stack" style={{ gap: 8 }}>
+                <p className="h3">{t('ui.dashboard.active.title', { title: data.activeTitle || t('ui.session.untitled') })}</p>
+                <div>
+                  <Link className="btn btn-primary sm" to="/session">
+                    {t('ui.dashboard.active.continue')}
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
           {data.invalidCount > 0 && (
             <div className="ban warn" role="status">
               <Icon name="info" />

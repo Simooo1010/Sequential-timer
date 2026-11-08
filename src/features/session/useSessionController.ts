@@ -1,0 +1,174 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Session } from '../../domain/schema';
+import { advance, type EngineContext, type EngineResult } from '../../engine/session';
+import { applyRecovery, assessRecovery, type RecoveryAssessment, type RecoveryChoice } from '../../engine/recovery';
+import { viewSession, type SessionView } from '../../engine/view';
+import { GUEST, StorageError, commitResult, type VersionedSession } from '../../storage';
+import { useStorage } from '../../app/StorageContext';
+import { LAST_SEEN_INTERVAL_MS, crossed, crossingAt, needsRecoveryPrompt, recoveryReference } from './sessionModel';
+import { recoveryGate, setRecoveryGate } from '../../app/recoveryGate';
+
+const TICK_MS = 250;
+const newId = () => crypto.randomUUID();
+const ctxAt = (now: number): EngineContext => ({ now, newId });
+
+export type ControllerState =
+  | { status: 'loading' }
+  | { status: 'none' }
+  | { status: 'error' }
+  | { status: 'ready'; stored: VersionedSession; view: SessionView; recovery: RecoveryAssessment | null; error: 'command' | 'stale' | null };
+
+/**
+ * Drives the active session screen. "Store first, then show" (SPEC 5.4):
+ * every change, including automatic crossings at zero, is committed before
+ * the screen shows it. While the screen is open it saves the "last seen" time
+ * every few seconds; on open it checks whether recovery is needed.
+ */
+export function useSessionController() {
+  const storage = useStorage();
+  const [state, setState] = useState<ControllerState>({ status: 'loading' });
+  const [now, setNow] = useState(() => Date.now());
+  const busy = useRef(false);
+  const storedRef = useRef<VersionedSession | null>(null);
+
+  // Load the active session and decide about recovery.
+  useEffect(() => {
+    if (storage.status !== 'ready') return;
+    let cancelled = false;
+    const repo = storage.store.sessions;
+    const load = async (): Promise<ControllerState> => {
+      const stored = await repo.getActive();
+      if (!stored) return { status: 'none' };
+      const at = Date.now();
+      const lastSeen = await storage.storage.lastSeen(GUEST, stored.session.id);
+      const assessment = assessRecovery(stored.session, recoveryReference(stored.session, lastSeen), ctxAt(at));
+      const needsChoice = needsRecoveryPrompt(assessment);
+      // Keep the app-wide gate closed while a recovery choice is open (no last-seen writes).
+      if (needsChoice) setRecoveryGate('pending');
+      else if (recoveryGate() === 'unknown') setRecoveryGate('clear');
+      return {
+        status: 'ready',
+        stored,
+        view: viewSession(stored.session, ctxAt(at)),
+        recovery: needsChoice ? assessment : null,
+        error: null,
+      };
+    };
+    load().then(
+      (next) => {
+        if (cancelled) return;
+        if (next.status === 'ready') storedRef.current = next.stored;
+        setState(next);
+      },
+      () => {
+        if (!cancelled) setState({ status: 'error' });
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [storage]);
+
+  const ready = state.status === 'ready' ? state : null;
+  const waitingForRecovery = ready?.recovery != null;
+  const sessionId = ready?.stored.session.id ?? null;
+
+  // Save "last seen" regularly while the screen is open (recovery reference after closure).
+  useEffect(() => {
+    if (!sessionId || storage.status !== 'ready' || waitingForRecovery) return;
+    const save = () => {
+      if (recoveryGate() !== 'clear') return;
+      storage.storage.saveLastSeen(GUEST, sessionId, Date.now()).catch(() => undefined);
+    };
+    save();
+    const timer = window.setInterval(save, LAST_SEEN_INTERVAL_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [sessionId, storage, waitingForRecovery]);
+
+  /** Commit a computed next session; show it only after the commit. */
+  const commit = useCallback(
+    async (compute: (s: Session, ctx: EngineContext) => EngineResult, afterStored?: () => void) => {
+      const base = storedRef.current;
+      if (!base || storage.status !== 'ready' || busy.current) return;
+      busy.current = true;
+      const at = Date.now();
+      try {
+        const result = await commitResult(storage.store.sessions, base, compute(base.session, ctxAt(at)));
+        if (!result.ok) {
+          setState((s) => (s.status === 'ready' ? { ...s, error: 'command' } : s));
+          return;
+        }
+        storedRef.current = result.stored;
+        afterStored?.();
+        setNow(Date.now());
+        setState({ status: 'ready', stored: result.stored, view: viewSession(result.stored.session, ctxAt(Date.now())), recovery: null, error: null });
+      } catch (error) {
+        if (error instanceof StorageError && (error.code === 'stale-session' || error.code === 'session-already-ended' || error.code === 'not-active-session')) {
+          // Another tab changed the session: show the saved state.
+          const fresh = await storage.store.sessions.getActive().catch(() => null);
+          const finished = fresh ? null : await storage.store.sessions.get(base.session.id).catch(() => null);
+          if (fresh) {
+            storedRef.current = fresh;
+            setState({ status: 'ready', stored: fresh, view: viewSession(fresh.session, ctxAt(Date.now())), recovery: null, error: 'stale' });
+          } else if (finished) {
+            const view = viewSession(finished, ctxAt(Date.now()));
+            setState({ status: 'ready', stored: { session: finished, rev: base.rev }, view, recovery: null, error: 'stale' });
+          } else {
+            setState({ status: 'none' });
+          }
+        } else {
+          setState((s) => (s.status === 'ready' ? { ...s, error: 'command' } : s));
+        }
+      } finally {
+        busy.current = false;
+      }
+    },
+    [storage],
+  );
+
+  // Clock tick: the countdown is derived from elapsed time, never from tick counts.
+  // An automatic crossing at zero is stored like a command before it is shown.
+  useEffect(() => {
+    if (!sessionId || waitingForRecovery) return;
+    const timer = window.setInterval(() => {
+      const at = Date.now();
+      setNow(at);
+      const base = storedRef.current;
+      if (base && crossed(base.session, advance(base.session, ctxAt(at)))) {
+        void commit((s, ctx) => ({ ok: true, session: advance(s, ctx) }));
+      }
+    }, TICK_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [sessionId, waitingForRecovery, commit]);
+
+  // Until a crossing is stored, show the stored session just before its zero,
+  // so no unstored change is shown (store first, then show).
+  let current: SessionView | null = null;
+  if (ready && !ready.recovery) {
+    const live = viewSession(ready.stored.session, ctxAt(now));
+    current = crossed(ready.stored.session, live.session)
+      ? viewSession(ready.stored.session, ctxAt(Math.min(now, crossingAt(ready.stored.session) - 1)))
+      : live;
+  }
+
+  const recover = useCallback(
+    (choice: RecoveryChoice) => {
+      const assessment = ready?.recovery;
+      if (!assessment || assessment.kind !== 'choice') return;
+      void commit(
+        (s, ctx) => ({ ok: true, session: applyRecovery(s, assessment.referenceAt, choice, ctx) }),
+        () => {
+          setRecoveryGate('clear');
+        },
+      );
+    },
+    [ready, commit],
+  );
+
+  const effective: ControllerState = storage.status === 'error' ? { status: 'error' } : state;
+  return { state: effective, view: current ?? ready?.view ?? null, now, commit, recover };
+}

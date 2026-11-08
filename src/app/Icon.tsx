@@ -15,6 +15,11 @@ const paths = {
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   play: 'M7 5l12 7-12 7z',
   check: 'M5 12l5 5 9-10',
+  pause: 'M8 5v14M16 5v14',
+  back: 'M19 5v14L9 12zM5 5v14',
+  skip: 'M5 5v14l10-7zM19 5v14',
+  stop: 'M6 6h12v12H6z',
+  restart: 'M4 12a8 8 0 1 0 2.3-5.7M4 5v6h6',
 } as const;
 
 export type IconName = keyof typeof paths;
