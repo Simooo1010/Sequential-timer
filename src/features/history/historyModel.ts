@@ -6,7 +6,7 @@
  * - "Save as sequence" copies the original plan snapshot, not the actual times.
  */
 import { sequenceSchema, SCHEMA_VERSION, type Activity, type Sequence, type Session } from '../../domain/schema';
-import { completedActivityCount, sessionBreakMs, sessionFocusMs } from '../../engine/stats';
+import { completedActivityCount, sessionBreakMs, sessionFocusMs, workActivityCount } from '../../engine/stats';
 import { activityActualMs } from '../../engine/view';
 
 export type ActivityStatus = 'completed' | 'skipped' | 'not-finished';
@@ -24,6 +24,7 @@ export interface SessionSummary {
   /** Total unpaused time (focus + break). */
   actualMs: number;
   plannedMs: number;
+  /** Completed work activities and the number of work activities (breaks are not counted). */
   completed: number;
   total: number;
   endedEarly: boolean;
@@ -55,7 +56,7 @@ export function sessionSummary(s: Session): SessionSummary {
     actualMs: focusMs + breakMs,
     plannedMs: s.plan.activities.reduce((sum, a) => sum + a.durationSeconds * 1000, 0),
     completed: completedActivityCount(s),
-    total: s.plan.activities.length,
+    total: workActivityCount(s),
     endedEarly: s.state === 'ended-early',
   };
 }

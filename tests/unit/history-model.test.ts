@@ -24,7 +24,7 @@ describe('history view model', () => {
       actualMs: 90 * S,
       plannedMs: 150 * S,
       completed: 1,
-      total: 3,
+      total: 2, // work activities only; the break is not counted
       endedEarly: true,
     });
   });

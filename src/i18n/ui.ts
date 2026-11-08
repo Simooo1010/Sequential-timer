@@ -42,7 +42,7 @@ export const uiEn = {
       sessions: 'Completed sessions',
       sessionsHint: 'Sessions ended early are not counted.',
       activities: 'Completed activities',
-      activitiesHint: 'Skipped activities are not counted.',
+      activitiesHint: 'Focus activities only. Breaks and skipped activities are not counted.',
     },
     chart: {
       title: 'Focus time',
@@ -200,7 +200,7 @@ export const uiIt: Widen<typeof uiEn> = {
       sessions: 'Sessioni completate',
       sessionsHint: 'Le sessioni terminate in anticipo non contano.',
       activities: 'Attività completate',
-      activitiesHint: 'Le attività saltate non contano.',
+      activitiesHint: 'Solo attività di focus. Pause e attività saltate non contano.',
     },
     chart: {
       title: 'Tempo di focus',

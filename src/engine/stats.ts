@@ -1,8 +1,9 @@
 /**
  * Dashboard math (docs/SPEC.md sections 5.2 and 5.4). Pure functions.
  * - Focus time: actual unpaused time on work activities; breaks are excluded.
- * - Completed activities: distinct activities with at least one visit that
- *   reached zero. Skipped visits do not count.
+ * - Completed activities: distinct work (focus) activities with at least one
+ *   visit that reached zero. Breaks and skipped visits do not count (owner
+ *   decision, 2026-11-08).
  * - Completed session: reached its end without ending early, even if some
  *   activities were skipped. Ended-early sessions stay in history but do not count.
  */
@@ -22,7 +23,12 @@ export function sessionBreakMs(s: Session, now?: number): number {
 }
 
 export function completedActivityCount(s: Session): number {
-  return new Set(s.visits.filter((v) => v.outcome === 'completed').map((v) => v.activityId)).size;
+  return new Set(s.visits.filter((v) => v.kind === 'work' && v.outcome === 'completed').map((v) => v.activityId)).size;
+}
+
+/** Number of work (focus) activities in the session plan: the "of N" for completed activities. */
+export function workActivityCount(s: Session): number {
+  return s.plan.activities.filter((a) => a.kind === 'work').length;
 }
 
 export function skippedActivityCount(s: Session): number {

@@ -10,6 +10,7 @@ import {
   sessionBreakMs,
   sessionFocusMs,
   skippedActivityCount,
+  workActivityCount,
 } from '../../src/engine/stats';
 import type { PlanSnapshot, Session } from '../../src/domain/schema';
 import { plan } from './support/fixtures';
@@ -38,6 +39,15 @@ describe('dashboard math', () => {
     expect(isCompletedSession(s)).toBe(true); // reached the end although one activity was skipped
     expect(completedActivityCount(s)).toBe(2);
     expect(skippedActivityCount(s)).toBe(1);
+  });
+
+  it('completed activities count work activities only, never breaks (owner decision 2026-11-08)', () => {
+    const clock = new FakeClock();
+    let s = start(plan([10, 10, 10], 'automatic', ['work', 'break', 'work']), clock);
+    s = advance(s, clock.tick(30 * S).ctx); // all three finish
+    expect(completedActivityCount(s)).toBe(2);
+    expect(workActivityCount(s)).toBe(2);
+    expect(dashboardTotals([s]).completedActivities).toBe(2);
   });
 
   it('an ended-early session is not completed but keeps its focus time', () => {
