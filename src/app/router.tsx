@@ -1,6 +1,6 @@
 import { createHashRouter } from 'react-router';
 import { AppShell } from './AppShell';
-import { NotFound } from '../screens/NotFound';
+import { NotFound, PlanComingSoon } from '../screens/NotFound';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { AccountScreen } from '../screens/AccountScreen';
 import { DashboardScreen } from '../features/dashboard/DashboardScreen';
@@ -18,6 +18,7 @@ export function createAppRouter() {
         { index: true, element: <DashboardScreen /> },
         { path: 'history', element: <HistoryScreen /> },
         { path: 'history/:sessionId', element: <HistoryScreen /> },
+        { path: 'plan', element: <PlanComingSoon /> },
         { path: 'settings', element: <SettingsScreen /> },
         { path: 'account', element: <AccountScreen /> },
         { path: '*', element: <NotFound /> },

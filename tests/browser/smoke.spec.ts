@@ -104,6 +104,22 @@ test('menu item click works when the press blurs the button without a new focus 
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 });
 
+test('a press that starts in the menu and ends outside does not block closing on Tab', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('h1')).toBeVisible();
+  const menuButton = page.getByRole('button', { name: 'Menu: settings and account' });
+  await menuButton.click();
+  await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+  // Press inside the menu, release elsewhere, no click.
+  await page.getByRole('link', { name: 'Settings' }).dispatchEvent('pointerdown', { bubbles: true });
+  await page.locator('h1').dispatchEvent('pointerup', { bubbles: true });
+  await menuButton.focus();
+  await page.keyboard.press('Tab'); // Settings
+  await page.keyboard.press('Tab'); // Account
+  await page.keyboard.press('Tab'); // out
+  await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('only one link is named Home; the wordmark has its own name', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Home', exact: true })).toHaveCount(1);

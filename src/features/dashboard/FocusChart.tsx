@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePreferences } from '../../app/PreferencesContext';
 import { formatFocusTotal, formatShortDate, formatWeekday } from '../format';
@@ -9,40 +10,72 @@ import { barRatios, focusMinutes, type ChartBar, type ChartPeriod } from './char
  *   weak 1.48:1 data mark, so the number carries the information.
  * - The current day or week uses `red-display` and the word "today" or
  *   "this week", never colour alone.
- * - The SVG has role="img" with a text summary; the visible labels are hidden
- *   from screen readers to avoid reading them twice.
+ * - The SVG has role="img" with a text summary that lists every bar value;
+ *   the visible labels are hidden from screen readers to avoid reading them twice.
+ * - The SVG coordinate system matches its pixel size (measured), so the
+ *   rounded bar corners are never stretched.
  */
-const VIEW_W = 700;
-const VIEW_H = 200;
 const TOP = 26; // room for value labels
-const BOTTOM = 0;
+
+function usePlotSize(): [RefObject<HTMLDivElement | null>, { w: number; h: number }] {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 700, h: 170 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      const w = Math.max(1, Math.round(entry.contentRect.width));
+      const h = Math.max(1, Math.round(entry.contentRect.height));
+      setSize((s) => (s.w === w && s.h === h ? s : { w, h }));
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+  return [ref, size];
+}
 
 export function FocusChart({ bars, period }: { bars: readonly ChartBar[]; period: ChartPeriod }) {
   const { t } = useTranslation();
   const { language } = usePreferences();
+  const [plotRef, { w: VIEW_W, h: VIEW_H }] = usePlotSize();
   const ratios = barRatios(bars);
   const slot = VIEW_W / bars.length;
-  const barW = Math.min(44, slot * 0.55);
-  const plotH = VIEW_H - TOP - BOTTOM;
+  const barW = Math.min(34, slot * 0.55);
+  const plotH = Math.max(0, VIEW_H - TOP);
   // A zero value draws no bar; a small value keeps a visible stub.
   const heights = bars.map((b, i) => (b.focusMs === 0 ? 0 : Math.max(2, (ratios[i] ?? 0) * plotH)));
   const first = bars[0];
   const last = bars.at(-1);
   const total = bars.reduce((sum, b) => sum + b.focusMs, 0);
   const label = (b: ChartBar) => (period === 'day' ? formatWeekday(b.dateMs, language) : formatShortDate(b.dateMs, language));
+  const values = bars
+    .map((b) =>
+      t('ui.dashboard.chart.barValue', {
+        label: b.current
+          ? `${label(b)} (${period === 'day' ? t('ui.dashboard.chart.today') : t('ui.dashboard.chart.thisWeek')})`
+          : period === 'day'
+            ? label(b)
+            : formatShortDate(b.dateMs, language),
+        minutes: focusMinutes(b.focusMs),
+      }),
+    )
+    .join(', ');
   const summary =
     first && last
-      ? t(period === 'day' ? 'ui.dashboard.chart.summaryDaily' : 'ui.dashboard.chart.summaryWeekly', {
+      ? `${t(period === 'day' ? 'ui.dashboard.chart.summaryDaily' : 'ui.dashboard.chart.summaryWeekly', {
           from: formatShortDate(first.dateMs, language),
           to: formatShortDate(last.dateMs, language),
           total: formatFocusTotal(total),
-        })
+        })} ${values}.`
       : '';
 
   return (
     <div className="chart-wrap">
-      <div className="chart-plot">
-        <svg className="chart-svg" viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} role="img" aria-label={summary} preserveAspectRatio="none">
+      <div className="chart-plot" ref={plotRef}>
+        <svg className="chart-svg" viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} role="img" aria-label={summary}>
           <line className="chart-base" x1="0" x2={VIEW_W} y1={VIEW_H - 0.5} y2={VIEW_H - 0.5} />
           {bars.map((b, i) => {
             const x = i * slot + (slot - barW) / 2;

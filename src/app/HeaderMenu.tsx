@@ -18,6 +18,18 @@ export function HeaderMenu() {
     setOpen(false);
   };
 
+  // A press has ended (inside or outside): the blur it caused is already handled.
+  // Always on, because the press that opens the menu starts while it is closed.
+  useEffect(() => {
+    const onPointerUp = () => {
+      pointerInside.current = false;
+    };
+    document.addEventListener('pointerup', onPointerUp);
+    return () => {
+      document.removeEventListener('pointerup', onPointerUp);
+    };
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
@@ -43,9 +55,6 @@ export function HeaderMenu() {
       ref={wrapRef}
       onPointerDown={() => {
         pointerInside.current = true;
-      }}
-      onClickCapture={() => {
-        pointerInside.current = false;
       }}
       onPointerCancel={() => {
         pointerInside.current = false;

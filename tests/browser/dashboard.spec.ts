@@ -124,3 +124,32 @@ test('history on a phone shows the list or the detail, with a way back', async (
   await page.getByRole('link', { name: 'All sessions' }).click();
   await expect(page.getByRole('navigation', { name: 'Past sessions' })).toBeVisible();
 });
+
+test('a failing storage read shows a message instead of endless loading', async ({ page }) => {
+  // Make every index read fail after the database opens (history and sequence lists use index reads).
+  await page.addInitScript(() => {
+    IDBIndex.prototype.getAll = function () {
+      throw new DOMException('Simulated read failure', 'UnknownError');
+    };
+  });
+  await page.goto(`${DEV}/`);
+  await expect(page.getByRole('alert')).toContainText('The app cannot open its storage in this browser.');
+  await expect(page.getByText('Loading your data…')).toHaveCount(0);
+  await page.goto(`${DEV}/#/history`);
+  await expect(page.getByRole('alert')).toContainText('The app cannot open its storage in this browser.');
+});
+
+test('the chart label lists every bar value for screen readers', async ({ page }) => {
+  await seedFinishedSessions(page);
+  await page.goto(`${DEV}/`);
+  const chart = page.getByRole('img', { name: /Focus minutes per day/ });
+  await expect(chart).toHaveAttribute('aria-label', /\(today\): 20 min\.$/);
+  const label = (await chart.getAttribute('aria-label')) ?? '';
+  expect(label.match(/: \d+ min/g)).toHaveLength(7);
+});
+
+test('New session opens a planning placeholder, not Page not found', async ({ page }) => {
+  await page.goto(`${DEV}/`);
+  await page.getByRole('link', { name: 'New session' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Planning is almost ready' })).toBeVisible();
+});

@@ -16,20 +16,29 @@ export function HistoryScreen() {
   const storage = useStorage();
   const { sessionId } = useParams();
   const [sessions, setSessions] = useState<Session[] | null>(null);
+  const [invalidCount, setInvalidCount] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
   useDocumentTitle(t('ui.history.title'));
 
   useEffect(() => {
     if (storage.status !== 'ready') return;
     let cancelled = false;
-    void storage.store.sessions.history().then((result) => {
-      if (!cancelled) setSessions(result.items);
-    });
+    storage.store.sessions.history().then(
+      (result) => {
+        if (cancelled) return;
+        setSessions(result.items);
+        setInvalidCount(result.invalidIds.length);
+      },
+      () => {
+        if (!cancelled) setLoadFailed(true);
+      },
+    );
     return () => {
       cancelled = true;
     };
   }, [storage]);
 
-  if (storage.status === 'error') {
+  if (storage.status === 'error' || loadFailed) {
     return (
       <div className="body">
         <h1 className="h1">{t('ui.history.title')}</h1>
@@ -49,6 +58,12 @@ export function HistoryScreen() {
         <h1 className="h1">{t('ui.history.title')}</h1>
         <p className="lead">{t('ui.history.lead')}</p>
       </div>
+      {invalidCount > 0 && (
+        <div className="ban warn" role="status">
+          <Icon name="info" />
+          <p>{t('ui.dashboard.damaged', { count: invalidCount })}</p>
+        </div>
+      )}
       {sessions === null ? (
         <p className="muted" role="status">
           {t('ui.dashboard.loading')}

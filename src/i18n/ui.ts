@@ -20,6 +20,10 @@ export const uiEn = {
     body: 'It arrives in a later part of this build step.',
     back: 'Go to Home',
   },
+  planSoon: {
+    title: 'Planning is almost ready',
+    body: 'The planning screen arrives in the next update of this build step.',
+  },
   notFound: {
     title: 'Page not found',
     body: 'This address does not match a screen in the app.',
@@ -49,6 +53,7 @@ export const uiEn = {
       weeklyCaption: 'Weeks from {{from}} · minutes per week',
       today: 'today',
       thisWeek: 'this week',
+      barValue: '{{label}}: {{minutes}} min',
       summaryDaily: 'Focus minutes per day, {{from}} to {{to}}. Total {{total}}.',
       summaryWeekly: 'Focus minutes per week, weeks from {{from}} to {{to}}. Total {{total}}.',
       emptyTitle: 'No focus time yet',
@@ -173,6 +178,10 @@ export const uiIt: Widen<typeof uiEn> = {
     body: 'Arriva in una parte successiva di questa fase.',
     back: 'Vai alla Home',
   },
+  planSoon: {
+    title: 'La pianificazione è quasi pronta',
+    body: 'La schermata di pianificazione arriva nel prossimo aggiornamento di questa fase.',
+  },
   notFound: {
     title: 'Pagina non trovata',
     body: 'Questo indirizzo non corrisponde a una schermata dell’app.',
@@ -202,6 +211,7 @@ export const uiIt: Widen<typeof uiEn> = {
       weeklyCaption: 'Settimane dal {{from}} · minuti a settimana',
       today: 'oggi',
       thisWeek: 'questa settimana',
+      barValue: '{{label}}: {{minutes}} min',
       summaryDaily: 'Minuti di focus al giorno, dal {{from}} al {{to}}. Totale {{total}}.',
       summaryWeekly: 'Minuti di focus a settimana, settimane dal {{from}} al {{to}}. Totale {{total}}.',
       emptyTitle: 'Ancora nessun tempo di focus',

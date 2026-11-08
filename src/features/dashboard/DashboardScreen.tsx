@@ -24,6 +24,7 @@ export function DashboardScreen() {
   const { language } = usePreferences();
   const storage = useStorage();
   const [data, setData] = useState<DashboardData | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [period, setPeriod] = useState<ChartPeriod>('day');
   const periodLabel = useId();
   // "now" for the chart is read once per load, so the chart does not move while open.
@@ -32,15 +33,21 @@ export function DashboardScreen() {
   useEffect(() => {
     if (storage.status !== 'ready') return;
     let cancelled = false;
-    void Promise.all([storage.store.sessions.history(), storage.store.sequences.list()]).then(([history, sequences]) => {
-      if (cancelled) return;
-      setNow(Date.now());
-      setData({
-        history: history.items,
-        sequences: [...sequences.items].sort((a, b) => b.updatedAt - a.updatedAt),
-        invalidCount: history.invalidIds.length + sequences.invalidIds.length,
-      });
-    });
+    Promise.all([storage.store.sessions.history(), storage.store.sequences.list()]).then(
+      ([history, sequences]) => {
+        if (cancelled) return;
+        setNow(Date.now());
+        setData({
+          history: history.items,
+          sequences: [...sequences.items].sort((a, b) => b.updatedAt - a.updatedAt),
+          invalidCount: history.invalidIds.length + sequences.invalidIds.length,
+        });
+      },
+      () => {
+        // A read can fail (for example a transaction error or a full disk): show a message, not endless "Loading".
+        if (!cancelled) setLoadFailed(true);
+      },
+    );
     return () => {
       cancelled = true;
     };
@@ -50,7 +57,7 @@ export function DashboardScreen() {
   const title = t(empty ? 'ui.dashboard.titleEmpty' : 'ui.dashboard.title');
   useDocumentTitle(t('ui.home.title'));
 
-  if (storage.status === 'error') {
+  if (storage.status === 'error' || loadFailed) {
     return (
       <div className="body">
         <h1 className="h1">{t('ui.home.title')}</h1>
