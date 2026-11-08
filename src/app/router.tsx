@@ -3,6 +3,7 @@ import { AppShell } from './AppShell';
 import { NotFound, Placeholder } from '../screens/Placeholder';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { AccountScreen } from '../screens/AccountScreen';
+import { DashboardScreen } from '../features/dashboard/DashboardScreen';
 
 /**
  * Hash routes: they need no server rewrite (vercel.json stays unchanged) and
@@ -13,7 +14,7 @@ export function createAppRouter() {
     {
       element: <AppShell />,
       children: [
-        { index: true, element: <Placeholder titleKey="ui.home.title" /> },
+        { index: true, element: <DashboardScreen /> },
         { path: 'history', element: <Placeholder titleKey="ui.history.title" /> },
         { path: 'settings', element: <SettingsScreen /> },
         { path: 'account', element: <AccountScreen /> },

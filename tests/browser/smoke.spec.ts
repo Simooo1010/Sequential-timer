@@ -15,7 +15,12 @@ async function hasHorizontalOverflow(page: Page): Promise<boolean> {
 test('home loads and does not register a service worker', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  // A new installation has no history: the dashboard shows its empty state.
+  await expect(page.getByRole('heading', { level: 1, name: 'Ready when you are.' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'New session' })).toBeVisible();
+  await expect(page.getByText('No focus time yet')).toBeVisible();
+  await expect(page.getByText('No saved sequences')).toBeVisible();
+  await expect(page.getByText('No sessions yet')).toBeVisible();
   const registrations = await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length);
   expect(registrations).toBe(0);
 });
