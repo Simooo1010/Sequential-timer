@@ -7,6 +7,7 @@
  * A counter, not a boolean: React StrictMode mounts effects twice in development.
  */
 let open = 0;
+const closeListeners = new Set<() => void>();
 
 export function sessionScreenOpen(): boolean {
   return open > 0;
@@ -17,5 +18,14 @@ export function markSessionScreenOpen(): () => void {
   open += 1;
   return () => {
     open = Math.max(0, open - 1);
+    if (open === 0) for (const listener of closeListeners) listener();
+  };
+}
+
+/** Called when the last session screen closes (the heartbeat then takes over at once). */
+export function onSessionScreenClosed(listener: () => void): () => void {
+  closeListeners.add(listener);
+  return () => {
+    closeListeners.delete(listener);
   };
 }

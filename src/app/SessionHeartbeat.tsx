@@ -7,7 +7,7 @@ import { GUEST, commitResult } from '../storage';
 import { LAST_SEEN_INTERVAL_MS, crossed, crossingAt, needsRecoveryPrompt, recoveryReference } from '../features/session/sessionModel';
 import { alertActivityEnd, shouldAlert } from '../features/session/alerts';
 import { usePreferences } from './PreferencesContext';
-import { sessionScreenOpen } from './sessionScreenOpen';
+import { onSessionScreenClosed, sessionScreenOpen } from './sessionScreenOpen';
 import { recoveryGate, setRecoveryGate } from './recoveryGate';
 import { useStorage } from './StorageContext';
 
@@ -113,8 +113,14 @@ export function SessionHeartbeat() {
       const previous = tickAlive();
       beat(previous).catch(() => undefined);
     }, LAST_SEEN_INTERVAL_MS);
+    // Review nit N2: when the session screen closes, check at once (not up to 5 s later).
+    const stopListening = onSessionScreenClosed(() => {
+      const previous = tickAlive();
+      beat(previous).catch(() => undefined);
+    });
     return () => {
       run.stopped = true;
+      stopListening();
       window.clearInterval(timer);
       window.clearTimeout(crossingTimer);
     };
