@@ -104,7 +104,7 @@ These choices combine the implementation and step-one drafts. They are proposed 
 - Add time while waiting at 00:00 starts a new visit of the added length; while running or paused it extends the current visit.
 - Completed activities count each activity once per session. Focus time per day counts on the local date a visit started (a visit is not split at midnight).
 - Times are epoch milliseconds; visits store allotted and actual unpaused time in milliseconds. If the clock moves backward, an end time is never earlier than its start time.
-- Local storage: one IndexedDB database per installation; every record carries its namespace (`guest` or `account:<id>`); one active session per installation (pointer written in the same transaction); a session change is committed before the UI shows it; records are validated when read and written, and damaged records are listed, not deleted.
+- Local storage: one IndexedDB database per installation; every record carries its namespace (`guest` or `account:<id>`); one active session per installation (pointer written in the same transaction); a session change is committed before the UI shows it; records are validated when read and written, and damaged records are listed (`invalidIds`, including damaged session records via `sessions.listAll()`), not deleted. A damaged active session no longer blocks a new session: `start` and `commit` replace an unreadable record instead of failing. Session commits use a storage revision (compare-and-swap), so a change computed from an old state, for example in a second tab, is rejected.
 
 ### Local data, backup and sync
 
