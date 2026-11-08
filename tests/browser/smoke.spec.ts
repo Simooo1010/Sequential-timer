@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 // focus and horizontal overflow. Only Chromium runs here; Safari on iPhone and
 // WebView2 stay pending for the owner's real devices.
 
-const routes = ['/', '/#/history', '/#/settings', '/#/account'] as const;
+const routes = ['/', '/#/history', '/#/plan', '/#/settings', '/#/account'] as const;
 // SPEC 5.4: 320, 375, 768, 1200 and 1440 CSS pixels.
 const widths = [320, 375, 768, 1200, 1440] as const;
 
