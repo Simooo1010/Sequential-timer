@@ -126,12 +126,17 @@ function handled(tx: { done: Promise<void> }): void {
   tx.done.catch(() => undefined);
 }
 
-export async function openStorage(name: string = DB_NAME): Promise<Storage> {
+/**
+ * @param onClosed called when this connection is closed because another tab
+ *   opened a newer database version; the caller must ask the user to reload.
+ */
+export async function openStorage(name: string = DB_NAME, onClosed?: () => void): Promise<Storage> {
   const db = await openDB<TimerDB>(name, DB_VERSION, {
     // A newer version (another tab after an app update) waits for this connection:
     // close it so the upgrade can go on. This tab then needs a reload.
     blocking(_currentVersion, _blockedVersion, event) {
       (event.target as IDBDatabase).close();
+      onClosed?.();
     },
     // This tab wants a newer version but an older tab keeps the database open.
     // The open waits until that tab closes; nothing to do here.

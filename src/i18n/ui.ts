@@ -6,6 +6,11 @@
 export const uiEn = {
   brand: 'SEQUENTIAL',
   skipToContent: 'Skip to main content',
+  storageClosed: {
+    title: 'The app was updated in another tab',
+    body: 'This tab can no longer save your changes. Reload the page to continue. Your saved data is kept.',
+    reload: 'Reload',
+  },
   nav: {
     main: 'Main',
     home: 'Home',
@@ -321,6 +326,11 @@ type Widen<T> = { readonly [K in keyof T]: T[K] extends string ? string : Widen<
 export const uiIt: Widen<typeof uiEn> = {
   brand: 'SEQUENTIAL',
   skipToContent: 'Vai al contenuto principale',
+  storageClosed: {
+    title: 'L’app è stata aggiornata in un’altra scheda',
+    body: 'Questa scheda non può più salvare le modifiche. Ricarica la pagina per continuare. I dati salvati restano.',
+    reload: 'Ricarica',
+  },
   nav: {
     main: 'Principale',
     home: 'Home',

@@ -3,6 +3,7 @@
  * engine view (src/engine/view.ts) and recovery (src/engine/recovery.ts).
  */
 import type { Session } from '../../domain/schema';
+import { currentVisit } from '../../engine/session';
 import { LIMITS } from '../../domain/schema';
 import type { RecoveryAssessment } from '../../engine/recovery';
 import type { SessionView } from '../../engine/view';
@@ -68,4 +69,15 @@ export function recoveryReference(session: Session, lastSeenAt: number | null): 
 export function needsRecoveryPrompt(assessment: RecoveryAssessment): boolean {
   if (assessment.kind !== 'choice') return false;
   return assessment.discrepancyFlagged || assessment.estimatedAwayMs > RECOVERY_PROMPT_MIN_AWAY_MS;
+}
+
+/** When the running visit reaches zero (or never, if nothing runs). */
+export function crossingAt(s: Session): number {
+  const v = currentVisit(s);
+  return v && v.runStartedAt !== null ? v.runStartedAt + v.allottedMs - v.elapsedMs : Number.MAX_SAFE_INTEGER;
+}
+
+/** True when the engine moved the session forward on its own (an activity reached zero). */
+export function crossed(before: Session, after: Session): boolean {
+  return before.state !== after.state || before.currentIndex !== after.currentIndex || before.visits.length !== after.visits.length;
 }
