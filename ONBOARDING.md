@@ -2,7 +2,7 @@
 Last updated: 2026-11-07 by Claude Code (build step 2a)
 
 ## Stack
-- Build step 2a (2026-11-07) created the foundation: Vite 8.3.6, TypeScript 6.0.3 (strict), Vitest 5.1.0, ESLint 10 + typescript-eslint, Playwright 1.65.0 (Chromium), i18next 27 (EN/IT), zod 4, idb 8, vite-plugin-pwa 2 (build check only). React 19.3.1 is installed, not used yet. Exact versions: `package-lock.json`; details and fallback: `docs/BUILD-READINESS.md` section 3.
+- Build step 2 (2026-11-07/08) created the foundation, data model, timer engine and local storage (no product screens yet). Foundation: Vite 8.3.6, TypeScript 6.0.3 (strict), Vitest 5.1.0, ESLint 10 + typescript-eslint, Playwright 1.65.0 (Chromium), i18next 27 (EN/IT), zod 4, idb 8, vite-plugin-pwa 2 (build check only), fake-indexeddb 6 (dev). React 19.3.1 is installed, not used yet. Exact versions: `package-lock.json`; details and fallback: `docs/BUILD-READINESS.md` section 3.
 - Planned later: Tauri 2 (Windows, step 4), Firebase Spark (step 5), Vercel `/api` (steps 5-6). Scope: personal use, public production on hold. Test devices: Windows 11 PC and iPhone.
 - Design: approved artifacts linked in `MEMORY.md`; `DESIGN-SYSTEM.md` holds the repo summary.
 
