@@ -53,7 +53,7 @@ describe('engine under random command sequences', () => {
       const clock = new FakeClock();
       const durations = Array.from({ length: 1 + Math.floor(r() * 6) }, () => 1 + Math.floor(r() * 30));
       const mode = r() < 0.5 ? 'manual' : 'automatic';
-      const kinds = durations.map(() => (r() < 0.7 ? 'work' : 'break') as 'work' | 'break');
+      const kinds = durations.map(() => r() < 0.7 ? ('work' as const) : ('break' as const));
       const first = startSession(plan(durations, mode, kinds), { sequenceId: null, deviceId: 'd' }, clock.ctx);
       if (!first.ok) throw new Error('start failed');
       let s = first.session;
