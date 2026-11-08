@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Icon } from './Icon';
 
-/** Header menu with Settings and Account. Escape or a click outside closes it. */
+/** Header menu with Settings and Account. Escape, a click outside or focus moving outside closes it. */
 export function HeaderMenu() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -34,7 +34,15 @@ export function HeaderMenu() {
   }, [open]);
 
   return (
-    <div className="ah-r" ref={wrapRef}>
+    <div
+      className="ah-r"
+      ref={wrapRef}
+      onBlur={(event) => {
+        // Close when keyboard focus leaves the button and the menu (also when it leaves the page content).
+        const next = event.relatedTarget;
+        if (!(next instanceof Node) || !event.currentTarget.contains(next)) setOpen(false);
+      }}
+    >
       <button
         ref={buttonRef}
         type="button"

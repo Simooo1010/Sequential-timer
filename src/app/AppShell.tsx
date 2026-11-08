@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { HeaderMenu } from './HeaderMenu';
 
@@ -12,9 +12,9 @@ export function AppShell() {
         {t('ui.skipToContent')}
       </a>
       <header className="ah">
-        <NavLink to="/" className="wm" aria-label={t('ui.nav.home')}>
+        <Link to="/" className="wm" aria-label={t('ui.nav.brandHome')}>
           {t('ui.brand')}
-        </NavLink>
+        </Link>
         <nav className="tabs" aria-label={t('ui.nav.main')}>
           <NavLink to="/" end>
             {t('ui.nav.home')}

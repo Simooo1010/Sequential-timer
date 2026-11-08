@@ -39,13 +39,15 @@ export function PreferencesProvider({
     if (i18n.language !== language) void i18n.changeLanguage(language);
   }, [i18n, language]);
 
-  const update = useCallback((change: Partial<Preferences>) => {
-    setPreferences((previous) => {
-      const next = { ...previous, ...change };
+  // The write happens outside the state updater, so the updater stays pure.
+  const update = useCallback(
+    (change: Partial<Preferences>) => {
+      const next = { ...preferences, ...change };
       setSaved(writePreferences(browserStore(), next));
-      return next;
-    });
-  }, []);
+      setPreferences(next);
+    },
+    [preferences],
+  );
 
   const value = useMemo(
     () => ({ preferences, language, deviceLanguage, saved, update }),

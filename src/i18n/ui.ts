@@ -9,6 +9,7 @@ export const uiEn = {
   nav: {
     main: 'Main',
     home: 'Home',
+    brandHome: 'Sequential timer, go to Home',
     history: 'History',
     menu: 'Menu: settings and account',
     settings: 'Settings',
@@ -70,6 +71,7 @@ export const uiIt: Widen<typeof uiEn> = {
   nav: {
     main: 'Principale',
     home: 'Home',
+    brandHome: 'Sequential timer, vai alla Home',
     history: 'Cronologia',
     menu: 'Menu: impostazioni e account',
     settings: 'Impostazioni',

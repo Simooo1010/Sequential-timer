@@ -5,7 +5,8 @@ import { expect, test, type Page } from '@playwright/test';
 // WebView2 stay pending for the owner's real devices.
 
 const routes = ['/', '/#/history', '/#/settings', '/#/account'] as const;
-const widths = [320, 375, 1200, 1440] as const;
+// SPEC 5.4: 320, 375, 768, 1200 and 1440 CSS pixels.
+const widths = [320, 375, 768, 1200, 1440] as const;
 
 async function hasHorizontalOverflow(page: Page): Promise<boolean> {
   return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
@@ -13,7 +14,7 @@ async function hasHorizontalOverflow(page: Page): Promise<boolean> {
 
 test('home loads and does not register a service worker', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'Home' }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
   const registrations = await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length);
   expect(registrations).toBe(0);
@@ -66,6 +67,26 @@ test('header menu opens Settings and Account, and Escape closes it', async ({ pa
   await menuButton.click();
   await page.getByRole('link', { name: 'Settings' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+});
+
+test('menu closes when keyboard focus leaves it', async ({ page }) => {
+  await page.goto('/');
+  const menuButton = page.getByRole('button', { name: 'Menu: settings and account' });
+  await menuButton.click();
+  await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Tab'); // Settings
+  await page.keyboard.press('Tab'); // Account
+  await expect(page.getByRole('link', { name: 'Account' })).toBeFocused();
+  await page.keyboard.press('Tab'); // out of the menu
+  await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('only one link is named Home; the wordmark has its own name', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Home', exact: true })).toHaveCount(1);
+  const wordmark = page.getByRole('link', { name: 'Sequential timer, go to Home' });
+  await expect(wordmark).toBeVisible();
+  await expect(wordmark).not.toHaveAttribute('aria-current', /.*/);
 });
 
 test('keyboard focus is visible with a 3px ring', async ({ page }) => {
