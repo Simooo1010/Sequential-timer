@@ -41,8 +41,9 @@ export interface DashboardTotals {
   completedActivities: number;
 }
 
+/** Totals over finished sessions (completed or ended early). Active sessions are left out. */
 export function dashboardTotals(sessions: readonly Session[]): DashboardTotals {
-  return sessions.reduce<DashboardTotals>(
+  return sessions.filter((s) => s.state === 'completed' || s.state === 'ended-early').reduce<DashboardTotals>(
     (t, s) => ({
       focusMs: t.focusMs + sessionFocusMs(s),
       completedSessions: t.completedSessions + (isCompletedSession(s) ? 1 : 0),

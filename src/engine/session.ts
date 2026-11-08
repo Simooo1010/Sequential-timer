@@ -101,8 +101,11 @@ function closeVisit(v: Visit, at: number, outcome: NonNullable<Visit['outcome']>
 
 /**
  * Time to give an activity when the user moves forward to it. An unfinished
- * activity (left by Back, or skipped) resumes its remaining time; otherwise
- * the activity starts with its full planned duration.
+ * activity (left by Back, or skipped) resumes its remaining time; a new
+ * activity starts with its full planned duration. (A completed activity is
+ * handled in `enterForward`: it waits at 00:00 like any revisit.)
+ * Note: the remaining time of an unfinished visit wins over a later edit of
+ * that activity's duration.
  */
 function forwardAllottedMs(s: Session, activity: Activity): number {
   const last = lastVisitOf(s, activity.id);
@@ -122,6 +125,14 @@ function enterForward(s: Session, index: number, at: number, ctx: EngineContext)
     return;
   }
   s.currentIndex = index;
+  if (lastVisitOf(s, activity.id)?.outcome === 'completed') {
+    // Moving forward into an activity that was already completed (after a chain
+    // of Back): it is a revisit, so it waits at 00:00 for Add time, Restart or
+    // Continue to next instead of silently running again.
+    s.state = 'waiting';
+    s.waitReason = 'revisit-finished';
+    return;
+  }
   openVisit(s, activity, forwardAllottedMs(s, activity), at, ctx);
 }
 
@@ -298,8 +309,9 @@ export function restart(session: Session, ctx: EngineContext): EngineResult {
 
 /**
  * Add whole seconds (1 s to 24 h). While running or paused, the current
- * visit gets longer. While waiting at 00:00, a new visit of the added length
- * starts on the current activity.
+ * visit gets longer. While waiting at 00:00 (finished or revisited), a new
+ * visit of the added length starts. While waiting after a Skip, the new visit
+ * gets the skipped activity's remaining time plus the added time.
  */
 export function addTime(session: Session, seconds: number, ctx: EngineContext): EngineResult {
   if (!Number.isInteger(seconds) || seconds < LIMITS.minAddSeconds || seconds > LIMITS.maxAddSeconds) {
@@ -311,7 +323,10 @@ export function addTime(session: Session, seconds: number, ctx: EngineContext): 
   if (v) {
     v.allottedMs += seconds * 1000;
   } else {
-    openVisit(s, currentActivity(s), seconds * 1000, ctx.now, ctx);
+    const activity = currentActivity(s);
+    const last = lastVisitOf(s, activity.id);
+    const remaining = s.waitReason === 'skipped' && last ? Math.max(0, last.allottedMs - last.elapsedMs) : 0;
+    openVisit(s, activity, remaining + seconds * 1000, ctx.now, ctx);
   }
   return finish(s, ctx.now);
 }

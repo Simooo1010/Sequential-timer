@@ -14,7 +14,11 @@ export interface HandoffInfo {
   finished: {
     activity: Activity;
     plannedSeconds: number;
-    /** Actual unpaused time on this activity in this session (all visits). */
+    /**
+     * Actual unpaused time on this activity in this session, summed over all
+     * its visits (a restarted activity shows more than its planned time).
+     * Pending owner confirmation that "actual time" means this total.
+     */
     actualMs: number;
     status: 'in-progress' | 'completed' | 'skipped';
   };

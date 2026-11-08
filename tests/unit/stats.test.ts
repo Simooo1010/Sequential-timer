@@ -66,6 +66,9 @@ describe('dashboard math', () => {
       completedActivities: 2,
     });
     expect(dashboardTotals([])).toEqual({ focusMs: 0, completedSessions: 0, completedActivities: 0 });
+    // An active session is left out of the totals.
+    const running = advance(start(plan([60, 60], 'automatic'), clock), clock.tick(70 * S).ctx);
+    expect(dashboardTotals([done, partial, running])).toEqual(dashboardTotals([done, partial]));
   });
 
   it('groups focus time by local day and week', () => {
