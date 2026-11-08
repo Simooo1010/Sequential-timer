@@ -44,6 +44,11 @@ test('manual mode: countdown, pause and resume, wait at zero, Start next, end ea
   await page.getByRole('button', { name: 'Start next' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Edit' })).toBeVisible();
 
+  // Leaving the screen keeps the session; Home offers to continue it.
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await page.getByRole('link', { name: 'Continue session' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit' })).toBeVisible();
+
   await page.getByRole('button', { name: 'End session' }).click();
   const dialog = page.getByRole('dialog', { name: 'End this session now?' });
   await dialog.getByRole('button', { name: 'End session' }).click();

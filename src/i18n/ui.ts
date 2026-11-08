@@ -27,6 +27,10 @@ export const uiEn = {
   dashboard: {
     eyebrow: 'Home',
     titleEmpty: 'Ready when you are.',
+    active: {
+      title: 'Session in progress: {{title}}',
+      continue: 'Continue session',
+    },
     title: 'Your focus so far',
     newSession: 'New session',
     loading: 'Loading your data…',
@@ -338,6 +342,10 @@ export const uiIt: Widen<typeof uiEn> = {
   dashboard: {
     eyebrow: 'Home',
     titleEmpty: 'Pronto quando vuoi tu.',
+    active: {
+      title: 'Sessione in corso: {{title}}',
+      continue: 'Continua la sessione',
+    },
     title: 'Il tuo focus finora',
     newSession: 'Nuova sessione',
     loading: 'Caricamento dei dati…',
