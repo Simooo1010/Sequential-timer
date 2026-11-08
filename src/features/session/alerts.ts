@@ -73,3 +73,12 @@ export function showNotification(title: string, body: string): void {
     // Some platforms allow notifications only through a service worker; the timer still works.
   }
 }
+
+/** Play the enabled activity-end alerts: each one follows its own switch (Settings). */
+export function alertActivityEnd(
+  switches: { sound: boolean; notifications: boolean },
+  text: { title: string; body: string },
+): void {
+  if (switches.sound) playEndTone();
+  if (switches.notifications) showNotification(text.title, text.body);
+}

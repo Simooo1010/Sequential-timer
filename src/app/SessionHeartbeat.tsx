@@ -1,8 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { Activity } from '../domain/schema';
 import { advance } from '../engine/session';
 import { assessRecovery } from '../engine/recovery';
 import { GUEST, commitResult } from '../storage';
-import { LAST_SEEN_INTERVAL_MS, crossed, needsRecoveryPrompt, recoveryReference } from '../features/session/sessionModel';
+import { LAST_SEEN_INTERVAL_MS, crossed, crossingAt, needsRecoveryPrompt, recoveryReference } from '../features/session/sessionModel';
+import { alertActivityEnd, shouldAlert } from '../features/session/alerts';
+import { usePreferences } from './PreferencesContext';
+import { sessionScreenOpen } from './sessionScreenOpen';
 import { recoveryGate, setRecoveryGate } from './recoveryGate';
 import { useStorage } from './StorageContext';
 
@@ -16,14 +21,28 @@ const newId = () => crypto.randomUUID();
  *   is needed, write nothing (the evidence of the time away stays) until the
  *   user has chosen on the session screen;
  * - N1: store automatic crossings at zero, so Home and History show the
- *   real state even when the session screen is closed.
+ *   real state even when the session screen is closed;
+ * - 3e: while the session screen is closed, store the crossing at the moment
+ *   it happens and play the activity-end alerts (the session screen does
+ *   both while it is open, so an alert never plays twice).
  */
 export function SessionHeartbeat() {
   const storage = useStorage();
+  const { t } = useTranslation();
+  const { preferences } = usePreferences();
+  // The latest switches and texts, read when an alert plays (no effect restart).
+  const onEnd = useRef<(finished: Activity) => void>(() => undefined);
+  useEffect(() => {
+    onEnd.current = (finished) => {
+      alertActivityEnd(preferences, { title: t('ui.session.alert.title'), body: t('ui.session.alert.body', { name: finished.name }) });
+    };
+  }, [preferences, t]);
   useEffect(() => {
     if (storage.status !== 'ready') return;
     // An object, so the async steps read the current value after cleanup.
     const run = { stopped: false };
+    // A function, so the check reads the current value after an await.
+    const isStopped = () => run.stopped;
     const repo = storage.store.sessions;
 
     // Start-up check, once per app start (before any write).
@@ -53,9 +72,33 @@ export function SessionHeartbeat() {
       if (run.stopped || !active || recoveryGate() !== 'clear') return;
       const now = Date.now();
       await storage.storage.saveLastSeen(GUEST, active.session.id, now);
+      if (sessionScreenOpen()) return; // the session screen stores crossings and alerts
+      await storeCrossing(now);
+      // An activity that reaches zero before the next beat: store it (and alert) at that moment.
+      const fresh = await repo.getActive();
+      if (isStopped() || !fresh) return;
+      const at = crossingAt(fresh.session);
+      if (at - now < LAST_SEEN_INTERVAL_MS) {
+        window.clearTimeout(crossingTimer);
+        crossingTimer = window.setTimeout(() => {
+          storeCrossing(Date.now()).catch(() => undefined);
+        }, Math.max(0, at - Date.now()) + 50);
+      }
+    };
+    let crossingTimer = 0;
+    // Store an automatic crossing at zero. Alert only when this write stored it
+    // and the end was seen live (not after sleep or a throttled background tab).
+    const storeCrossing = async (now: number) => {
+      if (isStopped() || sessionScreenOpen() || recoveryGate() !== 'clear') return;
+      const active = await repo.getActive();
+      if (isStopped() || !active || sessionScreenOpen()) return;
       const next = advance(active.session, { now, newId });
+      if (!crossed(active.session, next)) return;
+      const live = shouldAlert(crossingAt(active.session), now);
+      const finished = active.session.plan.activities[active.session.currentIndex];
       // A commit from another screen or tab wins; a stale write is rejected by storage.
-      if (crossed(active.session, next)) await commitResult(repo, active, { ok: true, session: next });
+      const result = await commitResult(repo, active, { ok: true, session: next });
+      if (result.ok && live && finished && !isStopped()) onEnd.current(finished);
     };
     const timer = window.setInterval(() => {
       beat().catch(() => undefined);
@@ -63,6 +106,7 @@ export function SessionHeartbeat() {
     return () => {
       run.stopped = true;
       window.clearInterval(timer);
+      window.clearTimeout(crossingTimer);
     };
   }, [storage]);
   return null;

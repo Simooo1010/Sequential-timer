@@ -141,3 +141,21 @@ test('no invented alerts for activities that ended while the app was closed', as
   expect(a.tones).toBe(0);
   expect(a.notifications).toHaveLength(0);
 });
+
+test('alerts also play when the activity ends while another screen is open (Home), once only', async ({ page }) => {
+  await stubAlerts(page, 'granted');
+  await page.clock.install();
+  await startOneStep(page, '20', 'Manual', 2);
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Continue session' })).toBeVisible();
+  await page.clock.runFor(21_000);
+  await expect.poll(async () => (await alerts(page)).tones).toBe(1);
+  expect((await alerts(page)).notifications).toEqual(['Activity finished']);
+  // The crossing was stored on Home: the session screen shows the wait at zero, and no second alert plays.
+  await page.getByRole('link', { name: 'Continue session' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Next: Step 2' })).toBeVisible();
+  await page.clock.runFor(2_000);
+  const a = await alerts(page);
+  expect(a.tones).toBe(1);
+  expect(a.notifications).toHaveLength(1);
+});

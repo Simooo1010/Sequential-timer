@@ -10,7 +10,7 @@ import { formatElapsed, formatFocusTotal } from '../format';
 import { sessionSummary } from '../history/historyModel';
 import { countdownParts, formatCountdown, nextIsRevisit, parseAddMinutes, QUICK_ADD_MINUTES } from './sessionModel';
 import { useSessionController } from './useSessionController';
-import { playEndTone, showNotification } from './alerts';
+import { alertActivityEnd } from './alerts';
 import { usePreferences } from '../../app/PreferencesContext';
 
 export function SessionScreen() {
@@ -18,10 +18,9 @@ export function SessionScreen() {
   const { preferences } = usePreferences();
   const onActivityEnd = useCallback(
     (finished: Activity) => {
-      if (preferences.sound) playEndTone();
-      if (preferences.notifications) showNotification(t('ui.session.alert.title'), t('ui.session.alert.body', { name: finished.name }));
+      alertActivityEnd(preferences, { title: t('ui.session.alert.title'), body: t('ui.session.alert.body', { name: finished.name }) });
     },
-    [preferences.sound, preferences.notifications, t],
+    [preferences, t],
   );
   const { state, view, commit, recover } = useSessionController(onActivityEnd);
   useDocumentTitle(t('ui.session.title'));

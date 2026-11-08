@@ -8,6 +8,7 @@ import { useStorage } from '../../app/StorageContext';
 import { LAST_SEEN_INTERVAL_MS, crossed, crossingAt, needsRecoveryPrompt, recoveryReference } from './sessionModel';
 import { recoveryGate, setRecoveryGate } from '../../app/recoveryGate';
 import { shouldAlert } from './alerts';
+import { markSessionScreenOpen } from '../../app/sessionScreenOpen';
 
 const TICK_MS = 250;
 const newId = () => crypto.randomUUID();
@@ -35,6 +36,8 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
   useEffect(() => {
     onEndRef.current = onActivityEnd;
   }, [onActivityEnd]);
+  // While this screen is open, it (not the app-wide heartbeat) stores crossings and alerts.
+  useEffect(() => markSessionScreenOpen(), []);
 
   // Load the active session and decide about recovery.
   useEffect(() => {
