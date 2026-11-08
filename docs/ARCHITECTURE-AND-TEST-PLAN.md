@@ -41,3 +41,16 @@ flowchart LR
 ## Setup that needs the owner
 
 The owner may need to complete provider identity verification, create or authorize specific non-production resources, set secrets in provider interfaces, and test the Windows PC and available mobile devices. No secret value belongs in chat or Git. No billing account, production resource, payment or deployment is authorized by this draft.
+
+## Build step 2 test status (2026-11-08)
+
+What runs where. `PENDING` items need the owner's real devices.
+
+| Area | Node unit tests (Vitest) | Real browser (Playwright, Chromium only) | WebView2 (Windows app) | Safari on iPhone |
+| --- | --- | --- | --- | --- |
+| Data model and validation (`src/domain`) | Yes | No (pure logic) | Not needed | Not needed |
+| Timer engine, handoff view, recovery, dashboard math (`src/engine`) | Yes, fake clock; seeded random-sequence test | No (pure logic) | PENDING: real sleep, restart and clock change (step 4) | PENDING: real sleep and clock change |
+| Local persistence (`src/storage`, IndexedDB) | Yes, with `fake-indexeddb` (in-memory) | Yes: data survives a page reload; a second tab cannot start a second active session | PENDING (step 4) | PENDING: storage eviction, Home Screen app |
+| Placeholder page, i18n detection | Yes | Yes: EN and IT, no service worker registered | PENDING | PENDING |
+
+Not tested in step 2: a real crash during a transaction, storage quota errors, private browsing modes, Firefox and Edge.

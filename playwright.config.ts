@@ -30,10 +30,19 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: 'npx vite preview --port 4173 --strictPort',
-    url: 'http://localhost:4173',
-    reuseExistingServer: !isCI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: 'npx vite preview --port 4173 --strictPort',
+      url: 'http://localhost:4173',
+      reuseExistingServer: !isCI,
+      timeout: 120_000,
+    },
+    {
+      // Dev server for test-only harness pages (tests/browser/harness/), not part of the build.
+      command: 'npx vite --port 5173 --strictPort',
+      url: 'http://localhost:5173/tests/browser/harness/storage.html',
+      reuseExistingServer: !isCI,
+      timeout: 120_000,
+    },
+  ],
 });

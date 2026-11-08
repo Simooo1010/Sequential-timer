@@ -1,0 +1,327 @@
+/**
+ * Local persistence on IndexedDB through `idb` (docs/SPEC.md section 5.4).
+ *
+ * - One database per installation. Every record carries its namespace
+ *   (guest or account), and every read and write is limited to one namespace.
+ * - One active session per installation: an installation-wide pointer in the
+ *   `meta` store, written in the same transaction as the session.
+ * - Each session state change is committed in one transaction; the returned
+ *   promise resolves only after the transaction completes, so the UI can
+ *   acknowledge a change only after it is stored.
+ * - Records are validated with the zod schemas when read and before written.
+ */
+import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import type { z } from 'zod';
+import {
+  draftSchema,
+  isActive,
+  sequenceSchema,
+  sessionSchema,
+  type Draft,
+  type Sequence,
+  type Session,
+} from '../domain/schema';
+import { isNamespace, type Namespace } from './namespace';
+
+export const DB_NAME = 'sequential-timer';
+export const DB_VERSION = 1;
+
+interface StoredRecord<T> {
+  namespace: Namespace;
+  id: string;
+  value: T;
+}
+
+interface StoredSession extends StoredRecord<Session> {
+  /** Copied from the session so finished sessions can be listed in order. Absent while active. */
+  endedAt?: number;
+  /** Storage revision, +1 on every commit. Used to reject a write computed from an old state (another tab). */
+  rev: number;
+}
+
+/** A stored session with the storage revision it was read at. Pass it back to `commit`. */
+export interface VersionedSession {
+  session: Session;
+  rev: number;
+}
+
+interface ActiveSessionPointer {
+  key: 'activeSession';
+  namespace: Namespace;
+  sessionId: string;
+}
+
+interface DeviceIdRecord {
+  key: 'deviceId';
+  value: string;
+}
+
+interface TimerDB extends DBSchema {
+  sequences: { key: [Namespace, string]; value: StoredRecord<Sequence>; indexes: { byNamespace: Namespace } };
+  drafts: { key: [Namespace, string]; value: StoredRecord<Draft>; indexes: { byNamespace: Namespace } };
+  sessions: {
+    key: [Namespace, string];
+    value: StoredSession;
+    indexes: { byNamespace: Namespace; byNamespaceEndedAt: [Namespace, number] };
+  };
+  meta: { key: string; value: ActiveSessionPointer | DeviceIdRecord };
+}
+
+export type StorageErrorCode =
+  | 'invalid-record'
+  | 'active-session-exists'
+  | 'not-active-session'
+  | 'session-already-ended'
+  | 'stale-session'
+  | 'session-is-active'
+  | 'invalid-namespace';
+
+export class StorageError extends Error {
+  constructor(readonly code: StorageErrorCode) {
+    super(`Storage error: ${code}`);
+    this.name = 'StorageError';
+  }
+}
+
+export interface ListResult<T> {
+  items: T[];
+  /** IDs of stored records that failed validation. They are kept, not deleted. */
+  invalidIds: string[];
+}
+
+function parseOrThrow<T>(schema: z.ZodType<T>, value: unknown): T {
+  const result = schema.safeParse(value);
+  if (!result.success) throw new StorageError('invalid-record');
+  return result.data;
+}
+
+function partition<T>(schema: z.ZodType<T>, records: StoredRecord<unknown>[]): ListResult<T> {
+  const out: ListResult<T> = { items: [], invalidIds: [] };
+  for (const r of records) {
+    const parsed = schema.safeParse(r.value);
+    if (parsed.success) out.items.push(parsed.data);
+    else out.invalidIds.push(r.id);
+  }
+  return out;
+}
+
+export async function openStorage(name: string = DB_NAME): Promise<Storage> {
+  const db = await openDB<TimerDB>(name, DB_VERSION, {
+    upgrade(database) {
+      const sequences = database.createObjectStore('sequences', { keyPath: ['namespace', 'id'] });
+      sequences.createIndex('byNamespace', 'namespace');
+      const drafts = database.createObjectStore('drafts', { keyPath: ['namespace', 'id'] });
+      drafts.createIndex('byNamespace', 'namespace');
+      const sessions = database.createObjectStore('sessions', { keyPath: ['namespace', 'id'] });
+      sessions.createIndex('byNamespace', 'namespace');
+      sessions.createIndex('byNamespaceEndedAt', ['namespace', 'endedAt']);
+      database.createObjectStore('meta', { keyPath: 'key' });
+    },
+  });
+  return new Storage(db);
+}
+
+export class Storage {
+  constructor(private readonly db: IDBPDatabase<TimerDB>) {}
+
+  close(): void {
+    this.db.close();
+  }
+
+  /** Stable ID of this installation (browser profile or Windows app), created on first use. */
+  async deviceId(newId: () => string): Promise<string> {
+    const tx = this.db.transaction('meta', 'readwrite');
+    const existing = await tx.store.get('deviceId');
+    if (existing?.key === 'deviceId') {
+      await tx.done;
+      return existing.value;
+    }
+    const value = newId();
+    await tx.store.put({ key: 'deviceId', value });
+    await tx.done;
+    return value;
+  }
+
+  /** The installation-wide active session pointer (any namespace). */
+  async activeSessionPointer(): Promise<{ namespace: Namespace; sessionId: string } | null> {
+    const p = await this.db.get('meta', 'activeSession');
+    return p?.key === 'activeSession' ? { namespace: p.namespace, sessionId: p.sessionId } : null;
+  }
+
+  namespace(ns: Namespace): NamespaceStore {
+    if (!isNamespace(ns)) throw new StorageError('invalid-namespace');
+    return new NamespaceStore(this.db, ns);
+  }
+}
+
+/** Sequences and drafts: same record shape, different schema. */
+class RecordRepository<T extends { id: string }> {
+  // The two stores share one shape; an untyped handle avoids a union of store types.
+  private readonly db: IDBPDatabase;
+
+  constructor(
+    db: IDBPDatabase<TimerDB>,
+    private readonly ns: Namespace,
+    private readonly storeName: 'sequences' | 'drafts',
+    private readonly schema: z.ZodType<T>,
+  ) {
+    this.db = db as unknown as IDBPDatabase;
+  }
+
+  /** Autosave and save: validated, then written in one transaction. */
+  async put(value: T): Promise<void> {
+    const parsed = parseOrThrow(this.schema, value);
+    const record: StoredRecord<T> = { namespace: this.ns, id: parsed.id, value: parsed };
+    await this.db.put(this.storeName, record);
+  }
+
+  async get(id: string): Promise<T | null> {
+    const record = (await this.db.get(this.storeName, [this.ns, id])) as StoredRecord<unknown> | undefined;
+    return record ? parseOrThrow(this.schema, record.value) : null;
+  }
+
+  async list(): Promise<ListResult<T>> {
+    const records = (await this.db.getAllFromIndex(this.storeName, 'byNamespace', this.ns)) as StoredRecord<unknown>[];
+    return partition(this.schema, records);
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.db.delete(this.storeName, [this.ns, id]);
+  }
+}
+
+class SessionRepository {
+  constructor(
+    private readonly db: IDBPDatabase<TimerDB>,
+    private readonly ns: Namespace,
+  ) {}
+
+  private toRecord(session: Session, rev: number): StoredSession {
+    const record: StoredSession = { namespace: this.ns, id: session.id, value: session, rev };
+    if (session.endedAt !== null) record.endedAt = session.endedAt;
+    return record;
+  }
+
+  /**
+   * Store a new active session. Fails if any active session exists in this
+   * installation (in any namespace).
+   */
+  async start(session: Session): Promise<VersionedSession> {
+    const parsed = parseOrThrow(sessionSchema, session);
+    if (!isActive(parsed.state)) throw new StorageError('not-active-session');
+    const tx = this.db.transaction(['sessions', 'meta'], 'readwrite');
+    const meta = tx.objectStore('meta');
+    const pointer = await meta.get('activeSession');
+    if (pointer?.key === 'activeSession') {
+      const current = await tx.objectStore('sessions').get([pointer.namespace, pointer.sessionId]);
+      const stillActive = current ? sessionSchema.safeParse(current.value) : null;
+      if (stillActive?.success && isActive(stillActive.data.state)) {
+        tx.abort();
+        await tx.done.catch(() => undefined);
+        throw new StorageError('active-session-exists');
+      }
+    }
+    await tx.objectStore('sessions').put(this.toRecord(parsed, 0));
+    await meta.put({ key: 'activeSession', namespace: this.ns, sessionId: parsed.id });
+    await tx.done;
+    return { session: parsed, rev: 0 };
+  }
+
+  /**
+   * Commit a state change of the active session in one transaction
+   * (compare-and-swap). `base` is the stored session the change was computed
+   * from; the write is rejected as `stale-session` if the stored revision has
+   * moved on (for example another tab committed first). When the session ends,
+   * the active pointer is cleared in the same transaction. Also rejects a write
+   * to an ended session and a write for a session that is not the active one.
+   */
+  async commit(next: Session, base: VersionedSession): Promise<VersionedSession> {
+    const parsed = parseOrThrow(sessionSchema, next);
+    const tx = this.db.transaction(['sessions', 'meta'], 'readwrite');
+    const sessions = tx.objectStore('sessions');
+    const meta = tx.objectStore('meta');
+    const fail = async (code: StorageErrorCode): Promise<never> => {
+      tx.abort();
+      await tx.done.catch(() => undefined);
+      throw new StorageError(code);
+    };
+    const pointer = await meta.get('activeSession');
+    if (pointer?.key !== 'activeSession' || pointer.namespace !== this.ns || pointer.sessionId !== parsed.id) {
+      return fail('not-active-session');
+    }
+    if (base.session.id !== parsed.id) return fail('stale-session');
+    const stored = await sessions.get([this.ns, parsed.id]);
+    if (!stored) return fail('not-active-session');
+    if (stored.rev !== base.rev) return fail('stale-session');
+    const prev = sessionSchema.safeParse(stored.value);
+    // A damaged stored record (fails the schema) is replaced by the new valid state.
+    if (prev.success && !isActive(prev.data.state)) return fail('session-already-ended');
+    const rev = stored.rev + 1;
+    await sessions.put(this.toRecord(parsed, rev));
+    if (!isActive(parsed.state)) await meta.delete('activeSession');
+    await tx.done;
+    return { session: parsed, rev };
+  }
+
+  /** The active session if it belongs to this namespace. */
+  async getActive(): Promise<VersionedSession | null> {
+    const tx = this.db.transaction(['sessions', 'meta'], 'readonly');
+    const pointer = await tx.objectStore('meta').get('activeSession');
+    if (pointer?.key !== 'activeSession' || pointer.namespace !== this.ns) {
+      await tx.done;
+      return null;
+    }
+    const record = await tx.objectStore('sessions').get([this.ns, pointer.sessionId]);
+    await tx.done;
+    return record ? { session: parseOrThrow(sessionSchema, record.value), rev: record.rev } : null;
+  }
+
+  async get(id: string): Promise<Session | null> {
+    const record = await this.db.get('sessions', [this.ns, id]);
+    return record ? parseOrThrow(sessionSchema, record.value) : null;
+  }
+
+  /**
+   * Every stored session of this namespace, including active ones. Damaged
+   * records are listed in `invalidIds` (for example an active session whose
+   * record no longer passes the schema), so none becomes unreachable.
+   */
+  async listAll(): Promise<ListResult<Session>> {
+    const records = await this.db.getAllFromIndex('sessions', 'byNamespace', this.ns);
+    return partition(sessionSchema, records);
+  }
+
+  /** Completed and ended-early sessions, most recent first. */
+  async history(): Promise<ListResult<Session>> {
+    const range = IDBKeyRange.bound([this.ns, -Infinity], [this.ns, Infinity]);
+    const records = await this.db.getAllFromIndex('sessions', 'byNamespaceEndedAt', range);
+    const result = partition(sessionSchema, records);
+    result.items.reverse();
+    return result;
+  }
+
+  /** Delete a finished session from history. The active session cannot be deleted here. */
+  async delete(id: string): Promise<void> {
+    const tx = this.db.transaction(['sessions', 'meta'], 'readwrite');
+    const pointer = await tx.objectStore('meta').get('activeSession');
+    if (pointer?.key === 'activeSession' && pointer.namespace === this.ns && pointer.sessionId === id) {
+      tx.abort();
+      await tx.done.catch(() => undefined);
+      throw new StorageError('session-is-active');
+    }
+    await tx.objectStore('sessions').delete([this.ns, id]);
+    await tx.done;
+  }
+}
+
+export class NamespaceStore {
+  readonly sequences: RecordRepository<Sequence>;
+  readonly drafts: RecordRepository<Draft>;
+  readonly sessions: SessionRepository;
+
+  constructor(db: IDBPDatabase<TimerDB>, readonly ns: Namespace) {
+    this.sequences = new RecordRepository(db, ns, 'sequences', sequenceSchema);
+    this.drafts = new RecordRepository(db, ns, 'drafts', draftSchema);
+    this.sessions = new SessionRepository(db, ns);
+  }
+}
