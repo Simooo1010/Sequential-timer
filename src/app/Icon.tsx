@@ -8,6 +8,13 @@ const paths = {
   plus: 'M12 5v14M5 12h14',
   arrow: 'M5 12h14M13 6l6 6-6 6',
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+  spark: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',
+  up: 'M12 19V5M5 12l7-7 7 7',
+  down: 'M12 5v14M5 12l7 7 7-7',
+  edit: 'M4 20h4L19 9l-4-4L4 16z',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  play: 'M7 5l12 7-12 7z',
+  check: 'M5 12l5 5 9-10',
 } as const;
 
 export type IconName = keyof typeof paths;
