@@ -112,3 +112,22 @@ test('the session screen has no horizontal overflow at 320 px', async ({ page })
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(overflow).toBe(false);
 });
+
+test('N6: an automatic handoff into an activity completed earlier is labelled a revisit', async ({ page }) => {
+  await page.clock.install();
+  await startPlan(page, [['A', '0', '30'], ['B', '0', '30'], ['C', '1', '0']], 'Automatic');
+  await page.clock.runFor(65_000); // A and B completed, C running
+  await expect(page.getByRole('heading', { level: 1, name: 'C' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click(); // B: completed -> revisit at 00:00
+  await expect(page.getByText('Completed earlier')).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click(); // A: completed -> revisit
+  await expect(page.getByRole('heading', { level: 1, name: 'A' })).toBeVisible();
+  await page.getByRole('button', { name: 'Restart' }).click(); // A runs again; next is B (completed)
+  await page.clock.runFor(21_000);
+  await expect(page.getByText('Up next: revisit')).toBeVisible();
+  await expect(page.getByText(/At 00:00 the timer waits for your choice/)).toBeVisible();
+  await page.clock.runFor(10_000);
+  // At zero the session waits at 00:00 on B as a revisit; it does not start B.
+  await expect(page.getByRole('heading', { level: 1, name: 'B' })).toBeVisible();
+  await expect(page.getByText('Completed earlier')).toBeVisible();
+});
