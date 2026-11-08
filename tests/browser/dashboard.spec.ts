@@ -25,7 +25,7 @@ async function seedFinishedSessions(page: Page): Promise<void> {
         { id: newId(), name: 'Edit', kind: 'work' as const, durationSeconds: 300 },
       ],
     });
-    // 1) Completed today, 30 min ago: 15 min focus, 3 activities completed.
+    // 1) Completed today, 30 min ago: 15 min focus, 2 focus activities completed (plus 1 break, not counted).
     const startA = now - 30 * 60_000;
     const a = h.startSession(plan('Writing warm-up'), { sequenceId: null, deviceId: 'browser' }, { now: startA, newId });
     if (!a.ok) throw new Error(a.error);
@@ -52,7 +52,7 @@ test('dashboard shows totals, chart and recent sessions from local data', async 
   const metric = (label: string) => page.locator('.metric').filter({ hasText: label }).locator('.v');
   await expect(metric('Focus time')).toHaveText('20 min'); // 15 + 5, breaks excluded
   await expect(metric('Completed sessions')).toHaveText('1'); // ended early is not counted
-  await expect(metric('Completed activities')).toHaveText('3'); // all 3 activities of the first session (engine counts finished breaks too); none in the second
+  await expect(metric('Completed activities')).toHaveText('2'); // the 2 focus activities of the first session; breaks never count; none in the second
 
   const chart = page.getByRole('img', { name: /Focus minutes per day/ });
   await expect(chart).toHaveAttribute('aria-label', /Total 20 min\./);

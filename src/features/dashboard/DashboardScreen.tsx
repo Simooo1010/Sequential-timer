@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Sequence, Session } from '../../domain/schema';
-import { completedActivityCount, dashboardTotals, sessionFocusMs } from '../../engine/stats';
+import { completedActivityCount, dashboardTotals, sessionFocusMs, workActivityCount } from '../../engine/stats';
 import { useStorage } from '../../app/StorageContext';
 import { usePreferences } from '../../app/PreferencesContext';
 import { useDocumentTitle } from '../../app/useDocumentTitle';
@@ -202,7 +202,7 @@ export function DashboardScreen() {
                             date: formatDateTime(s.startedAt, language),
                             focus: formatFocusTotal(sessionFocusMs(s)),
                             done: completedActivityCount(s),
-                            total: s.plan.activities.length,
+                            total: workActivityCount(s),
                           })}
                         </div>
                       </div>
