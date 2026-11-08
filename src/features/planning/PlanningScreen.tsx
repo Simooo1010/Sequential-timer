@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { emptyDraft, planFromDraft } from '../../domain/validation';
 import { startSession } from '../../engine/session';
 import { StorageError, startAndStore } from '../../storage';
+import { requestNotificationPermission } from '../session/alerts';
+import { usePreferences } from '../../app/PreferencesContext';
 import type { Draft, DraftActivity, TransitionMode } from '../../domain/schema';
 import { useStorage } from '../../app/StorageContext';
 import { useDocumentTitle } from '../../app/useDocumentTitle';
@@ -57,6 +59,7 @@ export function PlanningScreen() {
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   const navigate = useNavigate();
+  const { preferences } = usePreferences();
   const dirty = useRef(false);
   // The change that autosave has not written yet, and the store to write it to.
   // Leaving the screen writes it at once, so the last edit is never lost.
@@ -457,6 +460,8 @@ export function PlanningScreen() {
                 if (!plan.ok) return;
                 setStarting(true);
                 setStartError(null);
+                // Ask for notification permission in context (this click). The answer never blocks the start.
+                if (preferences.notifications) void requestNotificationPermission();
                 // Store first, then show: the session screen opens only after the session is stored.
                 const begin = async () => {
                   const deviceId = await storage.storage.deviceId(newId);

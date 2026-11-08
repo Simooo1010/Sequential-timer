@@ -1,0 +1,143 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// Activity-end alerts (sub-step 3e). AudioContext and Notification are
+// replaced by counting stubs, so the test sees each tone and notification.
+
+declare global {
+  interface Window {
+    __alerts: { tones: number; notifications: string[]; permissionRequests: number };
+  }
+}
+
+async function stubAlerts(page: Page, permission: NotificationPermission): Promise<void> {
+  await page.addInitScript((perm) => {
+    window.__alerts = { tones: 0, notifications: [], permissionRequests: 0 };
+    class FakeParam {
+      value = 0;
+      setValueAtTime() {
+        return this;
+      }
+      exponentialRampToValueAtTime() {
+        return this;
+      }
+    }
+    class FakeNode {
+      frequency = new FakeParam();
+      gain = new FakeParam();
+      type = 'sine';
+      connect(next: unknown) {
+        return next;
+      }
+      start() {
+        return undefined;
+      }
+      stop() {
+        return undefined;
+      }
+    }
+    class FakeAudioContext {
+      currentTime = 0;
+      destination = {};
+      constructor() {
+        window.__alerts.tones += 1;
+      }
+      createOscillator() {
+        return new FakeNode();
+      }
+      createGain() {
+        return new FakeNode();
+      }
+      close() {
+        return Promise.resolve();
+      }
+    }
+    let current: NotificationPermission = perm;
+    class FakeNotification {
+      static get permission() {
+        return current;
+      }
+      static requestPermission() {
+        window.__alerts.permissionRequests += 1;
+        current = 'granted';
+        return Promise.resolve(current);
+      }
+      readonly title: string;
+      constructor(title: string) {
+        this.title = title;
+        window.__alerts.notifications.push(title);
+      }
+    }
+    Object.defineProperty(window, 'AudioContext', { value: FakeAudioContext, configurable: true });
+    Object.defineProperty(window, 'Notification', { value: FakeNotification, configurable: true });
+  }, permission);
+}
+
+async function startOneStep(page: Page, seconds: string, mode: 'Manual' | 'Automatic' = 'Manual', steps = 1): Promise<void> {
+  await page.goto('/#/plan');
+  for (let i = 0; i < steps; i += 1) {
+    await page.getByRole('button', { name: 'Add a step' }).click();
+    const editor = page.getByRole('form', { name: 'New activity' });
+    await editor.getByLabel('Name').fill(`Step ${String(i + 1)}`);
+    await editor.getByLabel('Minutes').fill('0');
+    await editor.getByLabel('Seconds').fill(seconds);
+    await editor.getByRole('button', { name: 'Add step' }).click();
+  }
+  await page.getByRole('button', { name: mode }).click();
+  await page.getByRole('button', { name: 'Start session' }).click();
+  await expect(page).toHaveURL(/#\/session$/);
+}
+
+const alerts = (page: Page) => page.evaluate(() => window.__alerts);
+
+test('asks for notification permission at session start, then plays a tone and notifies when an activity ends', async ({ page }) => {
+  await stubAlerts(page, 'default');
+  await page.clock.install();
+  await startOneStep(page, '20', 'Manual', 2);
+  expect((await alerts(page)).permissionRequests).toBe(1);
+  expect((await alerts(page)).tones).toBe(0);
+  await page.clock.runFor(21_000);
+  await expect(page.getByText('Activity finished').first()).toBeVisible();
+  const a = await alerts(page);
+  expect(a.tones).toBe(1);
+  expect(a.notifications).toEqual(['Activity finished']);
+});
+
+test('the Sound and Notifications switches turn each alert off', async ({ page }) => {
+  await stubAlerts(page, 'granted');
+  await page.clock.install();
+  await page.goto('/#/settings');
+  await page.getByRole('switch', { name: 'Sound' }).click();
+  await startOneStep(page, '10', 'Manual', 2);
+  await page.clock.runFor(11_000);
+  await expect(page.getByText('Activity finished').first()).toBeVisible();
+  let a = await alerts(page);
+  expect(a.tones).toBe(0);
+  expect(a.notifications).toHaveLength(1);
+
+  await page.goto('/#/settings');
+  await page.getByRole('switch', { name: 'Notifications' }).click();
+  await page.goto('/#/session');
+  await page.getByRole('button', { name: 'Start next' }).click();
+  await page.clock.runFor(11_000);
+  // The last activity reaching zero completes the session (no next activity).
+  await expect(page.getByRole('heading', { level: 1, name: 'Session complete' })).toBeVisible();
+  a = await alerts(page);
+  expect(a.notifications).toHaveLength(1); // no new notification
+  expect(a.tones).toBe(0);
+});
+
+test('no invented alerts for activities that ended while the app was closed', async ({ page }) => {
+  await stubAlerts(page, 'granted');
+  await page.clock.install();
+  await startOneStep(page, '30', 'Automatic', 3);
+  await page.clock.runFor(6_000);
+  await page.clock.setSystemTime(Date.now() + 10 * 60_000); // "closed" for 10 minutes
+  await page.reload();
+  const dialog = page.getByRole('dialog', { name: 'Welcome back' });
+  await dialog.getByRole('radio', { name: /Apply estimated time/ }).click();
+  await dialog.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Session complete' })).toBeVisible();
+  const a = await alerts(page);
+  expect(a.tones).toBe(0);
+  expect(a.notifications).toHaveLength(0);
+});

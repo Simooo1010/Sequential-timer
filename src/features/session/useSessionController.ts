@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Session } from '../../domain/schema';
+import type { Activity, Session } from '../../domain/schema';
 import { advance, currentVisit, type EngineContext, type EngineResult } from '../../engine/session';
 import { applyRecovery, assessRecovery, type RecoveryAssessment, type RecoveryChoice } from '../../engine/recovery';
 import { viewSession, type SessionView } from '../../engine/view';
 import { GUEST, StorageError, commitResult, type VersionedSession } from '../../storage';
 import { useStorage } from '../../app/StorageContext';
 import { LAST_SEEN_INTERVAL_MS, needsRecoveryPrompt, recoveryReference } from './sessionModel';
+import { shouldAlert } from './alerts';
 
 const TICK_MS = 250;
 const newId = () => crypto.randomUUID();
@@ -34,12 +35,16 @@ function crossed(before: Session, after: Session): boolean {
  * the screen shows it. While the screen is open it saves the "last seen" time
  * every few seconds; on open it checks whether recovery is needed.
  */
-export function useSessionController() {
+export function useSessionController(onActivityEnd?: (finished: Activity) => void) {
   const storage = useStorage();
   const [state, setState] = useState<ControllerState>({ status: 'loading' });
   const [now, setNow] = useState(() => Date.now());
   const busy = useRef(false);
   const storedRef = useRef<VersionedSession | null>(null);
+  const onEndRef = useRef(onActivityEnd);
+  useEffect(() => {
+    onEndRef.current = onActivityEnd;
+  }, [onActivityEnd]);
 
   // Load the active session and decide about recovery.
   useEffect(() => {
@@ -94,7 +99,7 @@ export function useSessionController() {
 
   /** Commit a computed next session; show it only after the commit. */
   const commit = useCallback(
-    async (compute: (s: Session, ctx: EngineContext) => EngineResult) => {
+    async (compute: (s: Session, ctx: EngineContext) => EngineResult, afterStored?: () => void) => {
       const base = storedRef.current;
       if (!base || storage.status !== 'ready' || busy.current) return;
       busy.current = true;
@@ -106,6 +111,7 @@ export function useSessionController() {
           return;
         }
         storedRef.current = result.stored;
+        afterStored?.();
         setNow(Date.now());
         setState({ status: 'ready', stored: result.stored, view: viewSession(result.stored.session, ctxAt(Date.now())), recovery: null, error: null });
       } catch (error) {
@@ -141,7 +147,13 @@ export function useSessionController() {
       setNow(at);
       const base = storedRef.current;
       if (base && crossed(base.session, advance(base.session, ctxAt(at)))) {
-        void commit((s, ctx) => ({ ok: true, session: advance(s, ctx) }));
+        // Alert only when the end is seen live (not after sleep or a background pause).
+        const live = shouldAlert(crossingAt(base.session), at);
+        const finished = base.session.plan.activities[base.session.currentIndex];
+        void commit(
+          (s, ctx) => ({ ok: true, session: advance(s, ctx) }),
+          live && finished ? () => onEndRef.current?.(finished) : undefined,
+        );
       }
     }, TICK_MS);
     return () => {

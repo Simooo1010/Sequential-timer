@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Activity } from '../../domain/schema';
@@ -10,10 +10,20 @@ import { formatElapsed, formatFocusTotal } from '../format';
 import { sessionSummary } from '../history/historyModel';
 import { countdownParts, formatCountdown, nextIsRevisit, parseAddMinutes, QUICK_ADD_MINUTES } from './sessionModel';
 import { useSessionController } from './useSessionController';
+import { playEndTone, showNotification } from './alerts';
+import { usePreferences } from '../../app/PreferencesContext';
 
 export function SessionScreen() {
   const { t } = useTranslation();
-  const { state, view, commit, recover } = useSessionController();
+  const { preferences } = usePreferences();
+  const onActivityEnd = useCallback(
+    (finished: Activity) => {
+      if (preferences.sound) playEndTone();
+      if (preferences.notifications) showNotification(t('ui.session.alert.title'), t('ui.session.alert.body', { name: finished.name }));
+    },
+    [preferences.sound, preferences.notifications, t],
+  );
+  const { state, view, commit, recover } = useSessionController(onActivityEnd);
   useDocumentTitle(t('ui.session.title'));
 
   if (state.status === 'loading') {
