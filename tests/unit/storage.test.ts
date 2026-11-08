@@ -1,7 +1,16 @@
 import 'fake-indexeddb/auto';
 import { openDB } from 'idb';
 import { afterEach, describe, expect, it } from 'vitest';
-import { GUEST, StorageError, accountNamespace, isNamespace, openStorage, type Storage } from '../../src/storage';
+import {
+  GUEST,
+  StorageError,
+  accountNamespace,
+  commitResult,
+  isNamespace,
+  openStorage,
+  startAndStore,
+  type Storage,
+} from '../../src/storage';
 import { advance, endEarly, pause, startSession } from '../../src/engine/session';
 import { emptyDraft } from '../../src/domain/validation';
 import type { Session } from '../../src/domain/schema';
@@ -173,7 +182,7 @@ describe('sessions', () => {
     // After the end, no further write is accepted.
     const ended = must(endEarly(s1, clock.tick(S).ctx));
     await repo.commit(ended);
-    await expectStorageError(repo.commit({ ...ended, state: 'running' }), 'not-active-session');
+    await expectStorageError(repo.commit({ ...s1, updatedAt: ended.updatedAt + 1 }), 'not-active-session');
     expect((await repo.get(s0.id))?.state).toBe('ended-early');
   });
 
@@ -226,5 +235,24 @@ describe('device ID', () => {
     const first = await storage.deviceId(gen);
     expect(await storage.deviceId(gen)).toBe(first);
     expect(n).toBe(1);
+  });
+});
+
+describe('store first, then show', () => {
+  it('returns the new session only after the commit, and rejects without changing storage on failure', async () => {
+    const clock = new FakeClock();
+    const { storage } = await fresh();
+    const repo = storage.namespace(GUEST).sessions;
+    const started = await startAndStore(repo, startSession(plan([60, 30]), { sequenceId: null, deviceId: 'd' }, clock.ctx));
+    if (!started.ok) throw new Error('start failed');
+    const paused = await commitResult(repo, pause(started.session, clock.tick(5 * S).ctx));
+    expect(paused.ok && (await repo.getActive())?.state).toBe('paused');
+    // A storage failure rejects; the stored (and shown) session stays the previous one.
+    const failing = { start: () => Promise.reject(new Error('disk full')), commit: () => Promise.reject(new Error('disk full')) };
+    await expect(commitResult(failing, pause(started.session, clock.tick(S).ctx))).rejects.toThrow('disk full');
+    expect((await repo.getActive())?.state).toBe('paused');
+    // An engine error is returned as is and writes nothing.
+    const engineError = await commitResult(failing, { ok: false, error: 'invalid-state' });
+    expect(engineError).toEqual({ ok: false, error: 'invalid-state' });
   });
 });
