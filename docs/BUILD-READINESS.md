@@ -52,6 +52,7 @@ This replaces the Next.js candidate in `IMPLEMENTATION-PROPOSAL.md`. The reason:
 | fake-indexeddb | 6.2.7 | Apache-2.0 | Added 2026-11-08 (coordinator approval, owner delegation). Dev-only: IndexedDB in Node unit tests. |
 | @vitejs/plugin-react | 6.2.1 | MIT | Added 2026-11-08 (same). Dev-only, step 3. |
 | eslint-plugin-react-hooks | 7.1.1 | MIT | Added 2026-11-08 (same). Dev-only, step 3. |
+| react-router | 8.5.1 | MIT | Added 2026-11-08 by owner approval. Runtime, step 3. Peers React >= 19.2.7. |
 | Unbounded, Inter (fonts) | n/a | SIL OFL 1.1 | VERIFIED. Bundle the files locally. Ship the license text. Do not use a font CDN in the Windows build. |
 
 Not checked: licenses of transitive packages and Rust crates, `npm audit`. These need a lockfile and a scan (UNVERIFIED). No dependency is approved by this table.
