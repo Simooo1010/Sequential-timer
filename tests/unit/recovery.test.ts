@@ -120,12 +120,24 @@ describe('clock changes', () => {
     expect(a.clockWentBackward).toBe(true);
     expect(a.discrepancyFlagged).toBe(true);
     expect(a.estimatedAwayMs).toBe(0);
-    // Applying the estimate does not move time backward.
-    expect(remaining(a.preview['apply-estimate'], savedAt)).toBe(30 * S);
-    // Resuming keeps the saved remaining time even though the clock is behind.
-    const resumed = a.preview['resume-from-saved'];
-    expect(remaining(resumed, clock.now)).toBe(30 * S);
-    expect(remaining(resumed, clock.now + 10 * S)).toBe(20 * S);
+    // Regression (review of PR #18): with a clock behind the reference, both
+    // choices keep the 30 s already counted and the countdown keeps moving.
+    for (const choice of ['apply-estimate', 'resume-from-saved'] as const) {
+      const r = a.preview[choice];
+      expect(remaining(r, clock.now), choice).toBe(30 * S);
+      expect(remaining(r, clock.now + 10 * S), choice).toBe(20 * S);
+    }
+  });
+
+  it('a small backward jump (20 s) does not erase counted time with apply-estimate', () => {
+    const clock = new FakeClock();
+    const t0 = clock.now;
+    const s = start(plan([60, 60], 'automatic'), clock);
+    const savedAt = t0 + 30 * S;
+    const r = applyRecovery(s, savedAt, 'apply-estimate', clock.set(savedAt - 20 * S).ctx);
+    expect(remaining(r, clock.now)).toBe(30 * S);
+    expect(remaining(r, clock.now + 30 * S)).toBe(0);
+    expect(advance(r, clock.tick(30 * S).ctx).currentIndex).toBe(1);
   });
 
   it('a forward jump while running is flagged above 60 seconds only', () => {

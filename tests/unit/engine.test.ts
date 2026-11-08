@@ -297,6 +297,53 @@ describe('back, revisit, restart and add time', () => {
   });
 });
 
+describe('review fixes for PR #18', () => {
+  it('moving forward into an already completed activity waits at 00:00 (revisit), it does not run again', () => {
+    const clock = new FakeClock();
+    let s = start(plan([60, 60, 60], 'automatic'), clock); // A, B, C
+    s = advance(s, clock.tick(125 * S).ctx); // A and B completed, C running
+    expect(s.currentIndex).toBe(2);
+    s = must(back(s, clock.ctx)); // back to B: revisit
+    s = must(back(s, clock.ctx)); // back to A: revisit
+    expect(s.currentIndex).toBe(0);
+    s = must(restart(s, clock.ctx));
+    s = advance(s, clock.tick(60 * S).ctx); // A finishes again
+    expect(s.currentIndex).toBe(1);
+    expect(s.state).toBe('waiting');
+    expect(s.waitReason).toBe('revisit-finished');
+    s = must(startNext(s, clock.tick(5 * S).ctx)); // Continue to C, which resumes its remaining time
+    expect(s.currentIndex).toBe(2);
+    expect(remaining(s, clock)).toBe(55 * S);
+  });
+
+  it('Add time after a Skip gives the remaining time plus the added time', () => {
+    const clock = new FakeClock();
+    let s = start(plan([60, 60], 'manual'), clock);
+    s = must(skip(s, clock.tick(10 * S).ctx));
+    s = must(addTime(s, 30, clock.ctx));
+    expect(s.state).toBe('running');
+    expect(s.currentIndex).toBe(0);
+    expect(remaining(s, clock)).toBe(80 * S);
+  });
+
+  it('Add time at 00:00 after a finished activity gives only the added time', () => {
+    const clock = new FakeClock();
+    let s = start(plan([60, 60], 'manual'), clock);
+    s = advance(s, clock.tick(60 * S).ctx);
+    s = must(addTime(s, 30, clock.ctx));
+    expect(remaining(s, clock)).toBe(30 * S);
+  });
+
+  it('handoff actual time is the total over all visits of the activity', () => {
+    const clock = new FakeClock();
+    let s = start(plan([240, 60], 'automatic'), clock);
+    s = must(restart(s, clock.tick(100 * S).ctx));
+    const view = viewSession(s, clock.tick(232 * S).ctx);
+    expect(view.phase).toBe('handoff');
+    expect(formatClock(elapsedSeconds(view.handoff?.finished.actualMs ?? -1))).toBe('5:32');
+  });
+});
+
 describe('backward clock (regression from the random-sequence test)', () => {
   it('an end time is never earlier than the start time', () => {
     const clock = new FakeClock();

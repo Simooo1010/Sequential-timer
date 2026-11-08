@@ -40,7 +40,11 @@ export function checkClockDiscrepancy(trustedNow: number, wallNow: number): { di
 /**
  * Assess a session against the current wall time.
  *
- * - After closure: `referenceAt` = the time of the last saved state.
+ * - After closure: `referenceAt` = the last time the app was seen running.
+ *   The caller must persist this "last seen" time regularly while the app is
+ *   open (for example every few seconds). Do NOT pass `session.updatedAt`:
+ *   it changes only on commands and crossings, so "Resume from last saved
+ *   state" would drop real work time done while the app was open.
  * - Clock jump while running: `referenceAt` = the trusted clock reading, `now` = wall clock.
  *
  * Only a running session needs a choice. A paused session stays paused and a
@@ -88,15 +92,19 @@ export function applyRecovery(
   ctx: EngineContext,
 ): Session {
   const now = ctx.now;
-  const effectiveNow = Math.max(now, referenceAt);
+  // apply-estimate counts the time away. With a clock behind the reference the
+  // estimate is 0, so both choices continue from the state at `referenceAt`.
+  const countsTimeAway = choice === 'apply-estimate' && now >= referenceAt;
   let s: Session;
-  if (choice === 'apply-estimate') {
-    s = advance(session, { ...ctx, now: effectiveNow });
+  if (countsTimeAway) {
+    s = advance(session, { ...ctx, now });
   } else {
     s = advance(session, { ...ctx, now: referenceAt });
     const v = currentVisit(s);
     if (s.state === 'running' && v && v.runStartedAt !== null) {
-      // Shift the running segment so the elapsed time at `now` equals the elapsed time at `referenceAt`.
+      // Shift the running segment so the elapsed time at `now` equals the
+      // elapsed time at `referenceAt`: time already counted is kept, the time
+      // away is not added, and the countdown keeps moving from `now`.
       v.runStartedAt += now - referenceAt;
     }
   }

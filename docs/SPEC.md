@@ -100,11 +100,19 @@ These choices combine the implementation and step-one drafts. They are proposed 
 
 **Implementation details (build steps 2c and 2d, routine choices under the owner's delegation):**
 - Back from a running or paused activity goes to the previous activity. From the manual transition view (after zero or Skip), Back returns to the activity that just finished or was skipped.
-- Moving forward into an activity left unfinished (by Back or Skip) resumes its remaining time; a completed activity starts again with its full duration.
-- Add time while waiting at 00:00 starts a new visit of the added length; while running or paused it extends the current visit.
+- Moving forward into an activity left unfinished (by Back or Skip) resumes its remaining time; a completed activity waits at 00:00 as a revisit (see the review rules below).
+- Add time while running or paused extends the current visit; while waiting it starts a new visit (added time only at 00:00, remaining plus added time after a Skip).
 - Completed activities count each activity once per session. Focus time per day counts on the local date a visit started (a visit is not split at midnight).
 - Times are epoch milliseconds; visits store allotted and actual unpaused time in milliseconds. If the clock moves backward, an end time is never earlier than its start time.
 - Local storage: one IndexedDB database per installation; every record carries its namespace (`guest` or `account:<id>`); one active session per installation (pointer written in the same transaction); a session change is committed before the UI shows it; records are validated when read and written, and damaged records are listed (`invalidIds`, including damaged session records via `sessions.listAll()`), not deleted. A damaged active session no longer blocks a new session: `start` and `commit` replace an unreadable record instead of failing. Session commits use a storage revision (compare-and-swap), so a change computed from an old state, for example in a second tab, is rejected.
+
+**Engine rules from the step 2c review (2026-11-08):**
+- Moving forward into an activity that was already completed (after several Back actions) is treated as a revisit: it waits at 00:00 for Add time, Restart or Continue to next. Derived from the owner rule for revisited finished activities; owner confirmation requested (queued with the coordinator).
+- Add time after a Skip gives the skipped activity's remaining time plus the added time; at 00:00 after a finished or revisited activity it gives only the added time.
+- The handoff "actual time" is the total unpaused time over all visits of that activity in the session (a restarted activity can show more than its planned time). Owner confirmation requested.
+- If the clock is behind the last trustworthy time, the estimate of time away is 0 and both recovery choices keep the time already counted.
+- Recovery after closure uses a "last seen" time that the app saves regularly while open, not the time of the last command.
+- Dashboard totals count finished sessions (completed or ended early) only.
 
 ### Local data, backup and sync
 
