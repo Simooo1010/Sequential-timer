@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { emptyDraft } from '../../domain/validation';
+import { emptyDraft, planFromDraft } from '../../domain/validation';
+import { startSession } from '../../engine/session';
+import { StorageError, startAndStore } from '../../storage';
 import type { Draft, DraftActivity, TransitionMode } from '../../domain/schema';
 import { useStorage } from '../../app/StorageContext';
 import { useDocumentTitle } from '../../app/useDocumentTitle';
@@ -52,6 +54,9 @@ export function PlanningScreen() {
   const [undo, setUndo] = useState<{ activity: DraftActivity; index: number } | null>(null);
   const [saveOpen, setSaveOpen] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+  const navigate = useNavigate();
   const dirty = useRef(false);
   // The change that autosave has not written yet, and the store to write it to.
   // Leaving the screen writes it at once, so the last edit is never lost.
@@ -441,15 +446,56 @@ export function PlanningScreen() {
             >
               {t('ui.planning.saveSequence.button')}
             </button>
-            <button type="button" className="btn btn-primary" disabled aria-describedby={`${titleId}-start`}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={!startable || starting}
+              aria-describedby={startable ? undefined : `${titleId}-start`}
+              onClick={() => {
+                if (storage.status !== 'ready') return;
+                const plan = planFromDraft(draft);
+                if (!plan.ok) return;
+                setStarting(true);
+                setStartError(null);
+                // Store first, then show: the session screen opens only after the session is stored.
+                const begin = async () => {
+                  const deviceId = await storage.storage.deviceId(newId);
+                  const result = await startAndStore(
+                    storage.store.sessions,
+                    startSession(plan.value, { sequenceId: draft.sequenceId, deviceId }, { now: Date.now(), newId }),
+                  );
+                  if (!result.ok) throw new Error(result.error);
+                };
+                begin().then(
+                  () => {
+                    void navigate('/session');
+                  },
+                  (error: unknown) => {
+                    setStarting(false);
+                    if (error instanceof StorageError && error.code === 'active-session-exists') {
+                      void navigate('/session');
+                      return;
+                    }
+                    setStartError(t('ui.session.commandFailed'));
+                  },
+                );
+              }}
+            >
               <Icon name="play" />
               {t('ui.planning.start')}
             </button>
           </div>
         </div>
-        <p className="small muted" id={`${titleId}-start`}>
-          {startable ? t('ui.planning.startLater') : t('ui.planning.startNeedsSteps')}
-        </p>
+        {!startable && (
+          <p className="small muted" id={`${titleId}-start`}>
+            {t('ui.planning.startNeedsSteps')}
+          </p>
+        )}
+        {startError && (
+          <p className="err" role="alert">
+            {startError}
+          </p>
+        )}
       </div>
 
       {undo && (

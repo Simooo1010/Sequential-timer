@@ -6,6 +6,7 @@ import { AccountScreen } from '../screens/AccountScreen';
 import { DashboardScreen } from '../features/dashboard/DashboardScreen';
 import { HistoryScreen } from '../features/history/HistoryScreen';
 import { PlanningScreen } from '../features/planning/PlanningScreen';
+import { SessionScreen } from '../features/session/SessionScreen';
 
 /**
  * Hash routes: they need no server rewrite (vercel.json stays unchanged) and
@@ -20,6 +21,7 @@ export function createAppRouter() {
         { path: 'history', element: <HistoryScreen /> },
         { path: 'history/:sessionId', element: <HistoryScreen /> },
         { path: 'plan', element: <PlanningScreen /> },
+        { path: 'session', element: <SessionScreen /> },
         { path: 'settings', element: <SettingsScreen /> },
         { path: 'account', element: <AccountScreen /> },
         { path: '*', element: <NotFound /> },
