@@ -2,7 +2,10 @@
  * Message catalogs for English and Italian. These are message keys with
  * working text, not final product copy (final copy comes with the UI in step 3).
  */
+import { uiEn, uiIt } from './ui';
+
 export const en = {
+  ui: uiEn,
   app: {
     placeholder: 'Sequential timer — the app screens arrive in a later build step.',
   },
@@ -49,6 +52,7 @@ export const en = {
 type Shape<T> = { [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
 
 export const it: Shape<typeof en> = {
+  ui: uiIt,
   app: {
     placeholder: 'Sequential timer — le schermate dell’app arrivano in una fase successiva.',
   },

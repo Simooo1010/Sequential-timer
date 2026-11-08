@@ -1,0 +1,75 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { Icon } from './Icon';
+
+/** Header menu with Settings and Account. Escape, a click outside or focus moving outside closes it. */
+export function HeaderMenu() {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const menuId = useId();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const close = () => {
+    setOpen(false);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (wrapRef.current && event.target instanceof Node && !wrapRef.current.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
+  }, [open]);
+
+  return (
+    <div
+      className="ah-r"
+      ref={wrapRef}
+      onBlur={(event) => {
+        // Close when keyboard focus leaves the button and the menu (also when it leaves the page content).
+        const next = event.relatedTarget;
+        if (!(next instanceof Node) || !event.currentTarget.contains(next)) setOpen(false);
+      }}
+    >
+      <button
+        ref={buttonRef}
+        type="button"
+        className="ibtn"
+        aria-label={t('ui.nav.menu')}
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={() => {
+          setOpen((value) => !value);
+        }}
+      >
+        <Icon name="more" />
+      </button>
+      <ul className="menu" id={menuId} hidden={!open}>
+        <li>
+          <Link to="/settings" onClick={close}>
+            <Icon name="settings" />
+            {t('ui.nav.settings')}
+          </Link>
+        </li>
+        <li>
+          <Link to="/account" onClick={close}>
+            <Icon name="user" />
+            {t('ui.nav.account')}
+          </Link>
+        </li>
+      </ul>
+    </div>
+  );
+}

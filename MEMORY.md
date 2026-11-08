@@ -1,7 +1,8 @@
 # Project memory
 
-Updated: 2026-11-07. This is a concise project handoff; `docs/SPEC.md` is the draft product source of truth. Recheck current files, Git status and the pinned playbook at each session.
+Updated: 2026-11-08. This is a concise project handoff; `docs/SPEC.md` is the draft product source of truth. Recheck current files, Git status and the pinned playbook at each session.
 
+- 2026-11-08: Build step 3 started (sub-step PRs 3a-3d). 3a (branch `step-3a-app-shell`): React app shell, hash router, design tokens, local fonts, Settings (language override, alert switches), Account placeholder, Playwright shell checks. Routine choices in the SPEC decision log (2026-11-08, step 3a).
 - 2026-11-07: GitHub main added communication guidance in `AGENTS.md`; local main was fast-forwarded to `4fd7ebc`. `docs/STEP-ONE-DRAFT.md` records proposed recovery, sync, deletion, AI and screen-state requirements. Actual missing visual designs, provider feasibility, completed-spec approval and production gates remain open. `docs/SPEC-READINESS-REVIEW.md` was already untracked and was preserved.
 - 2026-11-07: reviewed the existing Figma layer inventory in Chrome; Figma MCP Starter call limit blocked structured access. Added `docs/DEPENDENCY-REVIEW.md`, `docs/APPROVAL-PACKAGE.md`, and a static `docs/design-review.html` draft. Chrome blocked local-file access, so the board has not been visually reviewed. Microsoft documents a potentially free Store MSIX signing path and free new developer registration, but this project's eligibility, package, certification and installation are unverified. The approval package is not ready; no product code or cloud setup was performed.
 - 2026-11-07: the owner said “I do approve the work” after the incomplete draft PR #3 handoff. Recorded as approval of the work presented; the completed-specification and dependency approval gate remains open until the outstanding package is ready and explicitly approved.
