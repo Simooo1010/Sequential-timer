@@ -10,10 +10,12 @@ import { formatElapsed, formatFocusTotal } from '../format';
 import { sessionSummary } from '../history/historyModel';
 import { countdownParts, formatCountdown, nextIsRevisit, parseAddMinutes, QUICK_ADD_MINUTES } from './sessionModel';
 import { useSessionController } from './useSessionController';
+import { UpcomingEditor } from './UpcomingEditor';
 
 export function SessionScreen() {
   const { t } = useTranslation();
   const { state, view, commit, recover } = useSessionController();
+  const [upcomingOpen, setUpcomingOpen] = useState(false);
   useDocumentTitle(t('ui.session.title'));
 
   if (state.status === 'loading') {
@@ -65,6 +67,20 @@ export function SessionScreen() {
     void commit(fn);
   };
 
+  // Sub-step 3f: edit and reorder upcoming activities while the session runs.
+  const upcoming = upcomingOpen ? (
+    <div className="body narrow">
+      <UpcomingEditor session={view.session} commit={commit} onClose={() => { setUpcomingOpen(false); }} />
+    </div>
+  ) : (
+    <div className="ctl">
+      <button type="button" className="btn btn-plain sm" onClick={() => { setUpcomingOpen(true); }}>
+        <Icon name="edit" />
+        {t('ui.session.upcoming.open')}
+      </button>
+    </div>
+  );
+
   if (view.phase === 'waiting' && view.waitReason === 'revisit-finished') {
     return (
       <div className="body center">
@@ -85,6 +101,7 @@ export function SessionScreen() {
           onStartNext={() => { run(startNext); }}
           onBack={() => { run((s, c) => back(s, c)); }}
         />
+        {view.phase === 'waiting' && upcoming}
       </div>
     );
   }
@@ -100,6 +117,7 @@ export function SessionScreen() {
         onBack={() => { run((s, c) => back(s, c)); }}
         onEnd={() => { run(endEarly); }}
       />
+      {upcoming}
     </>
   );
 }
