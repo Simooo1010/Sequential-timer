@@ -8,7 +8,11 @@ Last updated: 2026-11-07 by Claude Code (build step 2a)
 
 ## Entry points
 - `index.html` → `src/main.ts`: placeholder page (no product screens until step 3).
-- `src/i18n/`: EN/IT message catalogs and language detection.
+- `src/i18n/`: EN/IT message catalogs (including `validation.*` keys) and language detection.
+- `src/domain/`: zod data model (sequences, drafts, sessions, visits) and validation.
+- `src/engine/`: pure timer engine (`session.ts`), view model with handoff (`view.ts`), recovery choices (`recovery.ts`), dashboard math (`stats.ts`). No I/O; the clock is passed in.
+- `src/storage/`: IndexedDB repositories with namespaces and the one-active-session rule; `commitResult` stores a change before the UI shows it.
+- `tests/unit/` (Vitest, fake clock, fake-indexeddb), `tests/browser/` (Playwright; `harness/` pages are test-only, served by the Vite dev server).
 - Documents to read first: `AGENTS.md` → `MEMORY.md` → `docs/SPEC.md` (sections 5.4, 6, 7) → `docs/BUILD-READINESS.md`.
 
 ## Configuration and commands
@@ -71,6 +75,7 @@ Proposal, not approved: active sessions stay device-local; only saved sequences 
 - Design artifacts: a separate session builds mockups and a design system as Claude Artifacts (session `session_01HZz1nUr9CTrAxPew4BTB9c`). Results are not yet known.
 
 ## Changelog
+- 2026-11-08: Build steps 2b to 2d: data model, timer engine, local persistence.
 - 2026-11-07: Build step 2a: foundation, commands, CI and preview-only Vercel builds.
 - 2026-11-07: Spec approved by the owner (Autonomous mode). Stack is no longer a candidate list for the first step; see `docs/SPEC.md` sections 6 and 7. Product code can start at build step 1.
 - 2026-11-07: Updated stack, scope and devices after the build readiness decisions (see `docs/BUILD-READINESS.md`).

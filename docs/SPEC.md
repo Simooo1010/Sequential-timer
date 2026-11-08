@@ -98,6 +98,14 @@ These choices combine the implementation and step-one drafts. They are proposed 
 - Returning to an unfinished activity defaults to its remaining time and offers restart. A completed activity revisited at zero waits for Add time, Restart or Continue to next. Restart creates a new visit without erasing earlier history. Focus time is actual unpaused work time, excluding breaks. Completed-activity counts exclude skips; a session reaching its end counts as completed even if activities were skipped.
 - While a trustworthy elapsed-time source exists, reconcile from elapsed time rather than display ticks. After closure or an unreliable elapsed-time measurement, present the estimated time away and explain that clock changes may make it wrong. Offer Apply estimated time or Resume from last saved state. Applying the estimate advances automatic mode through elapsed activities, or stops manual mode at the first zero. A paused session remains paused. The app cannot guarantee detection of clock changes while closed. Test sleep, restart and clock behavior per platform before release.
 
+**Implementation details (build steps 2c and 2d, routine choices under the owner's delegation):**
+- Back from a running or paused activity goes to the previous activity. From the manual transition view (after zero or Skip), Back returns to the activity that just finished or was skipped.
+- Moving forward into an activity left unfinished (by Back or Skip) resumes its remaining time; a completed activity starts again with its full duration.
+- Add time while waiting at 00:00 starts a new visit of the added length; while running or paused it extends the current visit.
+- Completed activities count each activity once per session. Focus time per day counts on the local date a visit started (a visit is not split at midnight).
+- Times are epoch milliseconds; visits store allotted and actual unpaused time in milliseconds. If the clock moves backward, an end time is never earlier than its start time.
+- Local storage: one IndexedDB database per installation; every record carries its namespace (`guest` or `account:<id>`); one active session per installation (pointer written in the same transaction); a session change is committed before the UI shows it; records are validated when read and written, and damaged records are listed, not deleted.
+
 ### Local data, backup and sync
 
 - Guest data and each account's cached data use separate local namespaces. First sign-in offers to copy guest sequences and history; declining leaves guest data in place. Signing out stops sync and returns to the guest namespace. Access to cached account data requires signing in to that account; account data is not silently transferred to another account.
