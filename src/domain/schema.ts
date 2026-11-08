@@ -29,7 +29,7 @@ export function charLength(value: string): number {
 // Control characters are not allowed in single-line text (names, titles).
 // Notes may contain line breaks and tabs, but no other control characters.
 // eslint-disable-next-line no-control-regex
-const SINGLE_LINE_FORBIDDEN = /[\u0000-\u001F\u007F-\u009F]/u;
+const SINGLE_LINE_FORBIDDEN = /[\u0000-\u001F\u007F-\u009F\u2028\u2029]/u;
 // eslint-disable-next-line no-control-regex
 const MULTI_LINE_FORBIDDEN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/u;
 
@@ -99,7 +99,8 @@ export type Sequence = z.infer<typeof sequenceSchema>;
 
 /**
  * A planning draft is saved automatically while the user types, so it may be
- * incomplete: empty names and zero durations are allowed. Converting a draft
+ * incomplete: empty names, zero durations and pasted line breaks are allowed,
+ * so autosave never fails while the user types. Converting a draft
  * into a sequence or a session applies the strict rules above.
  */
 export const draftActivitySchema = z.object({
@@ -129,7 +130,11 @@ export type Draft = z.infer<typeof draftSchema>;
 
 /** The plan as frozen at session start. Later edits to the saved sequence do not change it. */
 export const planSnapshotSchema = z.object({
-  title: singleLineText('title', 1),
+  /**
+   * May be empty: a draft without a title can still start a session (the
+   * screen shows a default label). A saved sequence needs a title.
+   */
+  title: singleLineText('title', 0),
   transitionMode: transitionModeSchema,
   activities: activityListSchema,
 });
@@ -180,8 +185,7 @@ export const recoveryRecordSchema = z.object({
 });
 export type RecoveryRecord = z.infer<typeof recoveryRecordSchema>;
 
-export const sessionSchema = z
-  .object({
+const sessionObjectSchema = z.object({
     schemaVersion: z.literal(SCHEMA_VERSION),
     id: idSchema,
     sequenceId: idSchema.nullable(),
@@ -195,12 +199,45 @@ export const sessionSchema = z
     endedAt: timestampSchema.nullable(),
     updatedAt: timestampSchema,
     recoveries: z.array(recoveryRecordSchema),
-  })
-  .refine((s) => s.currentIndex < s.plan.activities.length, { error: 'validation.session.invalidIndex' })
-  .refine((s) => (s.state === 'waiting') === (s.waitReason !== null), {
-    error: 'validation.session.invalidState',
   });
+
+export const sessionSchema = sessionObjectSchema
+  .refine((s) => s.currentIndex < s.plan.activities.length, { error: 'validation.session.invalidIndex' })
+  .refine(sessionIsConsistent, { error: 'validation.session.invalidState' });
 export type Session = z.infer<typeof sessionSchema>;
+
+type SessionShape = Pick<z.infer<typeof sessionObjectSchema>, 'state' | 'waitReason' | 'endedAt' | 'visits' | 'plan'>;
+
+/**
+ * Cross-field rules a stored session must satisfy:
+ * - waiting has a reason; other states have none;
+ * - an active session has no end time; a finished session has one;
+ * - only the last visit can be in progress; a visit is in progress exactly
+ *   when it has no outcome and no end time;
+ * - running: the last visit runs; paused: the last visit is in progress but
+ *   not running; waiting or finished: no visit in progress;
+ * - every visit refers to an activity of the plan (activities with visits
+ *   are never removed). A visit keeps the kind it had when it ran, so a
+ *   later edit of an upcoming activity does not change past focus time.
+ */
+export function sessionIsConsistent(s: SessionShape): boolean {
+  if ((s.state === 'waiting') !== (s.waitReason !== null)) return false;
+  const active = s.state === 'running' || s.state === 'paused' || s.state === 'waiting';
+  if (active !== (s.endedAt === null)) return false;
+  const ids = new Set(s.plan.activities.map((a) => a.id));
+  for (const [i, v] of s.visits.entries()) {
+    if (!ids.has(v.activityId)) return false;
+    const inProgress = v.outcome === null;
+    if (inProgress !== (v.endedAt === null)) return false;
+    if (inProgress && i !== s.visits.length - 1) return false;
+    if (!inProgress && v.runStartedAt !== null) return false;
+  }
+  const last = s.visits.at(-1);
+  const lastInProgress = last !== undefined && last.outcome === null;
+  if (s.state === 'running') return lastInProgress && last.runStartedAt !== null;
+  if (s.state === 'paused') return lastInProgress && last.runStartedAt === null;
+  return !lastInProgress;
+}
 
 export const ACTIVE_STATES: readonly SessionState[] = ['running', 'paused', 'waiting'];
 export function isActive(state: SessionState): boolean {

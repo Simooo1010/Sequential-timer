@@ -58,6 +58,7 @@ describe('sequence validation', () => {
     expect(validateSequence(named('x'.repeat(120))).ok).toBe(true);
     expect(keysOf(validateSequence(named('x'.repeat(121))))).toEqual(['validation.name.tooLong']);
     expect(keysOf(validateSequence(named('two\nlines')))).toEqual(['validation.name.invalidCharacters']);
+    expect(keysOf(validateSequence(named('line\u2028separator')))).toEqual(['validation.name.invalidCharacters']);
     // Plain text: markup is kept as literal characters, never interpreted.
     const html = validateSequence(named('<b>Write</b>'));
     expect(html.ok && html.value.activities[0]?.name).toBe('<b>Write</b>');
@@ -138,29 +139,112 @@ describe('drafts', () => {
 });
 
 describe('session schema', () => {
-  it('rejects a waiting session without a reason and an index outside the plan', () => {
-    const base = {
-      schemaVersion: 1,
-      id: testId(1),
-      sequenceId: null,
-      deviceId: 'device',
-      plan: { title: 'P', transitionMode: 'manual', activities: [activity(1, 60)] },
-      state: 'running',
-      waitReason: null,
-      currentIndex: 0,
-      visits: [],
-      startedAt: 0,
-      endedAt: null,
-      updatedAt: 0,
-      recoveries: [],
-    };
-    expect(sessionSchema.safeParse(base).success).toBe(true);
-    expect(sessionSchema.safeParse({ ...base, state: 'waiting' }).success).toBe(false);
-    expect(sessionSchema.safeParse({ ...base, currentIndex: 1 }).success).toBe(false);
+  const a1 = activity(1, 60);
+  const a2 = activity(2, 30, 'break');
+  const runningVisit = {
+    id: testId(10),
+    activityId: a1.id,
+    kind: 'work' as const,
+    allottedMs: 60_000,
+    elapsedMs: 0,
+    runStartedAt: 100,
+    startedAt: 100,
+    endedAt: null,
+    outcome: null,
+  };
+  const doneVisit = { ...runningVisit, elapsedMs: 60_000, runStartedAt: null, endedAt: 60_100, outcome: 'completed' as const };
+  const base = {
+    schemaVersion: 1,
+    id: testId(1),
+    sequenceId: null,
+    deviceId: 'device',
+    plan: { title: 'P', transitionMode: 'manual' as const, activities: [a1, a2] },
+    state: 'running' as const,
+    waitReason: null,
+    currentIndex: 0,
+    visits: [runningVisit],
+    startedAt: 100,
+    endedAt: null,
+    updatedAt: 100,
+    recoveries: [],
+  };
+  const valid = (v: unknown) => sessionSchema.safeParse(v).success;
+
+  it('accepts consistent running, paused, waiting, completed and ended-early sessions', () => {
+    expect(valid(base)).toBe(true);
+    expect(valid({ ...base, state: 'paused', visits: [{ ...runningVisit, runStartedAt: null, elapsedMs: 5000 }] })).toBe(true);
+    expect(valid({ ...base, state: 'waiting', waitReason: 'finished', visits: [doneVisit] })).toBe(true);
+    expect(valid({ ...base, state: 'completed', endedAt: 60_100, visits: [doneVisit] })).toBe(true);
+    expect(valid({ ...base, state: 'ended-early', endedAt: 200, visits: [] })).toBe(true);
   });
 
-  it('validates a plan snapshot like a sequence', () => {
+  it('rejects contradictory states', () => {
+    expect(valid({ ...base, state: 'waiting' })).toBe(false); // waiting without a reason
+    expect(valid({ ...base, waitReason: 'finished' })).toBe(false); // reason while running
+    expect(valid({ ...base, currentIndex: 2 })).toBe(false); // index outside the plan
+    expect(valid({ ...base, endedAt: 500 })).toBe(false); // active with an end time
+    expect(valid({ ...base, state: 'completed', visits: [doneVisit] })).toBe(false); // finished without an end time
+    expect(valid({ ...base, visits: [] })).toBe(false); // running without a visit
+    expect(valid({ ...base, state: 'paused' })).toBe(false); // paused with a running visit
+    expect(valid({ ...base, state: 'waiting', waitReason: 'finished' })).toBe(false); // waiting with a visit in progress
+  });
+
+  it('rejects inconsistent visits', () => {
+    expect(valid({ ...base, visits: [{ ...runningVisit, activityId: testId(99) }] })).toBe(false); // not in the plan
+    expect(valid({ ...base, visits: [{ ...doneVisit, endedAt: null }, runningVisit] })).toBe(false); // outcome without end time
+    expect(valid({ ...base, visits: [{ ...runningVisit, endedAt: 5 }] })).toBe(false); // end time without outcome
+    expect(valid({ ...base, visits: [runningVisit, { ...runningVisit, id: testId(11) }] })).toBe(false); // two in progress
+    expect(valid({ ...base, visits: [{ ...doneVisit, runStartedAt: 5 }, runningVisit] })).toBe(false); // closed but running
+    expect(valid({ ...base, visits: [{ ...runningVisit, allottedMs: 0 }] })).toBe(false); // no time allotted
+    expect(valid({ ...base, visits: [{ ...runningVisit, elapsedMs: -1 }] })).toBe(false);
+    expect(valid({ ...base, visits: [{ ...runningVisit, kind: 'nap' }] })).toBe(false);
+  });
+
+  it('keeps the kind a visit had when it ran, even if the plan was edited later', () => {
+    const editedPlan = { ...base.plan, activities: [{ ...a1, kind: 'break' as const }, a2] };
+    expect(valid({ ...base, plan: editedPlan })).toBe(true);
+  });
+
+  it('validates recovery records', () => {
+    const record = { at: 500, savedAt: 200, estimatedAwayMs: 300, choice: 'apply-estimate' };
+    expect(valid({ ...base, recoveries: [record] })).toBe(true);
+    expect(valid({ ...base, recoveries: [{ ...record, choice: 'guess' }] })).toBe(false);
+    expect(valid({ ...base, recoveries: [{ ...record, savedAt: -1 }] })).toBe(false);
+  });
+
+  it('a plan snapshot may have an empty title; a saved sequence may not', () => {
+    expect(validatePlan({ title: '', transitionMode: 'manual', activities: [a1] }).ok).toBe(true);
     expect(validatePlan({ title: 'P', transitionMode: 'manual', activities: [] }).ok).toBe(false);
+    expect(keysOf(validateSequence(sequence({ title: '' })))).toEqual(['validation.title.required']);
+    expect(keysOf(validateSequence(sequence({ title: 't'.repeat(121) })))).toEqual(['validation.title.tooLong']);
+  });
+
+  it('a draft without a title can start a session', () => {
+    const result = planFromDraft({
+      ...emptyDraft(testId(1), 5),
+      activities: [{ id: testId(2), name: 'Write', kind: 'work', durationSeconds: 60 }],
+    });
+    expect(result.ok).toBe(true);
+  });
+});
+
+describe('draft limits', () => {
+  const draft = emptyDraft(testId(1), 5);
+  const draftActivity = (n: number) => ({ id: testId(100 + n), name: '', kind: 'work' as const, durationSeconds: 0 });
+  it('allows up to 100 draft activities and names or titles up to 120 characters', () => {
+    expect(draftSchema.safeParse({ ...draft, activities: Array.from({ length: 100 }, (_, i) => draftActivity(i)) }).success).toBe(true);
+    expect(draftSchema.safeParse({ ...draft, activities: Array.from({ length: 101 }, (_, i) => draftActivity(i)) }).success).toBe(false);
+    expect(draftSchema.safeParse({ ...draft, title: 't'.repeat(121) }).success).toBe(false);
+    expect(draftSchema.safeParse({ ...draft, activities: [{ ...draftActivity(1), name: 'n'.repeat(121) }] }).success).toBe(false);
+    expect(draftSchema.safeParse({ ...draft, activities: [{ ...draftActivity(1), durationSeconds: -1 }] }).success).toBe(false);
+    expect(draftSchema.safeParse({ ...draft, activities: [{ ...draftActivity(1), durationSeconds: 86_401 }] }).success).toBe(false);
+  });
+
+  it('keeps pasted line breaks in a draft so autosave never fails; the plan conversion rejects them', () => {
+    const pasted = { ...draft, title: 'T', activities: [{ ...draftActivity(1), name: 'a\nb', durationSeconds: 5 }] };
+    expect(draftSchema.safeParse(pasted).success).toBe(true);
+    const plan = planFromDraft(pasted);
+    expect(plan.ok ? [] : plan.issues.map((i) => i.key)).toEqual(['validation.name.invalidCharacters']);
   });
 });
 
