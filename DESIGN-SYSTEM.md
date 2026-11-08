@@ -131,3 +131,10 @@ Use the desktop visual direction for responsive single-column mobile layouts; pr
 ## Review board — 7 November 2026
 
 The existing Figma layer list was checked in Chrome; it remains a desktop-led set with one dark focus frame. The Figma MCP Starter limit blocked structured access. A separate static [review board](docs/design-review.html) proposes mobile light/dark, recovery, conflict, AI error, deletion, compact and download screens. Browser security blocked opening the local file in this session; the board has not received a visual screenshot review. It is not an approved or complete design. The original handoff sample-time correction and accessibility, language and device checks remain pending.
+
+## Fonts in the app (build step 3a, 8 November 2026)
+
+- Families: Unbounded 700 (display) and Inter 400, 500, 600, 700 (text), latin and latin-ext subsets, woff2, in `src/assets/fonts/`. Loaded by `src/styles/fonts.css`; no font CDN.
+- Source: the upstream Google Fonts OFL release as packaged by Fontsource, `@fontsource/unbounded` 5.3.0 and `@fontsource/inter` 5.3.0 (npm tarballs, `files/*.woff2`). Only the font files are committed; the npm packages are not a dependency and are not committed.
+- License: SIL Open Font License 1.1. The license texts, with the copyright lines of both families, ship in `public/licenses/Unbounded-OFL.txt` and `public/licenses/Inter-OFL.txt` (served at `/licenses/`).
+- Approved by the coordinator on 2026-11-08 (static files, no npm dependency).
