@@ -1,9 +1,10 @@
 import { createHashRouter } from 'react-router';
 import { AppShell } from './AppShell';
-import { NotFound, Placeholder } from '../screens/Placeholder';
+import { NotFound } from '../screens/NotFound';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { AccountScreen } from '../screens/AccountScreen';
 import { DashboardScreen } from '../features/dashboard/DashboardScreen';
+import { HistoryScreen } from '../features/history/HistoryScreen';
 
 /**
  * Hash routes: they need no server rewrite (vercel.json stays unchanged) and
@@ -15,7 +16,8 @@ export function createAppRouter() {
       element: <AppShell />,
       children: [
         { index: true, element: <DashboardScreen /> },
-        { path: 'history', element: <Placeholder titleKey="ui.history.title" /> },
+        { path: 'history', element: <HistoryScreen /> },
+        { path: 'history/:sessionId', element: <HistoryScreen /> },
         { path: 'settings', element: <SettingsScreen /> },
         { path: 'account', element: <AccountScreen /> },
         { path: '*', element: <NotFound /> },

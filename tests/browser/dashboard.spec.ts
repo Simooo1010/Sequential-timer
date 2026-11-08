@@ -76,3 +76,51 @@ test('dashboard with data has no horizontal overflow at 320 px', async ({ page }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(overflow).toBe(false);
 });
+
+test('history: list, detail with ended-early note, and save as sequence', async ({ page }) => {
+  await seedFinishedSessions(page);
+  await page.goto(`${DEV}/#/history`);
+  const list = page.getByRole('navigation', { name: 'Past sessions' });
+  await expect(list.getByRole('link')).toHaveCount(2);
+  await expect(list.getByText('Ended early')).toHaveCount(1);
+
+  await list.getByRole('link', { name: /Desk reset/ }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Desk reset' })).toBeVisible();
+  await expect(page.getByText('It does not count as a completed session.')).toBeVisible();
+  const rows = page.locator('.tbl tbody tr');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText('5:00'); // 5 min actual on the first activity
+  await expect(rows.nth(0)).toContainText('Not finished');
+
+  await list.getByRole('link', { name: /Writing warm-up/ }).click();
+  await page.getByRole('button', { name: 'Save as sequence' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Save as a new sequence' });
+  await expect(dialog).toBeVisible();
+  const nameField = dialog.getByLabel('Sequence name');
+  await expect(nameField).toHaveValue('Writing warm-up (copy)');
+  await nameField.fill('   ');
+  await dialog.getByRole('button', { name: 'Save sequence' }).click();
+  await expect(dialog.getByText('Enter a name from 1 to 120 characters, on one line.')).toBeVisible();
+  await nameField.fill('Morning writing');
+  await dialog.getByRole('button', { name: 'Save sequence' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved as a sequence: Morning writing' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Home' }).first().click();
+  const saved = page.locator('section').filter({ hasText: 'Saved sequences' });
+  await expect(saved.getByText('Morning writing')).toBeVisible();
+  await expect(saved.getByText('3 activities · 20 min')).toBeVisible();
+});
+
+test('history on a phone shows the list or the detail, with a way back', async ({ page }) => {
+  await seedFinishedSessions(page);
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto(`${DEV}/#/history`);
+  await page.getByRole('navigation', { name: 'Past sessions' }).getByRole('link', { name: /Writing warm-up/ }).click();
+  await expect(page.getByRole('navigation', { name: 'Past sessions' })).toBeHidden();
+  await expect(page.getByRole('heading', { level: 2, name: 'Writing warm-up' })).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+  expect(overflow).toBe(false);
+  await page.getByRole('link', { name: 'All sessions' }).click();
+  await expect(page.getByRole('navigation', { name: 'Past sessions' })).toBeVisible();
+});
