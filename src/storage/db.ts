@@ -35,6 +35,14 @@ interface StoredRecord<T> {
 interface StoredSession extends StoredRecord<Session> {
   /** Copied from the session so finished sessions can be listed in order. Absent while active. */
   endedAt?: number;
+  /** Storage revision, +1 on every commit. Used to reject a write computed from an old state (another tab). */
+  rev: number;
+}
+
+/** A stored session with the storage revision it was read at. Pass it back to `commit`. */
+export interface VersionedSession {
+  session: Session;
+  rev: number;
 }
 
 interface ActiveSessionPointer {
@@ -188,8 +196,8 @@ class SessionRepository {
     private readonly ns: Namespace,
   ) {}
 
-  private toRecord(session: Session): StoredSession {
-    const record: StoredSession = { namespace: this.ns, id: session.id, value: session };
+  private toRecord(session: Session, rev: number): StoredSession {
+    const record: StoredSession = { namespace: this.ns, id: session.id, value: session, rev };
     if (session.endedAt !== null) record.endedAt = session.endedAt;
     return record;
   }
@@ -198,7 +206,7 @@ class SessionRepository {
    * Store a new active session. Fails if any active session exists in this
    * installation (in any namespace).
    */
-  async start(session: Session): Promise<void> {
+  async start(session: Session): Promise<VersionedSession> {
     const parsed = parseOrThrow(sessionSchema, session);
     if (!isActive(parsed.state)) throw new StorageError('not-active-session');
     const tx = this.db.transaction(['sessions', 'meta'], 'readwrite');
@@ -213,19 +221,22 @@ class SessionRepository {
         throw new StorageError('active-session-exists');
       }
     }
-    await tx.objectStore('sessions').put(this.toRecord(parsed));
+    await tx.objectStore('sessions').put(this.toRecord(parsed, 0));
     await meta.put({ key: 'activeSession', namespace: this.ns, sessionId: parsed.id });
     await tx.done;
+    return { session: parsed, rev: 0 };
   }
 
   /**
-   * Commit a state change of the active session in one transaction. When the
-   * session ends (completed or ended early), the active pointer is cleared in
-   * the same transaction. Rejects a stale write (an older `updatedAt`), a write
-   * to an ended session, and a write for a session that is not the active one.
+   * Commit a state change of the active session in one transaction
+   * (compare-and-swap). `base` is the stored session the change was computed
+   * from; the write is rejected as `stale-session` if the stored revision has
+   * moved on (for example another tab committed first). When the session ends,
+   * the active pointer is cleared in the same transaction. Also rejects a write
+   * to an ended session and a write for a session that is not the active one.
    */
-  async commit(session: Session): Promise<void> {
-    const parsed = parseOrThrow(sessionSchema, session);
+  async commit(next: Session, base: VersionedSession): Promise<VersionedSession> {
+    const parsed = parseOrThrow(sessionSchema, next);
     const tx = this.db.transaction(['sessions', 'meta'], 'readwrite');
     const sessions = tx.objectStore('sessions');
     const meta = tx.objectStore('meta');
@@ -238,24 +249,31 @@ class SessionRepository {
     if (pointer?.key !== 'activeSession' || pointer.namespace !== this.ns || pointer.sessionId !== parsed.id) {
       return fail('not-active-session');
     }
+    if (base.session.id !== parsed.id) return fail('stale-session');
     const stored = await sessions.get([this.ns, parsed.id]);
-    if (stored) {
-      const prev = sessionSchema.safeParse(stored.value);
-      if (prev.success) {
-        if (!isActive(prev.data.state)) return fail('session-already-ended');
-        if (parsed.updatedAt < prev.data.updatedAt) return fail('stale-session');
-      }
-    }
-    await sessions.put(this.toRecord(parsed));
+    if (!stored) return fail('not-active-session');
+    if (stored.rev !== base.rev) return fail('stale-session');
+    const prev = sessionSchema.safeParse(stored.value);
+    // A damaged stored record (fails the schema) is replaced by the new valid state.
+    if (prev.success && !isActive(prev.data.state)) return fail('session-already-ended');
+    const rev = stored.rev + 1;
+    await sessions.put(this.toRecord(parsed, rev));
     if (!isActive(parsed.state)) await meta.delete('activeSession');
     await tx.done;
+    return { session: parsed, rev };
   }
 
   /** The active session if it belongs to this namespace. */
-  async getActive(): Promise<Session | null> {
-    const pointer = await this.db.get('meta', 'activeSession');
-    if (pointer?.key !== 'activeSession' || pointer.namespace !== this.ns) return null;
-    return this.get(pointer.sessionId);
+  async getActive(): Promise<VersionedSession | null> {
+    const tx = this.db.transaction(['sessions', 'meta'], 'readonly');
+    const pointer = await tx.objectStore('meta').get('activeSession');
+    if (pointer?.key !== 'activeSession' || pointer.namespace !== this.ns) {
+      await tx.done;
+      return null;
+    }
+    const record = await tx.objectStore('sessions').get([this.ns, pointer.sessionId]);
+    await tx.done;
+    return record ? { session: parseOrThrow(sessionSchema, record.value), rev: record.rev } : null;
   }
 
   async get(id: string): Promise<Session | null> {
