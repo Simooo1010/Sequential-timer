@@ -115,3 +115,38 @@ test('planning has no horizontal overflow at 320 px with the editor open', async
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(overflow).toBe(false);
 });
+
+test('opening a missing saved sequence shows a notice and keeps the current plan', async ({ page }) => {
+  await page.goto('/#/plan');
+  await addStep(page, 'Keep me', '2');
+  await page.goto('/#/plan?sequence=00000000-0000-4000-8000-000000000999');
+  await expect(page.getByText('The saved sequence was not found. Your current plan is unchanged.')).toBeVisible();
+  await expect(rows(page)).toHaveCount(1);
+  // The notice stays after the address is cleaned up.
+  await page.waitForTimeout(1000);
+  await expect(page.getByText('The saved sequence was not found. Your current plan is unchanged.')).toBeVisible();
+});
+
+test('a failing draft read shows the storage message, not an empty plan', async ({ page }) => {
+  await page.addInitScript(() => {
+    IDBIndex.prototype.getAll = function () {
+      throw new DOMException('Simulated read failure', 'UnknownError');
+    };
+  });
+  await page.goto('/#/plan');
+  await expect(page.getByRole('alert')).toContainText('The app cannot open its storage in this browser.');
+  await expect(page.getByRole('button', { name: 'Add a step' })).toHaveCount(0);
+});
+
+test('Undo has no time limit: it stays until the next change to the plan', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/#/plan');
+  await addStep(page, 'One', '1');
+  await addStep(page, 'Two', '2');
+  await page.getByRole('button', { name: 'Delete: One' }).click();
+  await page.clock.fastForward(60_000);
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+  // The next change ends the Undo offer.
+  await page.getByRole('button', { name: 'Automatic' }).click();
+  await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
+});

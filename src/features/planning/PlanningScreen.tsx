@@ -22,7 +22,6 @@ import {
 import { SaveSequenceDialog } from './SaveSequenceDialog';
 
 const AUTOSAVE_DELAY_MS = 400;
-const UNDO_MS = 8000;
 
 type SaveState = 'saved' | 'saving' | 'failed';
 type Loaded = { status: 'loading' } | { status: 'ready'; draft: Draft; notice: string | null };
@@ -40,6 +39,12 @@ export function PlanningScreen() {
   const [params, setParams] = useSearchParams();
   const sequenceId = params.get('sequence');
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' });
+  const [loadFailed, setLoadFailed] = useState(false);
+  // True after the first load. Clearing "?sequence" from the address must not load again
+  // (that would drop the notice and could replace an edit made meanwhile).
+  const loadedOnce = useRef(false);
+  // The draft on screen now, for a load that happens while the screen is open.
+  const shownDraft = useRef<Draft | null>(null);
   const [saveState, setSaveState] = useState<SaveState>('saved');
   // The id of the step being edited, 'new' for the add-step editor (ids are UUIDs, so no clash), or null.
   const [editing, setEditing] = useState<string | null>(null);
@@ -60,15 +65,26 @@ export function PlanningScreen() {
   // sequence in a NEW draft, so the earlier draft is kept, not overwritten.
   useEffect(() => {
     if (storage.status !== 'ready') return;
+    if (loadedOnce.current && !sequenceId) return;
     let cancelled = false;
     const load = async (): Promise<Loaded> => {
       const now = Date.now();
-      const current = latest((await storage.store.drafts.list()).items) ?? emptyDraft(newId(), now);
+      // Write an edit that autosave has not written yet before anything else.
+      const p = pending.current;
+      pending.current = null;
+      if (p) await p.write(p.draft).catch(() => undefined);
+      const stored = latest((await storage.store.drafts.list()).items);
+      // While the screen is open, the plan on screen is the current one.
+      const current = shownDraft.current ?? stored ?? emptyDraft(newId(), now);
       if (sequenceId) {
         const sequence = await storage.store.sequences.get(sequenceId).catch(() => null);
         if (sequence) {
           const draft = draftFromSequence(emptyDraft(newId(), now), sequence, now, newId);
           await storage.store.drafts.put(draft);
+          // An untouched empty draft is replaced, not kept, so empty drafts do not pile up.
+          if (stored && stored.activities.length === 0 && stored.title.trim() === '') {
+            await storage.store.drafts.delete(stored.id).catch(() => undefined);
+          }
           return { status: 'ready', draft, notice: null };
         }
         return { status: 'ready', draft: current, notice: t('ui.planning.sequenceMissing') };
@@ -78,11 +94,13 @@ export function PlanningScreen() {
     void load().then(
       (result) => {
         if (cancelled) return;
+        loadedOnce.current = true;
         setLoaded(result);
         if (sequenceId) setParams({}, { replace: true });
       },
       () => {
-        if (!cancelled) setLoaded({ status: 'ready', draft: emptyDraft(newId(), Date.now()), notice: null });
+        // Never fall back to an empty draft silently: that would hide the saved one.
+        if (!cancelled) setLoadFailed(true);
       },
     );
     return () => {
@@ -93,6 +111,9 @@ export function PlanningScreen() {
   }, [storage, sequenceId]);
 
   const draft = loaded.status === 'ready' ? loaded.draft : null;
+  useEffect(() => {
+    shownDraft.current = draft;
+  }, [draft]);
 
   // Autosave: a short delay after the last change, then one write.
   useEffect(() => {
@@ -115,34 +136,36 @@ export function PlanningScreen() {
     };
   }, [draft, storage]);
 
-  // Write a pending change when the screen closes (for example, a click on Home).
-  useEffect(
-    () => () => {
+  // Write a pending change when the screen closes (for example, a click on Home)
+  // or when the page is hidden or closed (tab switch, tab close).
+  useEffect(() => {
+    const flush = () => {
       const p = pending.current;
       pending.current = null;
       if (p) void p.write(p.draft).catch(() => undefined);
-    },
-    [],
-  );
-
-  // The Undo offer disappears after a few seconds.
-  useEffect(() => {
-    if (!undo) return;
-    const timer = window.setTimeout(() => {
-      setUndo(null);
-    }, UNDO_MS);
-    return () => {
-      window.clearTimeout(timer);
     };
-  }, [undo]);
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onHide);
+      flush();
+    };
+  }, []);
 
-  const change = useCallback((next: Draft) => {
+  // Undo of a delete stays available until the next change to the plan, with
+  // no time limit (WCAG 2.2.1 Timing Adjustable).
+  const change = useCallback((next: Draft, keepUndo = false) => {
     dirty.current = true;
     setSaveState('saving');
+    if (!keepUndo) setUndo(null);
     setLoaded((l) => (l.status === 'ready' ? { ...l, draft: next } : l));
   }, []);
 
-  if (storage.status === 'error') {
+  if (storage.status === 'error' || loadFailed) {
     return (
       <div className="body narrow">
         <h1 className="h1">{t('ui.planning.title')}</h1>
@@ -297,7 +320,7 @@ export function PlanningScreen() {
                       onClick={() => {
                         const r = removeStep(draft, a.id, now());
                         if (!r.removed) return;
-                        change(r.draft);
+                        change(r.draft, true);
                         setUndo(r.removed);
                         setAnnouncement(t('ui.planning.deleted', { name: label(a) }));
                         addButtonRef.current?.focus();
