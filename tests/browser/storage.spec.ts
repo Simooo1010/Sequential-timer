@@ -25,10 +25,10 @@ test('a session and a draft survive a page reload (real IndexedDB)', async ({ pa
     };
     const result = h.startSession(plan, { sequenceId: null, deviceId: 'browser' }, ctx);
     if (!result.ok) throw new Error(result.error);
-    await ns.sessions.start(result.session);
+    const stored = await ns.sessions.start(result.session);
     const paused = h.pause(result.session, { ...ctx, now: ctx.now + 20_000 });
     if (!paused.ok) throw new Error(paused.error);
-    await ns.sessions.commit(paused.session);
+    await ns.sessions.commit(paused.session, stored);
     await ns.drafts.put({
       schemaVersion: 1,
       id: newId(),
@@ -51,7 +51,7 @@ test('a session and a draft survive a page reload (real IndexedDB)', async ({ pa
     const active = await ns.sessions.getActive();
     const drafts = await ns.drafts.list();
     storage.close();
-    return { id: active?.id, state: active?.state, drafts: drafts.items.map((d) => d.title) };
+    return { id: active?.session.id, state: active?.session.state, drafts: drafts.items.map((d) => d.title) };
   });
   expect(after).toEqual({ id: started, state: 'paused', drafts: ['Unsaved plan'] });
 });

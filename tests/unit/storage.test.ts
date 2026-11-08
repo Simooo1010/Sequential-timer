@@ -11,7 +11,7 @@ import {
   startAndStore,
   type Storage,
 } from '../../src/storage';
-import { advance, endEarly, pause, startSession } from '../../src/engine/session';
+import { advance, endEarly, pause, resume, skip, startSession } from '../../src/engine/session';
 import { emptyDraft } from '../../src/domain/validation';
 import type { Session } from '../../src/domain/schema';
 import { plan, sequence, testId } from './support/fixtures';
@@ -122,12 +122,27 @@ describe('sessions', () => {
     const clock = new FakeClock();
     const { storage } = await fresh();
     const repo = storage.namespace(GUEST).sessions;
-    let s = newSession(clock);
-    await repo.start(s);
+    const s = newSession(clock);
+    const v0 = await repo.start(s);
+    expect(v0.rev).toBe(0);
     expect(await storage.activeSessionPointer()).toEqual({ namespace: 'guest', sessionId: s.id });
-    s = must(pause(s, clock.tick(10 * S).ctx));
-    await repo.commit(s);
-    expect((await repo.getActive())?.state).toBe('paused');
+    const v1 = await repo.commit(must(pause(s, clock.tick(10 * S).ctx)), v0);
+    expect(v1.rev).toBe(1);
+    expect(await repo.getActive()).toEqual(v1);
+  });
+
+  it('rejects a write computed from an old state (two tabs: A pauses, B skips from the old copy)', async () => {
+    const clock = new FakeClock();
+    const { storage } = await fresh();
+    const repo = storage.namespace(GUEST).sessions;
+    const v0 = await repo.start(newSession(clock));
+    const tabA = must(pause(v0.session, clock.tick(10 * S).ctx));
+    const tabB = must(skip(v0.session, clock.tick(10 * S).ctx)); // newer updatedAt, but based on v0
+    await repo.commit(tabA, v0);
+    await expectStorageError(repo.commit(tabB, v0), 'stale-session');
+    const stored = await repo.getActive();
+    expect(stored?.session.state).toBe('paused');
+    expect(stored?.session.visits[0]?.elapsedMs).toBe(10 * S);
   });
 
   it('allows one active session per installation, across namespaces', async () => {
@@ -147,16 +162,16 @@ describe('sessions', () => {
     const { storage } = await fresh();
     const repo = storage.namespace(GUEST).sessions;
     const first = newSession(clock);
-    await repo.start(first);
+    const v0 = await repo.start(first);
     const done = advance(first, clock.tick(90 * S).ctx);
     expect(done.state).toBe('completed');
-    await repo.commit(done);
+    await repo.commit(done, v0);
     expect(await storage.activeSessionPointer()).toBeNull();
     expect(await repo.getActive()).toBeNull();
 
     const second = newSession(clock);
-    await repo.start(second);
-    await repo.commit(must(endEarly(second, clock.tick(5 * S).ctx)));
+    const w0 = await repo.start(second);
+    await repo.commit(must(endEarly(second, clock.tick(5 * S).ctx)), w0);
     const history = await repo.history();
     expect(history.items.map((h) => [h.id, h.state])).toEqual([
       [second.id, 'ended-early'],
@@ -164,26 +179,24 @@ describe('sessions', () => {
     ]);
   });
 
-  it('rejects stale, ended and foreign writes without changing stored data', async () => {
+  it('rejects foreign and ended writes without changing stored data', async () => {
     const clock = new FakeClock();
     const { storage } = await fresh();
     const repo = storage.namespace(GUEST).sessions;
-    const s0 = newSession(clock);
-    await repo.start(s0);
-    const s1 = must(pause(s0, clock.tick(10 * S).ctx));
-    await repo.commit(s1);
-    // An older copy (for example from a second tab) cannot overwrite a newer state.
-    await expectStorageError(repo.commit({ ...s0, updatedAt: s0.updatedAt - 1 }), 'stale-session');
-    expect((await repo.get(s0.id))?.state).toBe('paused');
+    const v0 = await repo.start(newSession(clock));
+    const v1 = await repo.commit(must(pause(v0.session, clock.tick(10 * S).ctx)), v0);
     // A session that is not the active one cannot be committed.
-    await expectStorageError(repo.commit(newSession(clock)), 'not-active-session');
+    const other = newSession(clock);
+    await expectStorageError(repo.commit(other, { session: other, rev: 0 }), 'not-active-session');
     // Another namespace cannot write the active session.
-    await expectStorageError(storage.namespace(accountNamespace('u1')).sessions.commit(s1), 'not-active-session');
+    await expectStorageError(
+      storage.namespace(accountNamespace('u1')).sessions.commit(v1.session, v1),
+      'not-active-session',
+    );
     // After the end, no further write is accepted.
-    const ended = must(endEarly(s1, clock.tick(S).ctx));
-    await repo.commit(ended);
-    await expectStorageError(repo.commit({ ...s1, updatedAt: ended.updatedAt + 1 }), 'not-active-session');
-    expect((await repo.get(s0.id))?.state).toBe('ended-early');
+    const ended = await repo.commit(must(endEarly(v1.session, clock.tick(S).ctx)), v1);
+    await expectStorageError(repo.commit(v1.session, ended), 'not-active-session');
+    expect((await repo.get(v0.session.id))?.state).toBe('ended-early');
   });
 
   it('refuses to start an ended session or to delete the active one', async () => {
@@ -192,9 +205,9 @@ describe('sessions', () => {
     const repo = storage.namespace(GUEST).sessions;
     const s = newSession(clock);
     await expectStorageError(repo.start(must(endEarly(s, clock.ctx))), 'not-active-session');
-    await repo.start(s);
+    const v0 = await repo.start(s);
     await expectStorageError(repo.delete(s.id), 'session-is-active');
-    await repo.commit(must(endEarly(s, clock.tick(S).ctx)));
+    await repo.commit(must(endEarly(s, clock.tick(S).ctx)), v0);
     await repo.delete(s.id);
     expect(await repo.get(s.id)).toBeNull();
   });
@@ -212,7 +225,7 @@ describe('sessions', () => {
     await raw.put('sessions', record);
     raw.close();
     await repo.start(newSession(clock));
-    expect((await repo.getActive())?.id).not.toBe(s.id);
+    expect((await repo.getActive())?.session.id).not.toBe(s.id);
   });
 
   it('survives closing and reopening the database (app restart)', async () => {
@@ -223,7 +236,7 @@ describe('sessions', () => {
     storage.close();
     const reopened = await openStorage(name);
     opened.push(reopened);
-    expect(await reopened.namespace(GUEST).sessions.getActive()).toEqual(s);
+    expect(await reopened.namespace(GUEST).sessions.getActive()).toEqual({ session: s, rev: 0 });
   });
 });
 
@@ -239,20 +252,24 @@ describe('device ID', () => {
 });
 
 describe('store first, then show', () => {
-  it('returns the new session only after the commit, and rejects without changing storage on failure', async () => {
+  it('returns the new stored session only after the commit, and rejects without changing storage on failure', async () => {
     const clock = new FakeClock();
     const { storage } = await fresh();
     const repo = storage.namespace(GUEST).sessions;
     const started = await startAndStore(repo, startSession(plan([60, 30]), { sequenceId: null, deviceId: 'd' }, clock.ctx));
     if (!started.ok) throw new Error('start failed');
-    const paused = await commitResult(repo, pause(started.session, clock.tick(5 * S).ctx));
-    expect(paused.ok && (await repo.getActive())?.state).toBe('paused');
+    const paused = await commitResult(repo, started.stored, pause(started.stored.session, clock.tick(5 * S).ctx));
+    if (!paused.ok) throw new Error('pause failed');
+    expect(await repo.getActive()).toEqual(paused.stored);
     // A storage failure rejects; the stored (and shown) session stays the previous one.
-    const failing = { start: () => Promise.reject(new Error('disk full')), commit: () => Promise.reject(new Error('disk full')) };
-    await expect(commitResult(failing, pause(started.session, clock.tick(S).ctx))).rejects.toThrow('disk full');
-    expect((await repo.getActive())?.state).toBe('paused');
+    const failing = {
+      start: () => Promise.reject(new Error('disk full')),
+      commit: () => Promise.reject(new Error('disk full')),
+    };
+    await expect(commitResult(failing, paused.stored, resume(paused.stored.session, clock.ctx))).rejects.toThrow('disk full');
+    expect((await repo.getActive())?.session.state).toBe('paused');
     // An engine error is returned as is and writes nothing.
-    const engineError = await commitResult(failing, { ok: false, error: 'invalid-state' });
+    const engineError = await commitResult(failing, paused.stored, { ok: false, error: 'invalid-state' });
     expect(engineError).toEqual({ ok: false, error: 'invalid-state' });
   });
 });
