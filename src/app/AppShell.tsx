@@ -2,10 +2,12 @@ import type { MouseEvent } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { HeaderMenu } from './HeaderMenu';
+import { useStorage } from './StorageContext';
 
 /** Header (wordmark, Home and History tabs, menu) and the main region. */
 export function AppShell() {
   const { t } = useTranslation();
+  const storage = useStorage();
   return (
     <div className="app">
       <a className="skip-link" href="#main" onClick={focusMain}>
@@ -23,6 +25,27 @@ export function AppShell() {
         </nav>
         <HeaderMenu />
       </header>
+      {storage.status === 'closed' && (
+        <div className="body narrow">
+          <div className="ban warn" role="alert">
+            <div className="stack" style={{ gap: 8 }}>
+              <p className="h3">{t('ui.storageClosed.title')}</p>
+              <p className="small">{t('ui.storageClosed.body')}</p>
+              <div>
+                <button
+                  type="button"
+                  className="btn btn-primary sm"
+                  onClick={() => {
+                    window.location.reload();
+                  }}
+                >
+                  {t('ui.storageClosed.reload')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       <main id="main" tabIndex={-1}>
         <Outlet />
       </main>

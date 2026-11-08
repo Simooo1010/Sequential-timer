@@ -131,3 +131,87 @@ test('N6: an automatic handoff into an activity completed earlier is labelled a 
   await expect(page.getByRole('heading', { level: 1, name: 'B' })).toBeVisible();
   await expect(page.getByText('Completed earlier')).toBeVisible();
 });
+
+test('time spent on Home with the app open is not "time away" (review blocker B1)', async ({ page }) => {
+  await page.clock.install();
+  await startPlan(page, [['Long task', '30', '0']], 'Manual');
+  await page.clock.runFor(3_000);
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Continue session' })).toBeVisible();
+  await page.clock.runFor(60_000); // one minute on Home, app open
+  await page.getByRole('link', { name: 'Continue session' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Long task' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Welcome back' })).toHaveCount(0);
+  // The minute on Home counted as running time.
+  await expect(timer(page)).toHaveText(/^28:5\d$/);
+});
+
+test('B2: after a real closure, reopening on Home for more than 5 s still shows the recovery dialog', async ({ page }) => {
+  await page.clock.install();
+  await startPlan(page, [['Long task', '30', '0']], 'Manual');
+  await page.clock.runFor(6_000); // a last-seen save happens
+  await page.clock.setSystemTime(Date.now() + 5 * 60_000); // closed for about 5 minutes
+  await page.goto('/'); // reopen on Home
+  await expect(page.getByRole('link', { name: 'Continue session' })).toBeVisible();
+  await page.clock.runFor(7_000); // more than one heartbeat interval on Home
+  await page.getByRole('link', { name: 'Continue session' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Welcome back' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText(/Estimated time away: 5:\d\d/)).toBeVisible();
+  // After the choice, the heartbeat may write again; no second dialog on the next visit.
+  await dialog.getByRole('radio', { name: /Resume from last saved state/ }).click();
+  await dialog.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Long task' })).toBeVisible();
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await page.clock.runFor(30_000);
+  await page.getByRole('link', { name: 'Continue session' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Long task' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Welcome back' })).toHaveCount(0);
+});
+
+test('N1: an automatic session that ends while Home is open is stored and shown on Home', async ({ page }) => {
+  await page.clock.install();
+  await startPlan(page, [['Short', '0', '20']], 'Automatic');
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Continue session' })).toBeVisible();
+  await page.clock.runFor(30_000); // the activity ends; the heartbeat stores the crossing
+  // The write is real IndexedDB work (not driven by the fake clock): wait until it is stored.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise<boolean>((resolve) => {
+            const req = indexedDB.open('sequential-timer');
+            req.onsuccess = () => {
+              const get = req.result.transaction('meta').objectStore('meta').get('activeSession');
+              get.onsuccess = () => {
+                resolve(get.result !== undefined);
+                req.result.close();
+              };
+            };
+          }),
+      ),
+    )
+    .toBe(false);
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Continue session' })).toHaveCount(0);
+  await expect(page.locator('section').filter({ hasText: 'Recent sessions' }).getByText('Untitled session')).toBeVisible();
+});
+
+test('S1: when another tab opens a newer database version, this tab asks to reload', async ({ page }) => {
+  await page.goto('/');
+  // Wait until the app has opened its database and read the data.
+  await expect(page.getByRole('heading', { level: 1, name: 'Ready when you are.' })).toBeVisible();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const req = indexedDB.open('sequential-timer', 99);
+        req.onsuccess = () => {
+          req.result.close();
+          resolve();
+        };
+      }),
+  );
+  await expect(page.getByRole('alert')).toContainText('The app was updated in another tab');
+  await expect(page.getByRole('button', { name: 'Reload' })).toBeVisible();
+});

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Activity, Session } from '../../domain/schema';
-import { advance, currentVisit, type EngineContext, type EngineResult } from '../../engine/session';
+import { advance, type EngineContext, type EngineResult } from '../../engine/session';
 import { applyRecovery, assessRecovery, type RecoveryAssessment, type RecoveryChoice } from '../../engine/recovery';
 import { viewSession, type SessionView } from '../../engine/view';
 import { GUEST, StorageError, commitResult, type VersionedSession } from '../../storage';
 import { useStorage } from '../../app/StorageContext';
-import { LAST_SEEN_INTERVAL_MS, needsRecoveryPrompt, recoveryReference } from './sessionModel';
+import { LAST_SEEN_INTERVAL_MS, crossed, crossingAt, needsRecoveryPrompt, recoveryReference } from './sessionModel';
+import { recoveryGate, setRecoveryGate } from '../../app/recoveryGate';
 import { shouldAlert } from './alerts';
 
 const TICK_MS = 250;
@@ -17,17 +18,6 @@ export type ControllerState =
   | { status: 'none' }
   | { status: 'error' }
   | { status: 'ready'; stored: VersionedSession; view: SessionView; recovery: RecoveryAssessment | null; error: 'command' | 'stale' | null };
-
-/** When the running visit reaches zero (or now, if nothing runs). */
-function crossingAt(s: Session): number {
-  const v = currentVisit(s);
-  return v && v.runStartedAt !== null ? v.runStartedAt + v.allottedMs - v.elapsedMs : Number.MAX_SAFE_INTEGER;
-}
-
-/** True when the engine moved the session forward on its own (an activity reached zero). */
-function crossed(before: Session, after: Session): boolean {
-  return before.state !== after.state || before.currentIndex !== after.currentIndex || before.visits.length !== after.visits.length;
-}
 
 /**
  * Drives the active session screen. "Store first, then show" (SPEC 5.4):
@@ -57,11 +47,15 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
       const at = Date.now();
       const lastSeen = await storage.storage.lastSeen(GUEST, stored.session.id);
       const assessment = assessRecovery(stored.session, recoveryReference(stored.session, lastSeen), ctxAt(at));
+      const needsChoice = needsRecoveryPrompt(assessment);
+      // Keep the app-wide gate closed while a recovery choice is open (no last-seen writes).
+      if (needsChoice) setRecoveryGate('pending');
+      else if (recoveryGate() === 'unknown') setRecoveryGate('clear');
       return {
         status: 'ready',
         stored,
         view: viewSession(stored.session, ctxAt(at)),
-        recovery: needsRecoveryPrompt(assessment) ? assessment : null,
+        recovery: needsChoice ? assessment : null,
         error: null,
       };
     };
@@ -88,6 +82,7 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
   useEffect(() => {
     if (!sessionId || storage.status !== 'ready' || waitingForRecovery) return;
     const save = () => {
+      if (recoveryGate() !== 'clear') return;
       storage.storage.saveLastSeen(GUEST, sessionId, Date.now()).catch(() => undefined);
     };
     save();
@@ -175,7 +170,12 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
     (choice: RecoveryChoice) => {
       const assessment = ready?.recovery;
       if (!assessment || assessment.kind !== 'choice') return;
-      void commit((s, ctx) => ({ ok: true, session: applyRecovery(s, assessment.referenceAt, choice, ctx) }));
+      void commit(
+        (s, ctx) => ({ ok: true, session: applyRecovery(s, assessment.referenceAt, choice, ctx) }),
+        () => {
+          setRecoveryGate('clear');
+        },
+      );
     },
     [ready, commit],
   );

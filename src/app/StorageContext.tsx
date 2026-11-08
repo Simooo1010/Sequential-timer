@@ -9,7 +9,9 @@ import { GUEST, openStorage, type NamespaceStore, type Storage } from '../storag
 export type StorageState =
   | { status: 'loading' }
   | { status: 'ready'; storage: Storage; store: NamespaceStore }
-  | { status: 'error' };
+  | { status: 'error' }
+  /** Another tab opened a newer database version: this tab must reload. */
+  | { status: 'closed' };
 
 const StorageContext = createContext<StorageState>({ status: 'loading' });
 
@@ -19,7 +21,9 @@ export function StorageProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     let opened: Storage | null = null;
-    openStorage().then(
+    openStorage(undefined, () => {
+      if (!cancelled) setState({ status: 'closed' });
+    }).then(
       (storage) => {
         if (cancelled) {
           storage.close();

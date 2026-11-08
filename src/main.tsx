@@ -7,6 +7,7 @@ import { PreferencesProvider, resolveLanguage } from './app/PreferencesContext';
 import { browserStore, readPreferences } from './app/preferences';
 import { createAppRouter } from './app/router';
 import { StorageProvider } from './app/StorageContext';
+import { SessionHeartbeat } from './app/SessionHeartbeat';
 import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/base.css';
@@ -23,6 +24,7 @@ async function start(): Promise<void> {
       <I18nextProvider i18n={i18n}>
         <PreferencesProvider i18n={i18n} deviceLanguages={deviceLanguages}>
           <StorageProvider>
+            <SessionHeartbeat />
             <RouterProvider router={createAppRouter()} />
           </StorageProvider>
         </PreferencesProvider>
