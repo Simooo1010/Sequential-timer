@@ -49,6 +49,9 @@ This replaces the Next.js candidate in `IMPLEMENTATION-PROPOSAL.md`. The reason:
 | eslint | 10.14.0 | MIT | New major. |
 | zod | 4.6.7 | MIT | |
 | @types/react, @types/react-dom | 19.3.0 | MIT | Added 2026-11-07 by owner approval (dev, type-only). |
+| fake-indexeddb | 6.2.7 | Apache-2.0 | Added 2026-11-08 (coordinator approval, owner delegation). Dev-only: IndexedDB in Node unit tests. |
+| @vitejs/plugin-react | 6.2.1 | MIT | Added 2026-11-08 (same). Dev-only, step 3. |
+| eslint-plugin-react-hooks | 7.1.1 | MIT | Added 2026-11-08 (same). Dev-only, step 3. |
 | Unbounded, Inter (fonts) | n/a | SIL OFL 1.1 | VERIFIED. Bundle the files locally. Ship the license text. Do not use a font CDN in the Windows build. |
 
 Not checked: licenses of transitive packages and Rust crates, `npm audit`. These need a lockfile and a scan (UNVERIFIED). No dependency is approved by this table.
@@ -142,6 +145,6 @@ Result: no public Windows release. This matches the owner decision above. For pe
 - Sign-in pop-ups or redirects inside the Windows WebView (needs a real test). The Windows app calls the Vercel URL, so CORS and origin checks are needed. The service worker must be off inside Tauri.
 - Tombstone retention and stale-device reconciliation design for sync.
 - Safari data eviction and notification behavior on the owner's iPhone.
-- Transitive licenses and `npm audit`: done in step 2a (section 3). Rust crate licenses: step 4.
+- Transitive licenses and `npm audit`: done in step 2a (section 3). Owner accepted (2026-11-07) the dev-only licenses lightningcss (MPL-2.0) and caniuse-lite (CC-BY-4.0) and the dev-tool audit findings. Rule: recheck both at every step and report changes; report any runtime finding or new non-permissive license in shipped code at once. Rust crate licenses: step 4.
 - Legal pages: a free app with accounts in the EU probably needs a privacy notice and a short storage notice. This is not legal advice and no primary source was read. Needed only before any public release.
 - The handoff mockup fix (3:52 elapsed) and the design review.
