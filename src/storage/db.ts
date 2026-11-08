@@ -281,6 +281,16 @@ class SessionRepository {
     return record ? parseOrThrow(sessionSchema, record.value) : null;
   }
 
+  /**
+   * Every stored session of this namespace, including active ones. Damaged
+   * records are listed in `invalidIds` (for example an active session whose
+   * record no longer passes the schema), so none becomes unreachable.
+   */
+  async listAll(): Promise<ListResult<Session>> {
+    const records = await this.db.getAllFromIndex('sessions', 'byNamespace', this.ns);
+    return partition(sessionSchema, records);
+  }
+
   /** Completed and ended-early sessions, most recent first. */
   async history(): Promise<ListResult<Session>> {
     const range = IDBKeyRange.bound([this.ns, -Infinity], [this.ns, Infinity]);

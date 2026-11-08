@@ -228,6 +228,21 @@ describe('sessions', () => {
     expect((await repo.getActive())?.session.id).not.toBe(s.id);
   });
 
+  it('lists a damaged session record instead of making it unreachable', async () => {
+    const clock = new FakeClock();
+    const { storage, name } = await fresh();
+    const repo = storage.namespace(GUEST).sessions;
+    const s = newSession(clock);
+    await repo.start(s);
+    const raw = await openDB(name);
+    await raw.put('sessions', { namespace: 'guest', id: s.id, value: { broken: true }, rev: 0 });
+    raw.close();
+    await repo.start(newSession(clock)); // the damaged record does not block a new session
+    const all = await repo.listAll();
+    expect(all.invalidIds).toEqual([s.id]);
+    expect(all.items).toHaveLength(1);
+  });
+
   it('survives closing and reopening the database (app restart)', async () => {
     const clock = new FakeClock();
     const { storage, name } = await fresh();
