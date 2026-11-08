@@ -1,20 +1,135 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('placeholder page loads and does not register a service worker', async ({ page }) => {
+// App shell checks (build step 3a): routes, language, theme, fonts, keyboard
+// focus and horizontal overflow. Only Chromium runs here; Safari on iPhone and
+// WebView2 stay pending for the owner's real devices.
+
+const routes = ['/', '/#/history', '/#/settings', '/#/account'] as const;
+const widths = [320, 375, 1200, 1440] as const;
+
+async function hasHorizontalOverflow(page: Page): Promise<boolean> {
+  return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+}
+
+test('home loads and does not register a service worker', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('#app')).toContainText('Sequential timer');
-  const registrations = await page.evaluate(async () => {
-    const regs = await navigator.serviceWorker.getRegistrations();
-    return regs.length;
-  });
+  await expect(page.getByRole('link', { name: 'Home' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  const registrations = await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length);
   expect(registrations).toBe(0);
 });
 
-test('Italian device language shows the Italian placeholder', async ({ browser }) => {
+test('Italian device language shows Italian text', async ({ browser }) => {
   const context = await browser.newContext({ locale: 'it-IT' });
   const page = await context.newPage();
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'it');
-  await expect(page.locator('#app')).toContainText('fase successiva');
+  await expect(page.getByRole('navigation', { name: 'Principale' }).getByRole('link', { name: 'Cronologia' })).toBeVisible();
   await context.close();
 });
+
+test('manual language override applies at once and survives a reload', async ({ page }) => {
+  await page.goto('/#/settings');
+  await page.getByRole('button', { name: 'Italiano' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'it');
+  await expect(page.getByRole('heading', { level: 1, name: 'Impostazioni' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Impostazioni' })).toBeVisible();
+  await page.getByRole('button', { name: 'Lingua del dispositivo' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+});
+
+test('sound and notification switches toggle and persist', async ({ page }) => {
+  await page.goto('/#/settings');
+  const sound = page.getByRole('switch', { name: 'Sound' });
+  await expect(sound).toHaveAttribute('aria-checked', 'true');
+  await sound.click();
+  await expect(sound).toHaveAttribute('aria-checked', 'false');
+  await page.reload();
+  await expect(page.getByRole('switch', { name: 'Sound' })).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByRole('switch', { name: 'Notifications' })).toHaveAttribute('aria-checked', 'true');
+});
+
+test('header menu opens Settings and Account, and Escape closes it', async ({ page }) => {
+  await page.goto('/');
+  const menuButton = page.getByRole('button', { name: 'Menu: settings and account' });
+  await menuButton.click();
+  await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(menuButton).toBeFocused();
+  await menuButton.click();
+  await page.getByRole('link', { name: 'Account' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Account' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeDisabled();
+  await menuButton.click();
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+});
+
+test('keyboard focus is visible with a 3px ring', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Skip to main content' });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press('Tab');
+  const outline = await page.evaluate(() => {
+    const el = document.activeElement;
+    if (!el) return null;
+    const style = getComputedStyle(el);
+    return { width: style.outlineWidth, style: style.outlineStyle };
+  });
+  expect(outline).toEqual({ width: '3px', style: 'solid' });
+});
+
+test('local fonts load (no font CDN)', async ({ page }) => {
+  const external: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.hostname !== 'localhost') external.push(request.url());
+  });
+  await page.goto('/');
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all([document.fonts.load('700 18px Unbounded'), document.fonts.load('400 15px Inter')]);
+    return document.fonts.check('700 18px Unbounded') && document.fonts.check('400 15px Inter');
+  });
+  expect(loaded).toBe(true);
+  expect(external).toEqual([]);
+  const license = await page.request.get('/licenses/Unbounded-OFL.txt');
+  expect(await license.text()).toContain('SIL Open Font License');
+});
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`${scheme} theme follows the system setting`, async ({ browser }) => {
+    const context = await browser.newContext({ colorScheme: scheme });
+    const page = await context.newPage();
+    await page.goto('/');
+    const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(background).toBe(scheme === 'light' ? 'rgb(255, 252, 248)' : 'rgb(27, 23, 22)');
+    await context.close();
+  });
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  for (const locale of ['en-US', 'it-IT'] as const) {
+    test(`no horizontal overflow: ${scheme}, ${locale}, all widths and routes`, async ({ browser }) => {
+      const context = await browser.newContext({ colorScheme: scheme, locale });
+      const page = await context.newPage();
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const route of routes) {
+          await page.goto(route);
+          await expect(page.locator('h1')).toBeVisible();
+          // Open the menu too, so its popover is part of the check.
+          await page.locator('.ah-r .ibtn').click();
+          expect(await hasHorizontalOverflow(page), `${route} at ${width}px`).toBe(false);
+          await page.keyboard.press('Escape');
+        }
+      }
+      await context.close();
+    });
+  }
+}

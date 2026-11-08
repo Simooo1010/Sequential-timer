@@ -1,0 +1,19 @@
+/** Inline stroke icons on a 24px grid (design system iconography). */
+const paths = {
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5h.01',
+  lock: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
+} as const;
+
+export type IconName = keyof typeof paths;
+
+export function Icon({ name }: { name: IconName }) {
+  const thick = name === 'more' ? { strokeWidth: 3.2 } : undefined;
+  return (
+    <svg className="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style={thick}>
+      <path d={paths[name]} />
+    </svg>
+  );
+}

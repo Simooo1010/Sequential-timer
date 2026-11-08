@@ -1,0 +1,93 @@
+/*
+ * Design tokens from the approved design system (tokens.json, 7 Nov 2026).
+ * Light is the default. Dark follows the system setting (no manual switch).
+ */
+:root {
+  color-scheme: light dark;
+
+  --canvas: #fffcf8;
+  --surface: #ffffff;
+  --sunk: #f7f1ea;
+  --ink: #28211e;
+  --ink-2: #776c63;
+  --line: #ded6c9;
+  --field: #8f8379;
+  --red-display: #ef2118;
+  --red-ink: #c91c14;
+  --red-btn: #c91c14;
+  --on-red: #ffffff;
+  --red-tint: #fff1ef;
+  --bar: #f6c7bf;
+  --orange-display: #ff5900;
+  --orange-ink: #b83a00;
+  --break-tint: #fff0e3;
+  --ok: #1e7a46;
+  --ok-tint: #e8f4ec;
+  --warn: #8a5a00;
+  --warn-tint: #fff4d6;
+  --info: #1f5fa8;
+  --info-tint: #eaf1fa;
+  --ring: #28211e;
+  --dis-bg: #ede6dd;
+  --dis-fg: #6f645c;
+  --scrim: rgba(40, 33, 30, 0.42);
+  --shadow: 0 18px 40px rgba(54, 35, 20, 0.16);
+
+  --font-display: 'Unbounded', 'Arial Black', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-44: 44px;
+  --gutter-mobile: 16px;
+
+  --radius-input: 12px;
+  --radius-card: 14px;
+  --radius-panel: 20px;
+  --radius-dialog: 24px;
+  --radius-pill: 999px;
+
+  --control-sm: 40px;
+  --control-touch: 44px;
+  --control: 48px;
+  --input-height: 46px;
+  --content-max: 1112px;
+  --narrow-max: 760px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #1b1716;
+    --surface: #26201e;
+    --sunk: #2f2825;
+    --ink: #f8f4ef;
+    --ink-2: #c3b9b0;
+    --line: #4b4340;
+    --field: #8c7f76;
+    --red-display: #ff6a5e;
+    --red-ink: #ff6a5e;
+    --red-btn: #ff6a5e;
+    --on-red: #1b1716;
+    --red-tint: #3a1f1c;
+    --bar: #6b2e28;
+    --orange-display: #ff8a4c;
+    --orange-ink: #ff8a4c;
+    --break-tint: #3a2216;
+    --ok: #5fd18f;
+    --ok-tint: #1d3326;
+    --warn: #e8b04a;
+    --warn-tint: #3a2e14;
+    --info: #7fb3f0;
+    --info-tint: #1c2a3b;
+    --ring: #f8f4ef;
+    --dis-bg: #2f2825;
+    --dis-fg: #a99e95;
+    --scrim: rgba(0, 0, 0, 0.6);
+    --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  }
+}
