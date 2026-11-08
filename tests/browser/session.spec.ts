@@ -131,3 +131,17 @@ test('N6: an automatic handoff into an activity completed earlier is labelled a 
   await expect(page.getByRole('heading', { level: 1, name: 'B' })).toBeVisible();
   await expect(page.getByText('Completed earlier')).toBeVisible();
 });
+
+test('time spent on Home with the app open is not "time away" (review blocker B1)', async ({ page }) => {
+  await page.clock.install();
+  await startPlan(page, [['Long task', '30', '0']], 'Manual');
+  await page.clock.runFor(3_000);
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Continue session' })).toBeVisible();
+  await page.clock.runFor(60_000); // one minute on Home, app open
+  await page.getByRole('link', { name: 'Continue session' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Long task' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Welcome back' })).toHaveCount(0);
+  // The minute on Home counted as running time.
+  await expect(timer(page)).toHaveText(/^28:5\d$/);
+});
