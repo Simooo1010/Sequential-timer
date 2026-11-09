@@ -4,6 +4,8 @@ import { usePreferences } from '../app/PreferencesContext';
 import type { LanguagePreference } from '../app/preferences';
 import { useDocumentTitle } from '../app/useDocumentTitle';
 import { Icon } from '../app/Icon';
+import { appVersion } from '../platform/version';
+import { currentRuntime } from '../platform/runtime';
 
 const languageOptions: readonly LanguagePreference[] = ['device', 'en', 'it'];
 
@@ -15,6 +17,7 @@ export function SettingsScreen() {
   const languageLabel = useId();
   const soundLabel = useId();
   const notificationsLabel = useId();
+  const aboutLabel = useId();
 
   return (
     <div className="body narrow">
@@ -51,6 +54,15 @@ export function SettingsScreen() {
         </div>
         <p className="small muted">
           {t('ui.settings.language.deviceHint', { language: t(`ui.settings.language.${deviceLanguage}`) })}
+        </p>
+      </section>
+
+      <section className="card stack" aria-labelledby={aboutLabel}>
+        <h2 className="h2" id={aboutLabel}>
+          {t('ui.settings.about.label')}
+        </h2>
+        <p className="muted">
+          {t(currentRuntime() === 'tauri' ? 'ui.settings.about.windows' : 'ui.settings.about.web')} · {t('ui.settings.about.version', { version: appVersion() })}
         </p>
       </section>
 

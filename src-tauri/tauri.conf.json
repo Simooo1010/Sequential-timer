@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Sequential timer",
-  "version": "0.1.0",
+  "version": "../package.json",
   "identifier": "com.simooo1010.sequentialtimer",
   "build": {
     "frontendDist": "../dist",
