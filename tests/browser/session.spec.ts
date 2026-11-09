@@ -20,6 +20,8 @@ async function startPlan(page: Page, steps: [string, string, string][], mode: 'M
   await page.getByRole('button', { name: mode }).click();
   await page.getByRole('button', { name: 'Start session' }).click();
   await expect(page).toHaveURL(/#\/session$/);
+  // The session screen has loaded (and checked recovery) before a test moves the clock.
+  await expect(page.getByRole('timer').first()).toBeVisible();
 }
 
 const timer = (page: Page) => page.getByRole('timer').first();
