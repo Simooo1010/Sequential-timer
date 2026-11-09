@@ -42,3 +42,7 @@ Create explainer videos only when explicitly requested.
 ### Engineering priorities
 
 Visuals support engineering work; they never replace implementation, testing, verification, technical evidence, required reports, security checks, or approval gates. Keep the communication useful and proportional to the complexity of the task.
+
+## Language
+
+Chat with me in Italian. Write all code, comments, commit messages, docs, config files, skills and subagent prompts in English. Exception: deliverables explicitly meant for Italian readers stay in Italian.
