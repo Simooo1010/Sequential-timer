@@ -347,7 +347,8 @@ export function endEarly(session: Session, ctx: EngineContext): EngineResult {
  * Replace the activities after the current one (edit, add, remove, reorder).
  * Only the session snapshot changes: completed visits and the saved sequence
  * stay as they are. An upcoming activity that already has a visit (the user
- * went back past it) can be edited or moved, but not removed.
+ * went back past it) can be moved, but not edited or removed, so its history
+ * keeps the name, note, type and planned time it ran with (step 3f review N1).
  */
 export function editUpcoming(session: Session, upcoming: readonly Activity[], ctx: EngineContext): EngineResult {
   const s = prepare(session, ctx);
@@ -357,6 +358,14 @@ export function editUpcoming(session: Session, upcoming: readonly Activity[], ct
   if (!parsed.success) return fail('invalid-edit');
   const newIds = new Set(parsed.data.map((a) => a.id));
   if (s.visits.some((v) => !newIds.has(v.activityId))) return fail('invalid-edit');
+  const before = new Map(s.plan.activities.map((a) => [a.id, a]));
+  const visited = new Set(s.visits.map((v) => v.activityId));
+  const same = (a: Activity, b: Activity) =>
+    a.name === b.name && a.note === b.note && a.kind === b.kind && a.durationSeconds === b.durationSeconds;
+  for (const a of parsed.data) {
+    const old = before.get(a.id);
+    if (visited.has(a.id) && old && !same(a, old)) return fail('invalid-edit');
+  }
   s.plan.activities = parsed.data;
   return finish(s, ctx.now);
 }

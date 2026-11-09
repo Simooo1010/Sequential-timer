@@ -35,6 +35,7 @@ export const uiEn = {
     active: {
       title: 'Session in progress: {{title}}',
       continue: 'Continue session',
+      recoveryPending: 'The app was closed or the device was asleep. Open the session to choose how to continue.',
     },
     title: 'Your focus so far',
     newSession: 'New session',
@@ -366,6 +367,7 @@ export const uiIt: Widen<typeof uiEn> = {
     active: {
       title: 'Sessione in corso: {{title}}',
       continue: 'Continua la sessione',
+      recoveryPending: 'L’app era chiusa o il dispositivo era in sospensione. Apri la sessione per scegliere come continuare.',
     },
     title: 'Il tuo focus finora',
     newSession: 'Nuova sessione',

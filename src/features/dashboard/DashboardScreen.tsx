@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Sequence, Session } from '../../domain/schema';
@@ -7,6 +7,7 @@ import { useStorage } from '../../app/StorageContext';
 import { usePreferences } from '../../app/PreferencesContext';
 import { useDocumentTitle } from '../../app/useDocumentTitle';
 import { Icon } from '../../app/Icon';
+import { recoveryGate, subscribeRecoveryGate } from '../../app/recoveryGate';
 import { formatDateTime, formatFocusTotal, formatPlanned, formatShortDate } from '../format';
 import { chartBars, type ChartPeriod } from './chartModel';
 import { FocusChart } from './FocusChart';
@@ -28,6 +29,8 @@ export function DashboardScreen() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [period, setPeriod] = useState<ChartPeriod>('day');
+  // #25 review nit 2: while a recovery choice is open, say so on Home.
+  const recoveryPending = useSyncExternalStore(subscribeRecoveryGate, () => recoveryGate() === 'pending');
   const periodLabel = useId();
   // "now" for the chart is read once per load, so the chart does not move while open.
   const [now, setNow] = useState(() => Date.now());
@@ -107,6 +110,7 @@ export function DashboardScreen() {
               <Icon name="clock" />
               <div className="stack" style={{ gap: 8 }}>
                 <p className="h3">{t('ui.dashboard.active.title', { title: data.activeTitle || t('ui.session.untitled') })}</p>
+                {recoveryPending && <p>{t('ui.dashboard.active.recoveryPending')}</p>}
                 <div>
                   <Link className="btn btn-primary sm" to="/session">
                     {t('ui.dashboard.active.continue')}

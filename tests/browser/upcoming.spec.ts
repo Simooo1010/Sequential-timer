@@ -19,6 +19,7 @@ async function startPlan(page: Page, names: string[], l: Labels = EN): Promise<v
   await page.getByRole('button', { name: l.manual }).click();
   await page.getByRole('button', { name: l.start }).click();
   await expect(page).toHaveURL(/#\/session$/);
+  await expect(page.getByRole('timer').first()).toBeVisible(); // loaded before a test moves the clock
 }
 
 const panel = (page: Page) => page.getByRole('region', { name: 'Upcoming activities' });
