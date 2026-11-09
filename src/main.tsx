@@ -8,11 +8,18 @@ import { browserStore, readPreferences } from './app/preferences';
 import { createAppRouter } from './app/router';
 import { StorageProvider } from './app/StorageContext';
 import { SessionHeartbeat } from './app/SessionHeartbeat';
+import { currentRuntime, removeServiceWorkers, serviceWorkerAllowed } from './platform/runtime';
 import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/base.css';
 
 async function start(): Promise<void> {
+  const runtime = currentRuntime();
+  document.documentElement.dataset['runtime'] = runtime;
+  if (!serviceWorkerAllowed(runtime)) {
+    // Navigator.serviceWorker is undefined in some WebViews; the types say it always exists.
+    void removeServiceWorkers((navigator as { serviceWorker?: ServiceWorkerContainer }).serviceWorker).catch(() => undefined);
+  }
   const deviceLanguages = navigator.languages;
   const language = resolveLanguage(readPreferences(browserStore()), detectLanguage(deviceLanguages));
   const i18n = await createI18n(language);

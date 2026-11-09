@@ -1,0 +1,20 @@
+[package]
+name = "sequential-timer"
+version = "0.1.0"
+description = "Sequential timer: Windows app (Tauri 2) for personal use"
+authors = ["Simooo1010"]
+license = ""
+repository = "https://github.com/Simooo1010/Sequential-timer"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+
+[lib]
+name = "sequential_timer_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7.4", features = [] }
+
+[dependencies]
+tauri = { version = "2.12.5", features = [] }
