@@ -174,6 +174,10 @@ export const uiEn = {
       doneHint: 'An activity that already ran in this session can be moved, but not edited or deleted.',
       saved: '“{{name}}” saved.',
     },
+    alert: {
+      title: 'Activity finished',
+      body: '“{{name}}” has ended.',
+    },
     meta: '{{title}} · {{position}} of {{count}}',
     work: 'Focus',
     break: 'Break',
@@ -505,6 +509,10 @@ export const uiIt: Widen<typeof uiEn> = {
       done: 'Già svolta',
       doneHint: 'Un’attività già svolta in questa sessione si può spostare, ma non modificare né eliminare.',
       saved: '“{{name}}” salvata.',
+    },
+    alert: {
+      title: 'Attività finita',
+      body: '“{{name}}” è terminata.',
     },
     meta: '{{title}} · {{position}} di {{count}}',
     work: 'Focus',

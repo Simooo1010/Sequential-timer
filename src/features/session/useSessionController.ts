@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Session } from '../../domain/schema';
+import type { Activity, Session } from '../../domain/schema';
 import { advance, type EngineContext, type EngineResult } from '../../engine/session';
 import { applyRecovery, assessRecovery, type RecoveryAssessment, type RecoveryChoice } from '../../engine/recovery';
 import { viewSession, type SessionView } from '../../engine/view';
@@ -7,6 +7,8 @@ import { GUEST, StorageError, commitResult, type VersionedSession } from '../../
 import { useStorage } from '../../app/StorageContext';
 import { LAST_SEEN_INTERVAL_MS, crossed, crossingAt, needsRecoveryPrompt, recoveryReference } from './sessionModel';
 import { recoveryGate, setRecoveryGate } from '../../app/recoveryGate';
+import { CrossingAlerts, crossingKey } from './alerts';
+import { markSessionScreenOpen } from '../../app/sessionScreenOpen';
 
 const TICK_MS = 250;
 const newId = () => crypto.randomUUID();
@@ -24,12 +26,18 @@ export type ControllerState =
  * the screen shows it. While the screen is open it saves the "last seen" time
  * every few seconds; on open it checks whether recovery is needed.
  */
-export function useSessionController() {
+export function useSessionController(onActivityEnd?: (finished: Activity) => void) {
   const storage = useStorage();
   const [state, setState] = useState<ControllerState>({ status: 'loading' });
   const [now, setNow] = useState(() => Date.now());
   const busy = useRef(false);
   const storedRef = useRef<VersionedSession | null>(null);
+  const onEndRef = useRef(onActivityEnd);
+  useEffect(() => {
+    onEndRef.current = onActivityEnd;
+  }, [onActivityEnd]);
+  // While this screen is open, it (not the app-wide heartbeat) stores crossings and alerts.
+  useEffect(() => markSessionScreenOpen(), []);
 
   // Load the active session and decide about recovery.
   useEffect(() => {
@@ -132,12 +140,27 @@ export function useSessionController() {
   // An automatic crossing at zero is stored like a command before it is shown.
   useEffect(() => {
     if (!sessionId || waitingForRecovery) return;
+    // The time of the previous check: the end is seen "live" only while the screen keeps running.
+    let lastTick = Date.now();
+    const alerts = new CrossingAlerts();
     const timer = window.setInterval(() => {
       const at = Date.now();
+      const previousTick = lastTick;
+      lastTick = at;
       setNow(at);
       const base = storedRef.current;
       if (base && crossed(base.session, advance(base.session, ctxAt(at)))) {
-        void commit((s, ctx) => ({ ok: true, session: advance(s, ctx) }));
+        // "Live" is decided by the first tick that sees this crossing and kept until it is stored.
+        const end = crossingAt(base.session);
+        const key = crossingKey(base.session.id, base.session.visits.length, base.session.currentIndex, end);
+        alerts.observe(key, end, at, previousTick);
+        const finished = base.session.plan.activities[base.session.currentIndex];
+        void commit(
+          (s, ctx) => ({ ok: true, session: advance(s, ctx) }),
+          () => {
+            if (alerts.stored(key) && finished) onEndRef.current?.(finished);
+          },
+        );
       }
     }, TICK_MS);
     return () => {

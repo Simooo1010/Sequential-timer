@@ -20,6 +20,8 @@ async function startPlan(page: Page, steps: [string, string, string][], mode: 'M
   await page.getByRole('button', { name: mode }).click();
   await page.getByRole('button', { name: 'Start session' }).click();
   await expect(page).toHaveURL(/#\/session$/);
+  // The session screen has loaded (and checked recovery) before a test moves the clock.
+  await expect(page.getByRole('timer').first()).toBeVisible();
 }
 
 const timer = (page: Page) => page.getByRole('timer').first();
@@ -87,13 +89,17 @@ test('revisit at 00:00: Back to a finished activity waits for Add time, Restart 
   await expect(timer(page)).toHaveText('01:00');
 });
 
-test('recovery after the app was closed offers Apply estimated time or Resume from last saved state', async ({ page }) => {
-  await page.clock.install();
-  await startPlan(page, [['Long task', '30', '0']], 'Manual');
-  await page.clock.runFor(6_000); // a "last seen" save happens
-  // Simulate a closed app: jump the clock 5 minutes and reload.
-  await page.clock.setSystemTime(Date.now() + 5 * 60_000);
-  await page.reload();
+test('recovery after the app was closed offers Apply estimated time or Resume from last saved state', async ({ page: first }) => {
+  await first.clock.install();
+  await startPlan(first, [['Long task', '30', '0']], 'Manual');
+  await first.clock.runFor(6_000); // a "last seen" save happens
+  // Really close the app (no page left running), then reopen it 5 minutes later.
+  const at = await first.evaluate(() => Date.now());
+  const context = first.context();
+  await first.close();
+  const page = await context.newPage();
+  await page.clock.install({ time: at + 5 * 60_000 });
+  await page.goto('/#/session');
   const dialog = page.getByRole('dialog', { name: 'Welcome back' });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText(/Estimated time away: \d+:\d\d/)).toBeVisible();
@@ -146,11 +152,16 @@ test('time spent on Home with the app open is not "time away" (review blocker B1
   await expect(timer(page)).toHaveText(/^28:5\d$/);
 });
 
-test('B2: after a real closure, reopening on Home for more than 5 s still shows the recovery dialog', async ({ page }) => {
-  await page.clock.install();
-  await startPlan(page, [['Long task', '30', '0']], 'Manual');
-  await page.clock.runFor(6_000); // a last-seen save happens
-  await page.clock.setSystemTime(Date.now() + 5 * 60_000); // closed for about 5 minutes
+test('B2: after a real closure, reopening on Home for more than 5 s still shows the recovery dialog', async ({ page: first }) => {
+  await first.clock.install();
+  await startPlan(first, [['Long task', '30', '0']], 'Manual');
+  await first.clock.runFor(6_000); // a last-seen save happens
+  // Really close the app (no page left running, so nothing can save "last seen"), then reopen 5 minutes later.
+  const at = await first.evaluate(() => Date.now());
+  const context = first.context();
+  await first.close();
+  const page = await context.newPage();
+  await page.clock.install({ time: at + 5 * 60_000 });
   await page.goto('/'); // reopen on Home
   await expect(page.getByRole('link', { name: 'Continue session' })).toBeVisible();
   await page.clock.runFor(7_000); // more than one heartbeat interval on Home
