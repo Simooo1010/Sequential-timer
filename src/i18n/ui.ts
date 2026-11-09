@@ -162,6 +162,10 @@ export const uiEn = {
   session: {
     title: 'Session',
     untitled: 'Untitled session',
+    alert: {
+      title: 'Activity finished',
+      body: '“{{name}}” has ended.',
+    },
     meta: '{{title}} · {{position}} of {{count}}',
     work: 'Focus',
     break: 'Break',
@@ -482,6 +486,10 @@ export const uiIt: Widen<typeof uiEn> = {
   session: {
     title: 'Sessione',
     untitled: 'Sessione senza titolo',
+    alert: {
+      title: 'Attività finita',
+      body: '“{{name}}” è terminata.',
+    },
     meta: '{{title}} · {{position}} di {{count}}',
     work: 'Focus',
     break: 'Pausa',
