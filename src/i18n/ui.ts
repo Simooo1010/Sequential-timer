@@ -200,6 +200,15 @@ export const uiEn = {
     noActive: 'No session is running.',
     noActiveBody: 'Start a session from the planning screen.',
     goPlan: 'Plan a session',
+    compact: {
+      open: 'Compact view',
+      back: 'Open full app',
+      title: 'Compact view',
+      waiting: 'Activity finished. Open the full app to continue.',
+      finished: 'The session is over.',
+      recovery: 'Open the full app to continue the session.',
+      failed: 'The window could not change. Try again.',
+    },
     commandFailed: 'The change could not be saved, so it was not applied. Try again.',
     staleSession: 'This session changed in another tab. The screen now shows the saved state.',
     handoff: {
@@ -536,6 +545,15 @@ export const uiIt: Widen<typeof uiEn> = {
     noActive: 'Nessuna sessione in corso.',
     noActiveBody: 'Avvia una sessione dalla schermata di pianificazione.',
     goPlan: 'Pianifica una sessione',
+    compact: {
+      open: 'Vista compatta',
+      back: 'Apri l’app completa',
+      title: 'Vista compatta',
+      waiting: 'Attività finita. Apri l’app completa per continuare.',
+      finished: 'La sessione è finita.',
+      recovery: 'Apri l’app completa per continuare la sessione.',
+      failed: 'Non è stato possibile cambiare la finestra. Riprova.',
+    },
     commandFailed: 'Non è stato possibile salvare la modifica, quindi non è stata applicata. Riprova.',
     staleSession: 'Questa sessione è cambiata in un’altra scheda. Lo schermo mostra ora lo stato salvato.',
     handoff: {
