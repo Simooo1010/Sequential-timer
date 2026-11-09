@@ -54,3 +54,16 @@ What runs where. `PENDING` items need the owner's real devices.
 | Placeholder page, i18n detection | Yes | Yes: EN and IT, no service worker registered | PENDING | PENDING |
 
 Not tested in step 2: a real crash during a transaction, storage quota errors, private browsing modes, Firefox and Edge.
+
+## Step 3e activity-end alerts: test status and known gaps (2026-11-09)
+
+| Area | Node unit tests | Real browser (Playwright, Chromium) | WebView2 (Windows app) | Safari on iPhone |
+| --- | --- | --- | --- | --- |
+| Alert decision (`shouldAlert`, `CrossingAlerts`: once per crossing, kept until stored) | Yes | Yes, with counting stubs for `AudioContext` and `Notification` | PENDING (step 4) | PENDING |
+| Tone (WebAudio, one context started on the Start session click) | No | Stub only: real audio output is not checked | PENDING | PENDING: **owner check — does the tone play?** |
+| Notification (Notification API, permission asked on Start session) | No | Stub only | PENDING | PENDING: only for a Home Screen web app (iOS 16.4+); a normal Safari tab may show none |
+
+Known gaps for device QA:
+- **S1 residual:** a device sleep shorter than 65 s can give one late alert when the app wakes. A longer sleep or a closed app gives none.
+- **S2:** iPhone Safari plays audio only from a context started by a user gesture. The app starts it on the Start session click; this is not verified on a real iPhone. If the sound switch is turned on later during a session, the tone may stay silent until the next Start session.
+- Background tabs: Chrome slows timers in hidden tabs (about once per minute after 5 minutes hidden). The alert can then come up to about a minute late. Not reproduced in tests.

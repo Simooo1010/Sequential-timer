@@ -5,13 +5,13 @@ import { expect, test, type Page } from '@playwright/test';
 
 declare global {
   interface Window {
-    __alerts: { tones: number; notifications: string[]; permissionRequests: number };
+    __alerts: { tones: number; contexts: number; notifications: string[]; permissionRequests: number };
   }
 }
 
 async function stubAlerts(page: Page, permission: NotificationPermission): Promise<void> {
   await page.addInitScript((perm) => {
-    window.__alerts = { tones: 0, notifications: [], permissionRequests: 0 };
+    window.__alerts = { tones: 0, contexts: 0, notifications: [], permissionRequests: 0 };
     class FakeParam {
       value = 0;
       setValueAtTime() {
@@ -35,13 +35,21 @@ async function stubAlerts(page: Page, permission: NotificationPermission): Promi
         return undefined;
       }
     }
+    // One tone = two beeps (two oscillators). The context itself is shared and created at Start.
+    let beeps = 0;
     class FakeAudioContext {
       currentTime = 0;
       destination = {};
+      state = 'running';
       constructor() {
-        window.__alerts.tones += 1;
+        window.__alerts.contexts += 1;
+      }
+      resume() {
+        return Promise.resolve();
       }
       createOscillator() {
+        beeps += 1;
+        window.__alerts.tones = Math.floor(beeps / 2);
         return new FakeNode();
       }
       createGain() {
@@ -85,6 +93,8 @@ async function startOneStep(page: Page, seconds: string, mode: 'Manual' | 'Autom
   await page.getByRole('button', { name: mode }).click();
   await page.getByRole('button', { name: 'Start session' }).click();
   await expect(page).toHaveURL(/#\/session$/);
+  // The session screen has loaded (and checked recovery) before the test moves the clock.
+  await expect(page.getByRole('timer').first()).toBeVisible();
 }
 
 const alerts = (page: Page) => page.evaluate(() => window.__alerts);
@@ -95,10 +105,12 @@ test('asks for notification permission at session start, then plays a tone and n
   await startOneStep(page, '20', 'Manual', 2);
   expect((await alerts(page)).permissionRequests).toBe(1);
   expect((await alerts(page)).tones).toBe(0);
+  expect((await alerts(page)).contexts).toBe(1); // audio started inside the Start click (iPhone Safari)
   await page.clock.runFor(21_000);
   await expect(page.getByText('Activity finished').first()).toBeVisible();
   const a = await alerts(page);
   expect(a.tones).toBe(1);
+  expect(a.contexts).toBe(1); // the end tone reuses the context from the Start click
   expect(a.notifications).toEqual(['Activity finished']);
 });
 
@@ -126,13 +138,20 @@ test('the Sound and Notifications switches turn each alert off', async ({ page }
   expect(a.tones).toBe(0);
 });
 
-test('no invented alerts for activities that ended while the app was closed', async ({ page }) => {
+test('no invented alerts for activities that ended while the app was closed', async ({ page: first }) => {
+  let page = first;
   await stubAlerts(page, 'granted');
   await page.clock.install();
   await startOneStep(page, '30', 'Automatic', 3);
   await page.clock.runFor(6_000);
-  await page.clock.setSystemTime(Date.now() + 10 * 60_000); // "closed" for 10 minutes
-  await page.reload();
+  // Really close the app (no page left running), then open it 10 minutes later.
+  const at = await page.evaluate(() => Date.now());
+  const context = page.context();
+  await page.close();
+  page = await context.newPage();
+  await stubAlerts(page, 'granted');
+  await page.clock.install({ time: at + 10 * 60_000 });
+  await page.goto('/#/session');
   const dialog = page.getByRole('dialog', { name: 'Welcome back' });
   await dialog.getByRole('radio', { name: /Apply estimated time/ }).click();
   await dialog.getByRole('button', { name: 'Continue' }).click();

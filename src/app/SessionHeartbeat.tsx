@@ -5,7 +5,7 @@ import { advance } from '../engine/session';
 import { assessRecovery } from '../engine/recovery';
 import { GUEST, commitResult } from '../storage';
 import { LAST_SEEN_INTERVAL_MS, crossed, crossingAt, needsRecoveryPrompt, recoveryReference } from '../features/session/sessionModel';
-import { alertActivityEnd, shouldAlert } from '../features/session/alerts';
+import { CrossingAlerts, alertActivityEnd, crossingKey } from '../features/session/alerts';
 import { usePreferences } from './PreferencesContext';
 import { onSessionScreenClosed, sessionScreenOpen } from './sessionScreenOpen';
 import { recoveryGate, setRecoveryGate } from './recoveryGate';
@@ -95,6 +95,7 @@ export function SessionHeartbeat() {
       }
     };
     let crossingTimer = 0;
+    const alerts = new CrossingAlerts();
     // Store an automatic crossing at zero. Alert only when this write stored it
     // and the end was seen while the app was running (not after sleep or closure).
     const storeCrossing = async (now: number, previous: number) => {
@@ -103,11 +104,14 @@ export function SessionHeartbeat() {
       if (isStopped() || !active || sessionScreenOpen()) return;
       const next = advance(active.session, { now, newId });
       if (!crossed(active.session, next)) return;
-      const live = shouldAlert(crossingAt(active.session), now, previous);
+      // "Live" is decided by the first check that sees this crossing and kept until it is stored.
+      const end = crossingAt(active.session);
+      const key = crossingKey(active.session.id, active.session.visits.length, active.session.currentIndex, end);
+      alerts.observe(key, end, now, previous);
       const finished = active.session.plan.activities[active.session.currentIndex];
       // A commit from another screen or tab wins; a stale write is rejected by storage.
       const result = await commitResult(repo, active, { ok: true, session: next });
-      if (result.ok && live && finished && !isStopped()) onEnd.current(finished);
+      if (result.ok && alerts.stored(key) && finished && !isStopped()) onEnd.current(finished);
     };
     const timer = window.setInterval(() => {
       const previous = tickAlive();

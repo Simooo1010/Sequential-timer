@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { emptyDraft, planFromDraft } from '../../domain/validation';
 import { startSession } from '../../engine/session';
 import { StorageError, startAndStore } from '../../storage';
-import { requestNotificationPermission } from '../session/alerts';
+import { primeAudio, requestNotificationPermission } from '../session/alerts';
 import { usePreferences } from '../../app/PreferencesContext';
 import type { Draft, DraftActivity, TransitionMode } from '../../domain/schema';
 import { useStorage } from '../../app/StorageContext';
@@ -462,6 +462,8 @@ export function PlanningScreen() {
                 setStartError(null);
                 // Ask for notification permission in context (this click). The answer never blocks the start.
                 if (preferences.notifications) void requestNotificationPermission();
+                // Start audio inside this click, so the end tone can play on iPhone Safari.
+                if (preferences.sound) primeAudio();
                 // Store first, then show: the session screen opens only after the session is stored.
                 const begin = async () => {
                   const deviceId = await storage.storage.deviceId(newId);

@@ -7,7 +7,7 @@ import { GUEST, StorageError, commitResult, type VersionedSession } from '../../
 import { useStorage } from '../../app/StorageContext';
 import { LAST_SEEN_INTERVAL_MS, crossed, crossingAt, needsRecoveryPrompt, recoveryReference } from './sessionModel';
 import { recoveryGate, setRecoveryGate } from '../../app/recoveryGate';
-import { shouldAlert } from './alerts';
+import { CrossingAlerts, crossingKey } from './alerts';
 import { markSessionScreenOpen } from '../../app/sessionScreenOpen';
 
 const TICK_MS = 250;
@@ -142,6 +142,7 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
     if (!sessionId || waitingForRecovery) return;
     // The time of the previous check: the end is seen "live" only while the screen keeps running.
     let lastTick = Date.now();
+    const alerts = new CrossingAlerts();
     const timer = window.setInterval(() => {
       const at = Date.now();
       const previousTick = lastTick;
@@ -149,12 +150,16 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
       setNow(at);
       const base = storedRef.current;
       if (base && crossed(base.session, advance(base.session, ctxAt(at)))) {
-        // Alert only when the end is seen live (not after sleep or a background pause).
-        const live = shouldAlert(crossingAt(base.session), at, previousTick);
+        // "Live" is decided by the first tick that sees this crossing and kept until it is stored.
+        const end = crossingAt(base.session);
+        const key = crossingKey(base.session.id, base.session.visits.length, base.session.currentIndex, end);
+        alerts.observe(key, end, at, previousTick);
         const finished = base.session.plan.activities[base.session.currentIndex];
         void commit(
           (s, ctx) => ({ ok: true, session: advance(s, ctx) }),
-          live && finished ? () => onEndRef.current?.(finished) : undefined,
+          () => {
+            if (alerts.stored(key) && finished) onEndRef.current?.(finished);
+          },
         );
       }
     }, TICK_MS);

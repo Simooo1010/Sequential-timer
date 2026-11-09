@@ -27,16 +27,72 @@ export function shouldAlert(crossingAt: number, seenAt: number, previousCheckAt:
   return crossingAt >= previousCheckAt && seenAt >= crossingAt && seenAt - previousCheckAt <= MAX_LIVE_GAP_MS;
 }
 
+/**
+ * Decides "live" once per crossing and keeps it until that crossing is stored
+ * (review of PR #26). A tick that sees the crossing may not store it (a save
+ * is still running, or it fails); a later tick must not then count the same
+ * end as "seen late" and drop its alert. At most one alert per crossing.
+ */
+export class CrossingAlerts {
+  private key: string | null = null;
+  private live = false;
+  private alerted = false;
+
+  /** Record that a check saw this crossing. The first check for a key decides. */
+  observe(key: string, crossingAt: number, seenAt: number, previousCheckAt: number): void {
+    if (key === this.key) return;
+    this.key = key;
+    this.live = shouldAlert(crossingAt, seenAt, previousCheckAt);
+    this.alerted = false;
+  }
+
+  /** The crossing with this key was stored. True once, when its alert should play. */
+  stored(key: string): boolean {
+    if (key !== this.key || !this.live || this.alerted) return false;
+    this.alerted = true;
+    return true;
+  }
+}
+
+/** Identifies one crossing: the session, the visit that reaches zero and when. */
+export function crossingKey(sessionId: string, visitCount: number, currentIndex: number, at: number): string {
+  return `${sessionId}:${String(visitCount)}:${String(currentIndex)}:${String(at)}`;
+}
+
 type AudioContextCtor = new () => AudioContext;
+
+let sharedAudio: AudioContext | null = null;
+
+function audioContext(): AudioContext | null {
+  if (sharedAudio) return sharedAudio;
+  // Older Safari only has the prefixed constructor; the types say AudioContext always exists.
+  const w = window as unknown as { AudioContext?: AudioContextCtor; webkitAudioContext?: AudioContextCtor };
+  const Ctor = w.AudioContext ?? w.webkitAudioContext;
+  if (!Ctor) return null;
+  sharedAudio = new Ctor();
+  return sharedAudio;
+}
+
+/**
+ * Create and resume the one audio context inside a user gesture (the Start
+ * session click). iPhone Safari keeps audio silent unless the context was
+ * started by a gesture; the end tone then reuses this context.
+ */
+export function primeAudio(): void {
+  try {
+    const ctx = audioContext();
+    if (ctx && ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
+  } catch {
+    // Audio is optional.
+  }
+}
 
 /** Two short, soft beeps. Fails silently when audio is not available or not allowed. */
 export function playEndTone(): void {
   try {
-    // Older Safari only has the prefixed constructor; the types say AudioContext always exists.
-    const w = window as unknown as { AudioContext?: AudioContextCtor; webkitAudioContext?: AudioContextCtor };
-    const Ctor = w.AudioContext ?? w.webkitAudioContext;
-    if (!Ctor) return;
-    const ctx = new Ctor();
+    const ctx = audioContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
     const beep = (start: number) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -51,9 +107,6 @@ export function playEndTone(): void {
     };
     beep(0);
     beep(0.35);
-    window.setTimeout(() => {
-      void ctx.close().catch(() => undefined);
-    }, 1_500);
   } catch {
     // Audio is optional.
   }
