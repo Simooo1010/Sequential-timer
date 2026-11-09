@@ -23,6 +23,12 @@ jobs:
       - run: npm ci
       - name: Rust toolchain version
         run: rustc --version && cargo --version
+      - name: Rust format check
+        working-directory: src-tauri
+        run: cargo fmt --check
+      - name: Rust unit tests
+        working-directory: src-tauri
+        run: cargo test --locked
       - name: Clippy (Windows target)
         working-directory: src-tauri
         run: cargo clippy --all-targets --locked -- -D warnings
