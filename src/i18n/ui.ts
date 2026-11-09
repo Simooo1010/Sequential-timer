@@ -35,6 +35,7 @@ export const uiEn = {
     active: {
       title: 'Session in progress: {{title}}',
       continue: 'Continue session',
+      recoveryPending: 'The app was closed or the device was asleep. Open the session to choose how to continue.',
     },
     title: 'Your focus so far',
     newSession: 'New session',
@@ -162,6 +163,17 @@ export const uiEn = {
   session: {
     title: 'Session',
     untitled: 'Untitled session',
+    upcoming: {
+      open: 'Edit upcoming activities',
+      title: 'Upcoming activities',
+      intro: 'Changes apply to this session only. Activities already done and the saved sequence do not change.',
+      close: 'Done',
+      empty: 'No activities after this one. Add one below.',
+      add: 'Add an activity',
+      done: 'Already done',
+      doneHint: 'An activity that already ran in this session can be moved, but not edited or deleted.',
+      saved: '“{{name}}” saved.',
+    },
     alert: {
       title: 'Activity finished',
       body: '“{{name}}” has ended.',
@@ -359,6 +371,7 @@ export const uiIt: Widen<typeof uiEn> = {
     active: {
       title: 'Sessione in corso: {{title}}',
       continue: 'Continua la sessione',
+      recoveryPending: 'L’app era chiusa o il dispositivo era in sospensione. Apri la sessione per scegliere come continuare.',
     },
     title: 'Il tuo focus finora',
     newSession: 'Nuova sessione',
@@ -486,6 +499,17 @@ export const uiIt: Widen<typeof uiEn> = {
   session: {
     title: 'Sessione',
     untitled: 'Sessione senza titolo',
+    upcoming: {
+      open: 'Modifica le prossime attività',
+      title: 'Prossime attività',
+      intro: 'Le modifiche valgono solo per questa sessione. Le attività già svolte e la sequenza salvata non cambiano.',
+      close: 'Fatto',
+      empty: 'Nessuna attività dopo questa. Aggiungine una qui sotto.',
+      add: 'Aggiungi un’attività',
+      done: 'Già svolta',
+      doneHint: 'Un’attività già svolta in questa sessione si può spostare, ma non modificare né eliminare.',
+      saved: '“{{name}}” salvata.',
+    },
     alert: {
       title: 'Attività finita',
       body: '“{{name}}” è terminata.',

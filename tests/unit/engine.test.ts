@@ -460,6 +460,19 @@ describe('editing upcoming activities', () => {
     expect(editUpcoming(s, [], clock.ctx)).toEqual({ ok: false, error: 'invalid-edit' });
     expect(editUpcoming(s, [activity(70, 5), ...s.plan.activities.slice(1)], clock.ctx).ok).toBe(true);
   });
+
+  it('an upcoming activity with a visit can be moved but not edited (step 3f review N1)', () => {
+    const clock = new FakeClock();
+    let s = start(plan([60, 30, 20], 'automatic'), clock);
+    s = must(skip(s, clock.tick(S).ctx)); // activity 2 gets a visit
+    s = must(back(s, clock.tick(S).ctx)); // back to activity 1
+    const [, a2, a3] = s.plan.activities;
+    if (!a2 || !a3) throw new Error('fixture');
+    expect(editUpcoming(s, [{ ...a2, name: 'Changed' }, a3], clock.ctx)).toEqual({ ok: false, error: 'invalid-edit' });
+    expect(editUpcoming(s, [{ ...a2, durationSeconds: 99 }, a3], clock.ctx)).toEqual({ ok: false, error: 'invalid-edit' });
+    expect(editUpcoming(s, [a3, a2], clock.ctx).ok).toBe(true); // moving is allowed
+    expect(editUpcoming(s, [a2, { ...a3, name: 'Fine' }], clock.ctx).ok).toBe(true); // never visited: editable
+  });
 });
 
 describe('dashboard-ready session shape', () => {
