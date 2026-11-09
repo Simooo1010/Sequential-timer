@@ -67,3 +67,4 @@ Known gaps for device QA:
 - **S1 residual:** a device sleep shorter than 65 s can give one late alert when the app wakes. A longer sleep or a closed app gives none.
 - **S2:** iPhone Safari plays audio only from a context started by a user gesture. The app starts it on the Start session click; this is not verified on a real iPhone. If the sound switch is turned on later during a session, the tone may stay silent until the next Start session.
 - Background tabs: Chrome slows timers in hidden tabs (about once per minute after 5 minutes hidden). The alert can then come up to about a minute late. Not reproduced in tests.
+- When one stored change passes several activities at once (automatic mode, for example after a long background delay), only one alert plays, for the first activity that finished.
