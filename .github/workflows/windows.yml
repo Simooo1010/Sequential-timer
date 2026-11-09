@@ -1,0 +1,33 @@
+name: Windows app
+
+# Builds the UNSIGNED Windows installer (Tauri 2) for the owner's personal use.
+# Owner decision 2026-11-08: free GitHub Actions minutes only, no code signing,
+# no public release, no release assets. No secrets are used.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Rust toolchain version
+        run: rustc --version && cargo --version
+      - name: Clippy (Windows target)
+        working-directory: src-tauri
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Build unsigned installers (NSIS and MSI)
+        run: npx tauri build --ci
+      - name: List built installers
+        shell: pwsh
+        run: Get-ChildItem -Recurse src-tauri/target/release/bundle -Include *.exe,*.msi | Select-Object FullName, Length
