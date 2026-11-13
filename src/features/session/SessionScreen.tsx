@@ -144,7 +144,7 @@ function CompactButton() {
     setFailed(false);
     enterCompact().then(
       () => {
-        void navigate('/compact');
+        void navigate('/compact', { replace: true });
       },
       () => {
         setFailed(true);
