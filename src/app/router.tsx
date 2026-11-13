@@ -7,6 +7,7 @@ import { DashboardScreen } from '../features/dashboard/DashboardScreen';
 import { HistoryScreen } from '../features/history/HistoryScreen';
 import { PlanningScreen } from '../features/planning/PlanningScreen';
 import { SessionScreen } from '../features/session/SessionScreen';
+import { CompactScreen } from '../features/session/CompactScreen';
 
 /**
  * Hash routes: they need no server rewrite (vercel.json stays unchanged) and
@@ -14,6 +15,8 @@ import { SessionScreen } from '../features/session/SessionScreen';
  */
 export function createAppRouter() {
   return createHashRouter([
+    // Compact view (step 4b): no header or navigation, for the small always-on-top window.
+    { path: 'compact', element: <CompactScreen /> },
     {
       element: <AppShell />,
       children: [

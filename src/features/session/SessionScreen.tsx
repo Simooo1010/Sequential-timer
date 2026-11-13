@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Activity } from '../../domain/schema';
 import { addTime, back, endEarly, pause, restart, resume, skip, startNext } from '../../engine/session';
@@ -13,6 +13,8 @@ import { useSessionController } from './useSessionController';
 import { UpcomingEditor } from './UpcomingEditor';
 import { alertActivityEnd } from './alerts';
 import { usePreferences } from '../../app/PreferencesContext';
+import { currentRuntime } from '../../platform/runtime';
+import { enterCompact } from '../../platform/compactWindow';
 
 export function SessionScreen() {
   const { t } = useTranslation();
@@ -87,6 +89,7 @@ export function SessionScreen() {
         <Icon name="edit" />
         {t('ui.session.upcoming.open')}
       </button>
+      <CompactButton />
     </div>
   );
 
@@ -127,6 +130,34 @@ export function SessionScreen() {
         onEnd={() => { run(endEarly); }}
       />
       {upcoming}
+    </>
+  );
+}
+
+/** Step 4b: only the Windows app has the compact always-on-top view. */
+function CompactButton() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [failed, setFailed] = useState(false);
+  if (currentRuntime() !== 'tauri') return null;
+  const open = () => {
+    setFailed(false);
+    enterCompact().then(
+      () => {
+        void navigate('/compact');
+      },
+      () => {
+        setFailed(true);
+      },
+    );
+  };
+  return (
+    <>
+      <button type="button" className="btn btn-plain sm" onClick={open}>
+        <Icon name="minimize" />
+        {t('ui.session.compact.open')}
+      </button>
+      {failed && <p role="alert">{t('ui.session.compact.failed')}</p>}
     </>
   );
 }

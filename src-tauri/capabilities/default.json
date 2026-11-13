@@ -1,7 +1,17 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissions for the main window: core defaults only.",
-  "windows": ["main"],
-  "permissions": ["core:default"]
+  "description": "Permissions for the main window: core defaults, plus the window changes for the compact view (step 4b).",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-set-size",
+    "core:window:allow-set-min-size",
+    "core:window:allow-set-position",
+    "core:window:allow-set-always-on-top",
+    "core:window:allow-maximize",
+    "core:window:allow-unmaximize"
+  ]
 }
