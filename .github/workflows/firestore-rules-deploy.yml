@@ -45,6 +45,8 @@ jobs:
 
   deploy:
     needs: test
+    # Deploy only from main, also when started by hand on another branch.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
