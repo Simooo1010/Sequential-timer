@@ -11,3 +11,7 @@ test-results/
 *.log
 .DS_Store
 *.tsbuildinfo
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.firebase/

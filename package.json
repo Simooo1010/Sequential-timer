@@ -14,10 +14,12 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:browser": "npm run build && playwright test --trace off",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test:rules": "firebase emulators:exec --only firestore --project sequential-timer-3e8b8 \"vitest run --config vitest.rules.config.ts\""
   },
   "dependencies": {
     "@tauri-apps/api": "2.12.4",
+    "firebase": "13.3.0",
     "i18next": "27.0.1",
     "idb": "8.0.4",
     "react": "19.3.1",
@@ -35,6 +37,7 @@
     "eslint": "10.14.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "fake-indexeddb": "6.2.7",
+    "firebase-tools": "15.36.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.1",
     "vite": "8.3.6",
