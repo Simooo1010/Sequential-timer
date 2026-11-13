@@ -32,7 +32,7 @@ service cloud.firestore {
       return d.keys().hasOnly(['payload', 'revision', 'deleted', 'deviceId', 'updatedAt'])
         && d.keys().hasAll(['payload', 'revision', 'deleted', 'deviceId', 'updatedAt'])
         && d.payload is string
-        && d.payload.size() <= 200000
+        && d.payload.size() <= 900000
         && d.revision is int
         && d.deleted is bool
         && (d.deleted == (d.payload.size() == 0))
