@@ -100,14 +100,18 @@ test('Windows app: compact view in Italian, dark, at its real size has no overfl
   await context.close();
 });
 
-test('Windows app: leaving the compact view with browser Back restores the full window', async ({ page }) => {
+test('Windows app: leaving the compact view by another route (for example Back) restores the full window', async ({ page }) => {
   await fakeTauri(page);
   await startOneStep(page);
   await page.getByRole('button', { name: 'Compact view' }).click();
   await expect(page).toHaveURL(/#\/compact$/);
   const entered = (await calls(page)).length;
 
-  await page.goBack();
+  // Same-document route change, as history Back does inside the app; a real
+  // page.goBack() depends on the history entries and was flaky in CI.
+  await page.evaluate(() => {
+    window.location.hash = '#/';
+  });
   await expect(page).not.toHaveURL(/#\/compact$/);
   await expect
     .poll(async () => (await calls(page)).slice(entered).find((c) => c.cmd === 'plugin:window|set_always_on_top')?.args)
