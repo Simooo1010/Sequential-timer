@@ -37,9 +37,14 @@ export function CompactScreen() {
   const exited = useRef(false);
   useEffect(
     () => () => {
-      if (!exited.current && currentRuntime() === 'tauri') {
-        exitCompact().catch(() => undefined);
-      }
+      if (exited.current || currentRuntime() !== 'tauri') return;
+      // Check after the route change settles: a StrictMode re-mount in dev
+      // keeps the hash on #/compact and must not exit compact mode.
+      setTimeout(() => {
+        if (!window.location.hash.startsWith('#/compact')) {
+          exitCompact().catch(() => undefined);
+        }
+      }, 0);
     },
     [],
   );
