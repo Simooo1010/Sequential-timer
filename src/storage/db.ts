@@ -368,14 +368,65 @@ class SessionRepository {
   }
 }
 
+/** What `addRecords` reads: the valid stored records and the IDs of damaged ones. */
+export interface StoredData {
+  sequences: Sequence[];
+  sessions: Session[];
+  invalidIds: Set<string>;
+}
+
 export class NamespaceStore {
   readonly sequences: RecordRepository<Sequence>;
   readonly drafts: RecordRepository<Draft>;
   readonly sessions: SessionRepository;
 
-  constructor(db: IDBPDatabase<TimerDB>, readonly ns: Namespace) {
+  constructor(
+    private readonly db: IDBPDatabase<TimerDB>,
+    readonly ns: Namespace,
+  ) {
     this.sequences = new RecordRepository(db, ns, 'sequences', sequenceSchema);
     this.drafts = new RecordRepository(db, ns, 'drafts', draftSchema);
     this.sessions = new SessionRepository(db, ns);
+  }
+
+  /**
+   * Add sequences and finished sessions in one transaction: all or nothing
+   * (backup import). `decide` gets the records stored now, in the same
+   * transaction, and returns the records to add. A record whose ID is
+   * already stored (valid or damaged) is never replaced: the whole write
+   * fails with `invalid-record`, and so does an active session.
+   */
+  async addRecords<R>(decide: (stored: StoredData) => { sequences: Sequence[]; sessions: Session[]; result: R }): Promise<R> {
+    const tx = this.db.transaction(['sequences', 'sessions'], 'readwrite');
+    handled(tx);
+    const sequenceStore = tx.objectStore('sequences');
+    const sessionStore = tx.objectStore('sessions');
+    const storedSequences = await sequenceStore.index('byNamespace').getAll(this.ns);
+    const storedSessions = await sessionStore.index('byNamespace').getAll(this.ns);
+    const seqs = partition(sequenceSchema, storedSequences);
+    const sess = partition(sessionSchema, storedSessions);
+    const taken = new Set([...storedSequences.map((r) => r.id), ...storedSessions.map((r) => r.id)]);
+    let decision: ReturnType<typeof decide>;
+    try {
+      decision = decide({ sequences: seqs.items, sessions: sess.items, invalidIds: new Set([...seqs.invalidIds, ...sess.invalidIds]) });
+      for (const seq of decision.sequences) {
+        const parsed = parseOrThrow(sequenceSchema, seq);
+        if (taken.has(parsed.id)) throw new StorageError('invalid-record');
+        taken.add(parsed.id);
+        await sequenceStore.put({ namespace: this.ns, id: parsed.id, value: parsed });
+      }
+      for (const session of decision.sessions) {
+        const parsed = parseOrThrow(sessionSchema, session);
+        if (isActive(parsed.state) || parsed.endedAt === null || taken.has(parsed.id)) throw new StorageError('invalid-record');
+        taken.add(parsed.id);
+        await sessionStore.put({ namespace: this.ns, id: parsed.id, value: parsed, rev: 0, endedAt: parsed.endedAt });
+      }
+    } catch (error) {
+      tx.abort();
+      await tx.done.catch(() => undefined);
+      throw error;
+    }
+    await tx.done;
+    return decision.result;
   }
 }

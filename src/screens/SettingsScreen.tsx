@@ -6,6 +6,7 @@ import { useDocumentTitle } from '../app/useDocumentTitle';
 import { Icon } from '../app/Icon';
 import { appVersion } from '../platform/version';
 import { currentRuntime } from '../platform/runtime';
+import { DataSection } from '../features/backup/DataSection';
 
 const languageOptions: readonly LanguagePreference[] = ['device', 'en', 'it'];
 
@@ -56,6 +57,8 @@ export function SettingsScreen() {
           {t('ui.settings.language.deviceHint', { language: t(`ui.settings.language.${deviceLanguage}`) })}
         </p>
       </section>
+
+      <DataSection />
 
       <section className="card stack" aria-labelledby={aboutLabel}>
         <h2 className="h2" id={aboutLabel}>
