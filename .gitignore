@@ -8,6 +8,7 @@ test-results/
 .env
 .env.*
 !.env.example
+!.env.emulator
 *.log
 .DS_Store
 *.tsbuildinfo

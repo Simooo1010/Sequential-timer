@@ -8,6 +8,11 @@ Project: `sequential-timer-3e8b8` (Spark plan, no billing). Only this project is
 - The tests use emulator mock identities. They make no connection to the real project and need no credentials.
 - CI runs the same command in the `firestore-rules` job (`.github/workflows/ci.yml`).
 
+## Accounts in the app (step 5c)
+
+- Build variables `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` (see `.env.example`). They are the public web app config from the Firebase console, not secrets. Without them the app builds with accounts off. They are not set anywhere yet (no Vercel environment variable is approved).
+- `npm run test:accounts` starts the Auth and Firestore emulators and runs `tests/accounts/` with Playwright against `vite --mode emulator` (`.env.emulator`). CI runs it in the `accounts` job.
+
 ## Data layout and rules (`firestore.rules`)
 
 `users/{uid}/sequences/{id}` and `users/{uid}/sessions/{id}`. One document per synced record: `payload` (the record as JSON text, checked again by the app when read; empty for a deletion marker), `revision` (1 on create, +1 on each update), `deleted`, `deviceId`, `updatedAt` (server time). Only the signed-in owner with a verified email can read or write. Every other path is denied.

@@ -224,3 +224,22 @@ describe('NamespaceStore.addRecords (atomic import)', () => {
     expect((await storage.namespace('account:u1').sequences.list()).items).toEqual([]);
   });
 });
+
+describe('copyGuestData', () => {
+  it('copies guest data into an account once, and keeps the guest data', async () => {
+    const { copyGuestData } = await import('../../src/account/guestCopy');
+    const storage = await openStorage('guest-copy-db');
+    try {
+      await storage.namespace(GUEST).sequences.put(sequence());
+      const first = await copyGuestData(storage, 'user1', idFactory(9000));
+      expect(first.sequenceCounts.added).toBe(1);
+      const second = await copyGuestData(storage, 'user1', idFactory(9100));
+      expect(second.sequenceCounts.duplicates).toBe(1);
+      expect((await storage.namespace('account:user1').sequences.list()).items).toHaveLength(1);
+      expect((await storage.namespace(GUEST).sequences.list()).items).toHaveLength(1);
+      expect((await storage.namespace('account:user2').sequences.list()).items).toEqual([]);
+    } finally {
+      storage.close();
+    }
+  });
+});

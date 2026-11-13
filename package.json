@@ -15,7 +15,8 @@
     "test": "vitest run",
     "test:browser": "npm run build && playwright test --trace off",
     "tauri": "tauri",
-    "test:rules": "firebase emulators:exec --only firestore --project sequential-timer-3e8b8 \"vitest run --config vitest.rules.config.ts\""
+    "test:rules": "firebase emulators:exec --only firestore --project sequential-timer-3e8b8 \"vitest run --config vitest.rules.config.ts\"",
+    "test:accounts": "firebase emulators:exec --only auth,firestore --project sequential-timer-3e8b8 \"playwright test -c playwright.accounts.config.ts --trace off\""
   },
   "dependencies": {
     "@tauri-apps/api": "2.12.4",
