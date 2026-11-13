@@ -323,6 +323,12 @@ export const uiEn = {
       en: 'English',
       it: 'Italiano',
     },
+    about: {
+      label: 'About this app',
+      version: 'Version {{version}}',
+      web: 'Web app',
+      windows: 'Windows app',
+    },
     theme: {
       label: 'Theme',
       body: 'The app follows the light or dark setting of your system.',
@@ -667,6 +673,12 @@ export const uiIt: Widen<typeof uiEn> = {
       deviceHint: 'Ora: {{language}}',
       en: 'English',
       it: 'Italiano',
+    },
+    about: {
+      label: 'Informazioni sull’app',
+      version: 'Versione {{version}}',
+      web: 'App web',
+      windows: 'App per Windows',
     },
     theme: {
       label: 'Tema',

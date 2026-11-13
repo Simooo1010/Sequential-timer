@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Activity } from '../../domain/schema';
@@ -32,10 +32,28 @@ export function CompactScreen() {
   const [windowError, setWindowError] = useState(false);
   useDocumentTitle(t('ui.session.compact.title'));
 
+  // Leaving this route another way (for example browser Back) must not leave
+  // the window small and always on top (step 4b review nit).
+  const exited = useRef(false);
+  useEffect(
+    () => () => {
+      if (exited.current || currentRuntime() !== 'tauri') return;
+      // Check after the route change settles: a StrictMode re-mount in dev
+      // keeps the hash on #/compact and must not exit compact mode.
+      setTimeout(() => {
+        if (!window.location.hash.startsWith('#/compact')) {
+          exitCompact().catch(() => undefined);
+        }
+      }, 0);
+    },
+    [],
+  );
+
   const backToFull = () => {
     setWindowError(false);
     const done = () => {
-      void navigate('/session');
+      exited.current = true;
+      void navigate('/session', { replace: true });
     };
     if (currentRuntime() !== 'tauri') {
       done();

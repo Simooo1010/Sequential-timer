@@ -68,3 +68,16 @@ Known gaps for device QA:
 - **S2:** iPhone Safari plays audio only from a context started by a user gesture. The app starts it on the Start session click; this is not verified on a real iPhone. If the sound switch is turned on later during a session, the tone may stay silent until the next Start session.
 - Background tabs: Chrome slows timers in hidden tabs (about once per minute after 5 minutes hidden). The alert can then come up to about a minute late. Not reproduced in tests.
 - When one stored change passes several activities at once (automatic mode, for example after a long background delay), only one alert plays, for the first activity that finished.
+
+## Step 4 Windows app: test status (2026-11-09)
+
+| Area | Linux cloud session | Windows CI (`windows-latest`) | Owner's Windows PC (WebView2) |
+| --- | --- | --- | --- |
+| Rust shell compiles, clippy, Rust unit test (permission handler) | Yes | Yes (see the `Windows app` workflow logs) | Not needed |
+| Unsigned NSIS and MSI installers are built | No | Yes (build only) | PENDING: install, start, SmartScreen behavior |
+| Service worker off in the app | Chromium with a simulated Tauri global | No | PENDING |
+| Compact view window commands | Chromium with a stub of the Tauri IPC bridge | No | PENDING: always on top, size, return to full app |
+| Activity-end tone and notification | Web tests from step 3e only | No | PENDING: **does the tone play; does a Windows notification show?** |
+| Offline start, data kept after reinstall | No | No | PENDING |
+
+Known gaps: WebView2 may slow timers while the window is minimized or hidden (as in a background browser tab), so an alert can come late [UNVERIFIED]. Closing the compact window closes the app.
