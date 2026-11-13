@@ -93,3 +93,29 @@ test('a file that is not a backup is rejected with a clear message', async ({ pa
   await expect(page.getByRole('alert')).toContainText('This file is not a Sequential timer backup. Nothing was imported.');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test('a record with the same ID but different content is added as a copy; Cancel imports nothing', async ({ page }) => {
+  await seed(page);
+  await page.goto(`${DEV}/#/settings`);
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export to a file' }).click();
+  const text = await (await (await downloadPromise).createReadStream()).toArray().then((chunks) => chunks.map(String).join(''));
+  const edited = text.replace('"Exported plan"', '"Exported plan, edited elsewhere"');
+  expect(edited).not.toBe(text);
+
+  // Cancel first: nothing changes.
+  await importText(page, edited);
+  const dialog = page.getByRole('dialog', { name: 'Import this file?' });
+  await expect(dialog).toContainText('Different from a record with the same ID, added as a copy: 1');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await page.goto(`${DEV}/#/`);
+  await expect(page.getByText('Exported plan, edited elsewhere')).toHaveCount(0);
+
+  await page.goto(`${DEV}/#/settings`);
+  await importText(page, edited);
+  await dialog.getByRole('button', { name: 'Import' }).click();
+  await expect(page.getByRole('status')).toContainText('Copy added: “Exported plan, edited elsewhere”');
+  await page.goto(`${DEV}/#/`);
+  await expect(page.getByText('Exported plan, edited elsewhere')).toBeVisible();
+  await expect(page.getByText('Exported plan', { exact: true })).toBeVisible();
+});
