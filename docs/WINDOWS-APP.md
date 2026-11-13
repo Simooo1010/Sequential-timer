@@ -11,8 +11,8 @@ Status: build step 4, 2026-11-09. For the owner's own Windows 11 PC only. There 
 ## Get the installer
 
 1. On GitHub, open the repository, then **Actions** → **Windows app**.
-2. Open the latest green run for `main` (or for the pull request you want to test).
-3. Download the installer from that run (pending decision Q2: if the run has no download, build it on your PC with `npm ci` and `npm run tauri build`; this needs Rust and the Microsoft C++ Build Tools).
+2. The workflow runs on pull requests and on a manual start (**Run workflow**, choose `main`). It does not run on each push to `main`.
+3. The run does not upload the installer yet (pending decision Q2). Until then, build it on your PC with `npm ci` and `npm run tauri build`; this needs Rust and the Microsoft C++ Build Tools.
 
 ## Install
 
