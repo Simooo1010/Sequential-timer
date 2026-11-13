@@ -137,6 +137,23 @@ describe('record shape and revisions', () => {
     expect((await getDoc(ref(db))).data()?.['payload']).toBe('{"id":"y"}');
   });
 
+  it('an update must keep the record shape', async () => {
+    const db = alice();
+    await setDoc(ref(db), record());
+    await denied(setDoc(ref(db), record(2, { extra: 1 })));
+    await denied(setDoc(ref(db), record(2, { deleted: true })));
+    await denied(setDoc(ref(db), record(2, { updatedAt: new Date(0) })));
+    await denied(updateDoc(ref(db), { revision: 2 }));
+  });
+
+  it('a tombstone can become a record again with the next revision', async () => {
+    const db = alice();
+    await setDoc(ref(db), record());
+    await setDoc(ref(db), record(2, { payload: '', deleted: true }));
+    await setDoc(ref(db), record(3));
+    expect((await getDoc(ref(db))).data()).toMatchObject({ deleted: false, revision: 3 });
+  });
+
   it('the owner can hard-delete own records (account deletion)', async () => {
     const db = alice();
     await setDoc(ref(db), record());
