@@ -17,6 +17,10 @@ Project: `sequential-timer-3e8b8` (Spark plan, no billing). Only this project is
 
 `users/{uid}/sequences/{id}` and `users/{uid}/sessions/{id}`. One document per synced record: `payload` (the record as JSON text, checked again by the app when read; empty for a deletion marker), `revision` (1 on create, +1 on each update), `deleted`, `deviceId`, `updatedAt` (server time). Only the signed-in owner with a verified email can read or write. Every other path is denied. The rules let the owner hard-delete their own records; the app does this only for account deletion (normal deletions are tombstone updates). An update can turn a tombstone back into a record (revision +1), as for any other update.
 
+## Account deletion (step 5e)
+
+Client-side: re-authentication, then `remote.deleteAll()` (all `users/{uid}/sequences|sessions` documents), then local cleanup (optionally keeping the data as guest data), then `deleteUser`. Test: `tests/accounts/delete.spec.ts` and the deletion unit tests in `tests/unit/sync.test.ts`. Limit: a second device still signed in may write again until its ID token expires (about one hour).
+
 ## Rules deploy (owner setup, not done yet)
 
 The workflow `.github/workflows/firestore-rules-deploy.yml` (deploy job runs only on `main`) deploys `firestore.rules` and `firestore.indexes.json` after a merge to `main` that changes them, or when started by hand. It runs the emulator rule tests first. Until the secret below exists, it deploys nothing.
