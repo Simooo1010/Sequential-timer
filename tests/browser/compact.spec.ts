@@ -99,3 +99,17 @@ test('Windows app: compact view in Italian, dark, at its real size has no overfl
   expect(overflow).toBe(false);
   await context.close();
 });
+
+test('Windows app: leaving the compact view with browser Back restores the full window', async ({ page }) => {
+  await fakeTauri(page);
+  await startOneStep(page);
+  await page.getByRole('button', { name: 'Compact view' }).click();
+  await expect(page).toHaveURL(/#\/compact$/);
+  const entered = (await calls(page)).length;
+
+  await page.goBack();
+  await expect(page).not.toHaveURL(/#\/compact$/);
+  await expect
+    .poll(async () => (await calls(page)).slice(entered).find((c) => c.cmd === 'plugin:window|set_always_on_top')?.args)
+    .toMatchObject({ value: false });
+});
