@@ -1,0 +1,38 @@
+import { useTranslation } from 'react-i18next';
+import type { TapeBlockData } from './tapeModel';
+
+/** One block of the tape. Work and break differ by word and pattern, never colour alone. */
+export function TapeBlock({ block, showName }: { block: TapeBlockData; showName?: boolean | undefined }) {
+  const { t } = useTranslation();
+  const word = block.kind === 'break' ? t('ui.session.break') : null;
+  const skipped = block.state === 'skipped' ? t('ui.tape.skipped') : null;
+  return (
+    <li
+      className={`tb ${block.kind === 'break' ? 'tb-break' : 'tb-work'} tb-${block.state}`}
+      style={{ flex: `${Math.max(1, block.seconds / 60)} 1 0` }}
+      aria-current={block.state === 'current' ? 'step' : undefined}
+    >
+      {showName && <span className="tb-name">{block.name}</span>}
+      {(word ?? skipped) && <span className="tb-word">{skipped ?? word}</span>}
+      <span className="sr-only">
+        {block.name}
+        {word ? `, ${word}` : ''}
+        {skipped ? `, ${skipped}` : ''}
+      </span>
+    </li>
+  );
+}
+
+/** The tape: one block per activity, flex-grow = minutes, with an optional playhead. */
+export function Tape({ blocks, size = 'mid', playhead, showNames }: { blocks: readonly TapeBlockData[]; size?: 'thin' | 'mid'; playhead?: number | undefined; showNames?: boolean | undefined }) {
+  return (
+    <div className={`tape tape-${size}`}>
+      <ol className="tape-row">
+        {blocks.map((b) => (
+          <TapeBlock key={b.id} block={b} showName={showNames} />
+        ))}
+      </ol>
+      {playhead !== undefined && <span className="playhead" aria-hidden="true" style={{ left: `${(playhead * 100).toFixed(3)}%` }} />}
+    </div>
+  );
+}
