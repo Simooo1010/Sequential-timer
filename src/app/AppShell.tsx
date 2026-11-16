@@ -1,13 +1,20 @@
 import type { MouseEvent } from 'react';
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { HeaderMenu } from './HeaderMenu';
 import { useStorage } from './StorageContext';
+import { useShortcuts } from './useShortcuts';
 
 /** Header (wordmark, Home and History tabs, menu) and the main region. */
 export function AppShell() {
   const { t } = useTranslation();
   const storage = useStorage();
+  const navigate = useNavigate();
+  useShortcuts({
+    'new-session': () => {
+      void navigate('/plan');
+    },
+  });
   return (
     <div className="app">
       <a className="skip-link" href="#main" onClick={focusMain}>

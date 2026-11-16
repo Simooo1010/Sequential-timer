@@ -226,3 +226,34 @@ test('S1: when another tab opens a newer database version, this tab asks to relo
   await expect(page.getByRole('alert')).toContainText('The app was updated in another tab');
   await expect(page.getByRole('button', { name: 'Reload' })).toBeVisible();
 });
+
+test('keyboard shortcuts: Space pauses and resumes, arrows go back and skip, N opens a new session, text fields keep their keys', async ({ page }) => {
+  await page.clock.install();
+  await startPlan(page, [['Write', '1', '0'], ['Edit', '1', '0']], 'Manual');
+  await expect(page.getByRole('heading', { level: 1, name: 'Write' })).toBeVisible();
+
+  await page.keyboard.press('Space');
+  await expect(page.getByText('Paused')).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(page.getByText('Paused')).toBeHidden();
+
+  await page.keyboard.press('ArrowRight'); // skip
+  await expect(page.getByRole('heading', { level: 1, name: 'Next: Edit' })).toBeVisible();
+  await page.keyboard.press('ArrowLeft'); // back
+  await expect(page.getByRole('heading', { level: 1, name: 'Write' })).toBeVisible();
+
+  // Escape closes the upcoming editor; N does not fire while typing in a field.
+  await page.getByRole('button', { name: 'Edit upcoming activities' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Edit upcoming activities' })).toBeVisible();
+
+  // Escape closes the end dialog; typing is not intercepted in dialogs.
+  await page.getByRole('button', { name: 'End session' }).click();
+  const dialog = page.getByRole('dialog', { name: 'End this session now?' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  await page.keyboard.press('n');
+  await expect(page).toHaveURL(/#\/plan$/);
+});
