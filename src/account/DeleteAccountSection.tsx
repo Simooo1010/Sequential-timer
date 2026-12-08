@@ -3,7 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Icon } from '../app/Icon';
 import { useStorage } from '../app/StorageContext';
 import { useSync } from '../sync/SyncContext';
-import { DELETION_STEPS, runAccountDeletion, type DeletionStep } from './deleteAccount';
+import { DELETION_STEPS, OpenConflictsError, bringDeviceUpToDate, runAccountDeletion, type DeletionStep } from './deleteAccount';
+import { browserStore } from '../app/preferences';
+import { setSyncEnabled } from '../sync/SyncContext';
+import { COLLECTIONS } from '../sync/plan';
+import type { RemoteStore } from '../sync/remote';
 import { authErrorKey } from './errors';
 import type { AccountService, AccountUser } from './service';
 
@@ -80,17 +84,34 @@ function DeleteDialog({ service, user, onClose, onDeleted }: { service: AccountS
         setError(t(`ui.account.error.${authErrorKey(e)}`, { min: 8 }));
         return;
       }
-      sync.setEnabled(false);
-      const remote = user.emailVerified ? await sync.remote() : null;
-      const progress: Record<DeletionStep, StepState> = { cloud: 'waiting', device: 'waiting', identity: 'waiting' };
+      // The verified state can be stale (verified in another tab or device): read it again.
+      const fresh = await service.reload().catch(() => null);
+      const verified = fresh?.emailVerified ?? user.emailVerified;
+      // Stop sync and wait for a running pass, so nothing is uploaded again after the cloud is emptied.
+      const resume = await sync.pause();
+      const progress: Record<DeletionStep, StepState> = { prepare: 'waiting', cloud: 'waiting', device: 'waiting', identity: 'waiting' };
       setSteps({ ...progress });
+      let remote: RemoteStore | null = null;
       const result = await runAccountDeletion(
         {
           storage: storage.storage,
           uid: user.uid,
           keepLocalData: keepLocal,
-          // An unverified account cannot have cloud data: the rules refuse its writes.
-          deleteCloud: () => (remote ? remote.deleteAll() : Promise.resolve(0)),
+          prepare: async () => {
+            // An unverified account cannot have cloud data: the rules refuse its writes.
+            if (!verified) return;
+            remote = await sync.remote();
+            if (!remote) throw new Error('Cloud not available');
+            if (keepLocal) await bringDeviceUpToDate(storage.store, remote);
+          },
+          deleteCloud: async () => {
+            if (!remote) return;
+            await remote.deleteAll();
+            // Status until verified: the cloud must be empty before the identity goes.
+            for (const c of COLLECTIONS) {
+              if ((await remote.list(c, null)).length > 0) throw new Error('Cloud not empty');
+            }
+          },
           deleteIdentity: () => service.deleteIdentity(),
           newId: () => crypto.randomUUID(),
         },
@@ -100,19 +121,33 @@ function DeleteDialog({ service, user, onClose, onDeleted }: { service: AccountS
         },
       );
       if (result.ok) {
+        setSyncEnabled(browserStore(), user.uid, false);
+        resume();
         onDeleted(keepLocal);
         return;
       }
+      // Nothing changes for sync after a failure: the switch keeps its value and sync can run again.
+      resume();
       progress[result.failedStep] = 'failed';
       setSteps({ ...progress });
-      setError(t(`ui.deleteAccount.failed.${result.failedStep}`));
+      const conflicts = result.error instanceof OpenConflictsError ? result.error.count : 0;
+      setError(conflicts > 0 ? t('ui.deleteAccount.failed.conflicts', { count: conflicts }) : t(`ui.deleteAccount.failed.${result.failedStep}`));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <dialog ref={ref} className="dlg" aria-labelledby={`${id}-t`} onClose={onClose}>
+    <dialog
+      ref={ref}
+      className="dlg"
+      aria-labelledby={`${id}-t`}
+      onClose={onClose}
+      onCancel={(e) => {
+        // Esc must not close the dialog while the steps run: the progress would disappear.
+        if (busy) e.preventDefault();
+      }}
+    >
       <form
         noValidate
         className="stack lg"

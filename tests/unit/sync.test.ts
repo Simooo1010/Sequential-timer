@@ -280,3 +280,165 @@ describe('syncErrorCode', () => {
     expect(syncErrorCode(new Error('x'))).toBe('other');
   });
 });
+describe('account deletion', () => {
+  async function setup() {
+    const storage = await openStorage(`delete-db-${String(++n)}`);
+    opened.push(storage);
+    const account = storage.namespace('account:user1');
+    await account.sequences.put(sequence());
+    await account.applySync({ putSequences: [], deleteSequences: [], putSessions: [finished(1)], deleteSessions: [], meta: [{ subkey: 'cursor', data: 5 }] });
+    await account.drafts.put({ schemaVersion: 1, id: testId(50), sequenceId: null, title: '', activities: [], transitionMode: 'manual', updatedAt: 1 });
+    return { storage, account };
+  }
+
+  it('deletes cloud data, moves kept data to guest, clears the account, then deletes the identity', async () => {
+    const { runAccountDeletion } = await import('../../src/account/deleteAccount');
+    const { storage, account } = await setup();
+    const remote = new FakeRemote();
+    remote.put('sequences', sequence(), sequence().id);
+    const order: string[] = [];
+    const result = await runAccountDeletion(
+      {
+        storage,
+        uid: 'user1',
+        keepLocalData: true,
+        deleteCloud: () => remote.deleteAll(),
+        deleteIdentity: () => {
+          order.push('identity');
+          return Promise.resolve();
+        },
+        newId: idFactory(9500),
+      },
+      (step) => order.push(step),
+    );
+    expect(result).toEqual({ ok: true });
+    expect(order).toEqual(['prepare', 'cloud', 'device', 'identity', 'identity']);
+    expect(remote.docs.size).toBe(0);
+    expect((await account.sequences.list()).items).toEqual([]);
+    expect((await account.sessions.listAll()).items).toEqual([]);
+    expect((await account.drafts.list()).items).toEqual([]);
+    expect(await account.readSyncMeta('')).toEqual([]);
+    const guest = storage.namespace('guest');
+    expect((await guest.sequences.list()).items).toEqual([sequence()]);
+    expect((await guest.sessions.history()).items).toHaveLength(1);
+  });
+
+  it('removes local data when not kept, and stops before the identity when a step fails', async () => {
+    const { runAccountDeletion } = await import('../../src/account/deleteAccount');
+    const { storage, account } = await setup();
+    let identityDeleted = false;
+    const failing = await runAccountDeletion({
+      storage,
+      uid: 'user1',
+      keepLocalData: false,
+      deleteCloud: () => Promise.reject(Object.assign(new Error('offline'), { code: 'unavailable' })),
+      deleteIdentity: () => {
+        identityDeleted = true;
+        return Promise.resolve();
+      },
+      newId: idFactory(9600),
+    });
+    expect(failing).toMatchObject({ ok: false, failedStep: 'cloud' });
+    expect(identityDeleted).toBe(false);
+    expect((await account.sequences.list()).items).toHaveLength(1); // nothing removed yet
+    const retry = await runAccountDeletion({
+      storage,
+      uid: 'user1',
+      keepLocalData: false,
+      deleteCloud: () => Promise.resolve(0),
+      deleteIdentity: () => {
+        identityDeleted = true;
+        return Promise.resolve();
+      },
+      newId: idFactory(9600),
+    });
+    expect(retry).toEqual({ ok: true });
+    expect(identityDeleted).toBe(true);
+    expect((await account.sequences.list()).items).toEqual([]);
+    expect((await storage.namespace('guest').sequences.list()).items).toEqual([]);
+  });
+
+  it('refuses to clear an account that has the active session', async () => {
+    const { storage, account } = await setup();
+    await account.sessions.start(must(startSession(plan([60]), { sequenceId: null, deviceId: 'd' }, new FakeClock().ctx)));
+    await expect(storage.namespace('account:user1').deleteAll()).rejects.toMatchObject({ code: 'session-is-active' });
+  });
+});
+
+
+describe('review fixes for #37 (account deletion)', () => {
+  it('with "keep" on, records that exist only in the cloud reach this device before the cloud is emptied', async () => {
+    const { runAccountDeletion, bringDeviceUpToDate } = await import('../../src/account/deleteAccount');
+    const storage = await openStorage(`delete-db-${String(++n)}`);
+    opened.push(storage);
+    const account = storage.namespace('account:user1');
+    const remote = new FakeRemote();
+    // Made on another device, never pulled here.
+    remote.put('sequences', sequence({ title: 'Only in the cloud' }), sequence().id);
+    const result = await runAccountDeletion({
+      storage,
+      uid: 'user1',
+      keepLocalData: true,
+      prepare: () => bringDeviceUpToDate(account, remote),
+      deleteCloud: () => remote.deleteAll(),
+      deleteIdentity: () => Promise.resolve(),
+      newId: idFactory(9700),
+    });
+    expect(result).toEqual({ ok: true });
+    expect((await storage.namespace('guest').sequences.list()).items.map((s) => s.title)).toEqual(['Only in the cloud']);
+  });
+
+  it('an open conflict stops the deletion before the cloud is touched', async () => {
+    const { runAccountDeletion, bringDeviceUpToDate } = await import('../../src/account/deleteAccount');
+    const storage = await openStorage(`delete-db-${String(++n)}`);
+    opened.push(storage);
+    const account = storage.namespace('account:user1');
+    const remote = new FakeRemote();
+    await account.sequences.put(sequence());
+    await runSync(account, remote);
+    await account.sequences.put(sequence({ title: 'Mine' }));
+    remote.put('sequences', sequence({ title: 'Theirs' }), sequence().id);
+    let cloudDeleted = false;
+    const result = await runAccountDeletion({
+      storage,
+      uid: 'user1',
+      keepLocalData: true,
+      prepare: () => bringDeviceUpToDate(account, remote),
+      deleteCloud: () => {
+        cloudDeleted = true;
+        return Promise.resolve();
+      },
+      deleteIdentity: () => Promise.resolve(),
+      newId: idFactory(9800),
+    });
+    expect(result).toMatchObject({ ok: false, failedStep: 'prepare', error: { code: 'open-conflicts', count: 1 } });
+    expect(cloudDeleted).toBe(false);
+  });
+
+  it('pausing sync waits for the running pass and blocks new ones until resumed', async () => {
+    const { SyncGate } = await import('../../src/sync/gate');
+    const gate = new SyncGate();
+    let release: () => void = () => undefined;
+    const order: string[] = [];
+    const running = gate.run(
+      () =>
+        new Promise<void>((resolve) => {
+          release = () => {
+            order.push('pass done');
+            resolve();
+          };
+        }),
+    );
+    const paused = gate.pause().then((resume) => {
+      order.push('paused');
+      return resume;
+    });
+    release();
+    await running;
+    const resume = await paused;
+    expect(order).toEqual(['pass done', 'paused']);
+    expect(await gate.run(() => Promise.resolve('ran'))).toBeNull(); // blocked while paused
+    resume();
+    expect(await gate.run(() => Promise.resolve('ran'))).toBe('ran');
+  });
+});

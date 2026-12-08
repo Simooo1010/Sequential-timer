@@ -445,7 +445,7 @@ export const uiEn = {
     identity: 'The account {{email}} is deleted. You cannot sign in with it again.',
     guest: 'Data you created without an account on this device does not change.',
     keep: 'Keep this account’s data on this device',
-    keepOn: 'Its sequences and history stay here as data without an account.',
+    keepOn: 'Its sequences and history stay here as data without an account. This device first gets the latest version from the cloud. Unsaved planning drafts of this account are deleted.',
     keepOff: 'Its sequences and history are also deleted from this device.',
     password: 'Your password (for your security)',
     typeEmail: 'To confirm, type your email address: {{email}}',
@@ -453,6 +453,7 @@ export const uiEn = {
     confirm: 'Delete account',
     retry: 'Try again',
     step: {
+      prepare: 'Sync stopped and this device up to date',
       cloud: 'Cloud data',
       device: 'Data on this device',
       identity: 'Sign-in account',
@@ -463,6 +464,8 @@ export const uiEn = {
       failed: 'failed',
     },
     failed: {
+      prepare: 'This device could not get the latest version from the cloud (check your connection). Nothing was deleted. Try again.',
+      conflicts: 'Some changes wait for your choice ({{count}}). Resolve them in Sync first, so no version is lost. Nothing was deleted.',
       cloud: 'The cloud data could not be deleted (check your connection). Nothing else changed. Try again.',
       device: 'The data on this device could not be changed. The cloud data is deleted. Try again.',
       identity: 'The sign-in account could not be deleted. Your data is already removed as chosen. Try again; you may need to enter your password again.',
@@ -993,7 +996,7 @@ export const uiIt: Widen<typeof uiEn> = {
     identity: 'L’account {{email}} viene eliminato. Non potrai più accedere con esso.',
     guest: 'I dati creati senza account su questo dispositivo non cambiano.',
     keep: 'Conserva i dati di questo account su questo dispositivo',
-    keepOn: 'Sequenze e cronologia restano qui come dati senza account.',
+    keepOn: 'Sequenze e cronologia restano qui come dati senza account. Prima questo dispositivo riceve dal cloud la versione più recente. Le bozze di pianificazione non salvate di questo account vengono eliminate.',
     keepOff: 'Sequenze e cronologia vengono eliminate anche da questo dispositivo.',
     password: 'La tua password (per sicurezza)',
     typeEmail: 'Per confermare, scrivi il tuo indirizzo email: {{email}}',
@@ -1001,6 +1004,7 @@ export const uiIt: Widen<typeof uiEn> = {
     confirm: 'Elimina account',
     retry: 'Riprova',
     step: {
+      prepare: 'Sincronizzazione fermata e dispositivo aggiornato',
       cloud: 'Dati nel cloud',
       device: 'Dati su questo dispositivo',
       identity: 'Account di accesso',
@@ -1011,6 +1015,8 @@ export const uiIt: Widen<typeof uiEn> = {
       failed: 'non riuscito',
     },
     failed: {
+      prepare: 'Questo dispositivo non ha potuto ricevere dal cloud la versione più recente (controlla la connessione). Non è stato eliminato nulla. Riprova.',
+      conflicts: 'Alcune modifiche aspettano una tua scelta ({{count}}). Risolvile prima in Sincronizzazione, così nessuna versione va persa. Non è stato eliminato nulla.',
       cloud: 'Non è stato possibile eliminare i dati nel cloud (controlla la connessione). Nient’altro è cambiato. Riprova.',
       device: 'Non è stato possibile modificare i dati su questo dispositivo. I dati nel cloud sono eliminati. Riprova.',
       identity: 'Non è stato possibile eliminare l’account di accesso. I dati sono già stati rimossi come scelto. Riprova; potrebbe servire di nuovo la password.',
