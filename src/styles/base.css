@@ -2133,3 +2133,72 @@ textarea.inp {
 .cmp-strip-break .tape-thin .tb-current {
   background: repeating-linear-gradient(135deg, var(--break-tint) 0 4px, var(--break-hatch) 4px 6px);
 }
+
+/* Tape UI step 9: phones (design spec B4). The wipe runs from the left on
+   wide screens and from the bottom below 768 px; the plan tape turns
+   vertical below 640 px (height is time); navigation moves to a bottom bar. */
+.stage-over {
+  clip-path: inset(0 var(--wipe-rest, 100%) 0 0);
+}
+@media (max-width: 767px) {
+  .stage-over {
+    clip-path: inset(var(--wipe-rest, 100%) 0 0 0);
+  }
+  .ah {
+    padding: var(--space-12) var(--gutter-mobile);
+  }
+  .ah .tabs {
+    position: fixed;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    z-index: 12;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 4px;
+    background: var(--canvas);
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius-pill);
+  }
+  .app main {
+    padding-bottom: 76px;
+  }
+  .toast {
+    bottom: 76px;
+  }
+}
+@media (max-width: 639px) {
+  .ptape {
+    flex-direction: column;
+    height: auto;
+  }
+  .ptape-li {
+    flex: none !important;
+    height: clamp(52px, calc(var(--min, 1) * 7px), 280px);
+  }
+  .pblock {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+  .pb-foot {
+    margin-top: 0;
+    margin-left: auto;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .pb-min {
+    font-size: 30px;
+  }
+  .pb-min.sm {
+    font-size: 22px;
+  }
+  .ptape-w {
+    padding-bottom: 0;
+  }
+  .ptape-w .ruler {
+    display: none;
+  }
+}

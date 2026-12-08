@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Activity } from '../../domain/schema';
@@ -202,7 +202,7 @@ function Stage({ view }: { view: SessionView }) {
   // h:mm:ss needs a smaller size than mm:ss to fit the stage width.
   const long = seconds >= 3600;
   const layer = (hidden: boolean) => (
-    <div className={`stage-layer${hidden ? ' stage-over' : ''}`} aria-hidden={hidden ? true : undefined} style={hidden ? { clipPath: `inset(0 ${((1 - fraction) * 100).toFixed(3)}% 0 0)` } : undefined}>
+    <div className={`stage-layer${hidden ? ' stage-over' : ''}`} aria-hidden={hidden ? true : undefined} style={hidden ? ({ '--wipe-rest': `${((1 - fraction) * 100).toFixed(3)}%` } as CSSProperties) : undefined}>
       <span className="stage-label">{label}</span>
       {hidden ? <div className="title">{view.current.name}</div> : <h1 className="title">{view.current.name}</h1>}
       {hidden ? <div className={`cd${long ? ' cd-long' : ''}`}>{formatCountdown(seconds)}</div> : <Countdown seconds={seconds} kind={kind} long={long} />}
