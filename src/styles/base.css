@@ -1303,6 +1303,11 @@ textarea.inp {
   padding: 0;
   border-radius: 5px;
 }
+/* The playhead lives inside the current block and reaches above and below it. */
+.tb-current {
+  overflow: visible;
+  z-index: 1;
+}
 .tb-done {
   background: var(--ink);
   color: var(--canvas);
@@ -2219,17 +2224,26 @@ textarea.inp {
   color: var(--canvas);
 }
 
-/* Paused: the hatch has canvas stripes, so canvas text vanished on them.
-   Light uses ink text (15.5:1 on ivory, 3.7:1 on red, large text only). */
-@media (prefers-color-scheme: light) {
+/* Paused: a hatch of red on ivory. Text must stay readable on both stripes.
+   Light: ink text (15.5:1 on ivory, 3.7:1 on red; title and countdown are large).
+   Dark: the light stripes use the ink colour (ivory) and the text uses canvas
+   (16.2:1 on ivory, 6.3:1 on red). Light is the default, as in tokens.css. */
+.stage-paused .stage-over,
+.stage-paused .stage-over .cd {
+  color: var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+  .stage-paused .stage-over {
+    background: repeating-linear-gradient(135deg, var(--red-display) 0 12px, var(--ink) 12px 16px);
+  }
   .stage-paused .stage-over,
   .stage-paused .stage-over .cd {
-    color: var(--ink);
+    color: var(--canvas);
   }
 }
 
-/* A selected plan block carries 12 px text: use the darker button red
-   (5.6:1 with canvas text) instead of the display red (4.2:1). */
+/* A selected plan block carries 12 px text in --on-red. In light, the button
+   red gives 5.7:1 (display red gave 4.3:1). In dark both reds are the same. */
 .pblock-sel,
 .pblock-sel:hover {
   background: var(--red-btn);
@@ -2245,6 +2259,7 @@ textarea.inp {
 }
 .err::before {
   content: '!';
+  content: '!' / '';
   flex: none;
   display: inline-grid;
   place-items: center;
@@ -2267,4 +2282,63 @@ textarea.inp {
 .save-st.failed {
   color: var(--ink);
   font-weight: 700;
+}
+
+/* Tape UI step 10: padding and alignment fixes from the layout review. */
+
+/* Focus dock: Pause sits on the stage's centre line. "End session" hangs
+   to the right of the centred group instead of pushing it left. */
+@media (min-width: 768px) {
+  .dock-ctl {
+    position: relative;
+  }
+  .dock-ctl .btn-link {
+    position: absolute;
+    left: 100%;
+    margin-left: 10px;
+    white-space: nowrap;
+  }
+  /* Leave room for it in the middle column. */
+  .dock-row {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    column-gap: calc(var(--space-16) + 120px);
+  }
+}
+/* "Previous" and "Next" labels share one top line, with or without a duration. */
+.dock-side {
+  align-self: start;
+}
+
+/* Segmented controls hug their options instead of stretching. */
+.seg {
+  width: fit-content;
+  align-self: flex-start;
+}
+
+/* Dialogs keep their own left alignment inside centred screens (focus view). */
+.dlg {
+  text-align: left;
+}
+
+/* History rows: a straight rule under unselected rows, no curled ends. */
+.hist-list .hist-item:not(.sel) {
+  border-radius: 0;
+}
+
+/* Dashboard header: the button lines up with the heading, not the eyebrow. */
+.dash > .row.between:first-child {
+  align-items: flex-end;
+}
+
+/* Stats on phones: an even two-column grid, rows and columns aligned. */
+@media (max-width: 767px) {
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-24) var(--space-16);
+    text-align: center;
+  }
+  .stats.stats-l {
+    text-align: left;
+  }
 }

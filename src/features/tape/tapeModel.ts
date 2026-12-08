@@ -20,14 +20,12 @@ export function elapsedFraction(elapsedMs: number, allottedMs: number): number {
   return Math.min(1, Math.max(0, elapsedMs / allottedMs));
 }
 
-/** Playhead position over the whole tape, from 0 to 1, from the current block and its progress. */
-export function playheadFraction(blocks: readonly TapeBlockData[], currentIndex: number, currentFraction: number): number {
-  const total = blocks.reduce((sum, b) => sum + b.seconds, 0);
-  if (total <= 0) return 0;
-  let before = 0;
-  for (let i = 0; i < Math.min(currentIndex, blocks.length); i += 1) before += blocks[i]?.seconds ?? 0;
-  const here = (blocks[currentIndex]?.seconds ?? 0) * Math.min(1, Math.max(0, currentFraction));
-  return Math.min(1, (before + here) / total);
+/**
+ * Width weight of a block on the tape: its minutes, at least 1, so a very short
+ * step stays visible. The tape and the plan tape use this.
+ */
+export function blockWeight(seconds: number): number {
+  return Math.max(1, seconds / 60);
 }
 
 /** Blocks for a running session: done, current, upcoming, or skipped (by the latest visit of each activity). */

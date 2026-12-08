@@ -13,7 +13,7 @@ import { compactState } from './compactModel';
 import { countdownParts, formatCountdown } from './sessionModel';
 import { useSessionController } from './useSessionController';
 import { Tape } from '../tape/Tape';
-import { elapsedFraction, playheadFraction, sessionBlocks } from '../tape/tapeModel';
+import { elapsedFraction, sessionBlocks } from '../tape/tapeModel';
 
 /**
  * Compact view (build step 4b): current activity, countdown, pause/resume and
@@ -92,7 +92,7 @@ export function CompactScreen() {
       const fraction = elapsedFraction(view.visitElapsedMs, view.visitElapsedMs + view.remainingMs);
       strip = (
         <div className={`cmp-strip${c.activityKind === 'break' ? ' cmp-strip-break' : ''}`} aria-hidden="true">
-          <Tape blocks={blocks} size="thin" playhead={playheadFraction(blocks, view.session.currentIndex, fraction)} />
+          <Tape blocks={blocks} size="thin" playhead={fraction} />
         </div>
       );
       body = (

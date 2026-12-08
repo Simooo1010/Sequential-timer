@@ -97,12 +97,13 @@ export function tapeRows(sessions: readonly Session[], bars: readonly ChartBar[]
   return bars.map((b) => (byKey.get(b.key) ?? []).sort((a, c) => a.start - c.start).map((x) => x.piece));
 }
 
-/** Hour ruler for the tape rows: whole hours up to the longest row, at most 8 labels. */
+/** Hour ruler for the tape rows: whole hours, the last one at or past the longest row, at most 9 labels. */
 export function hourTicks(maxMs: number): number[] {
   const hours = Math.ceil(maxMs / 3_600_000);
   if (hours <= 0) return [];
   const step = Math.max(1, Math.ceil(hours / 8));
   const ticks: number[] = [];
-  for (let h = 0; h <= hours; h += step) ticks.push(h);
+  // The last tick is the scale of the rows, so it must reach the longest row.
+  for (let h = 0; h < hours + step; h += step) ticks.push(h);
   return ticks;
 }
