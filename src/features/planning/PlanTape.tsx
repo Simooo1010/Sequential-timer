@@ -17,7 +17,10 @@ export function PlanTape({ activities, selectedId, onSelect, label }: { activiti
         {activities.map((a, i) => {
           const brk = a.kind === 'break';
           const minutes = a.durationSeconds / 60;
-          const big = a.durationSeconds >= 60 ? String(Math.round(minutes)) : String(a.durationSeconds);
+          // Exact, never rounded up: 1 min 30 s shows as 1:30 min.
+          const secs = a.durationSeconds % 60;
+          const whole = Math.floor(minutes);
+          const big = a.durationSeconds < 60 ? String(a.durationSeconds) : secs === 0 ? String(whole) : `${whole}:${String(secs).padStart(2, '0')}`;
           const unit = a.durationSeconds >= 60 ? 'min' : 's';
           const selected = a.id === selectedId;
           return (

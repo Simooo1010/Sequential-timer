@@ -355,12 +355,14 @@ function SaveSequenceDialog({ session, onClose }: { session: Session; onClose: (
 
 /** Sessions grouped by the local day they started, newest day first (input order kept inside a day). */
 function groupByDay(sessions: readonly Session[]): { key: string; dateMs: number; items: Session[] }[] {
-  const groups: { key: string; dateMs: number; items: Session[] }[] = [];
+  // One group per start day, even when the list order (by end time) mixes days.
+  // Groups keep the order in which their first session appears.
+  const groups = new Map<string, { key: string; dateMs: number; items: Session[] }>();
   for (const s of sessions) {
     const key = localDateKey(s.startedAt);
-    const last = groups.at(-1);
-    if (last && last.key === key) last.items.push(s);
-    else groups.push({ key, dateMs: s.startedAt, items: [s] });
+    const group = groups.get(key);
+    if (group) group.items.push(s);
+    else groups.set(key, { key, dateMs: s.startedAt, items: [s] });
   }
-  return groups;
+  return [...groups.values()];
 }

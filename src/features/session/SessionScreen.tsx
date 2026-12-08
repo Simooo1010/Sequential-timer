@@ -17,7 +17,7 @@ import { usePreferences } from '../../app/PreferencesContext';
 import { currentRuntime } from '../../platform/runtime';
 import { enterCompact } from '../../platform/compactWindow';
 import { Tape } from '../tape/Tape';
-import { elapsedFraction, finishedBlocks, playheadFraction, sessionBlocks, sessionRemainingMs } from '../tape/tapeModel';
+import { elapsedFraction, finishedBlocks, sessionBlocks, sessionRemainingMs } from '../tape/tapeModel';
 
 export function SessionScreen() {
   const { t } = useTranslation();
@@ -185,7 +185,7 @@ function Countdown({ seconds, kind, zero, small, long }: { seconds: number; kind
 function Progress({ view }: { view: SessionView }) {
   const blocks = sessionBlocks(view.session);
   const fraction = elapsedFraction(view.visitElapsedMs, view.visitElapsedMs + view.remainingMs);
-  return <Tape blocks={blocks} showNames playhead={playheadFraction(blocks, view.session.currentIndex, fraction)} />;
+  return <Tape blocks={blocks} showNames playhead={fraction} />;
 }
 
 /**
@@ -227,7 +227,8 @@ function sessionTitle(view: SessionView, fallback: string): string {
 function FocusView({ view, onPause, onResume, onSkip, onBack, onEnd }: { view: SessionView; onPause: () => void; onResume: () => void; onSkip: () => void; onBack: () => void; onEnd: () => void }) {
   const { t } = useTranslation();
   const { language } = usePreferences();
-  const now = useWallClock();
+  // Refreshed every second, like the countdown it is added to, so the end time does not drift.
+  const now = useWallClock(1_000);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const plan = view.session.plan;
   const leftMs = sessionRemainingMs(view.session, view.remainingMs);

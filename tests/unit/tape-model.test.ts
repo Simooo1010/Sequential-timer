@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Session } from '../../src/domain/schema';
-import { elapsedFraction, finishedBlocks, playheadFraction, sessionBlocks, sessionRemainingMs, type TapeBlockData } from '../../src/features/tape/tapeModel';
+import { blockWeight, elapsedFraction, finishedBlocks, sessionBlocks, sessionRemainingMs } from '../../src/features/tape/tapeModel';
 
-const blocks: TapeBlockData[] = [
-  { id: 'a', name: 'A', seconds: 600, kind: 'work', state: 'done' },
-  { id: 'b', name: 'B', seconds: 300, kind: 'break', state: 'current' },
-  { id: 'c', name: 'C', seconds: 100, kind: 'work', state: 'upcoming' },
-];
 
 describe('tape model', () => {
   it('clamps the elapsed fraction', () => {
@@ -15,10 +10,10 @@ describe('tape model', () => {
     expect(elapsedFraction(5000, 1000)).toBe(1);
     expect(elapsedFraction(0, 0)).toBe(1);
   });
-  it('places the playhead by time, not by block count', () => {
-    expect(playheadFraction(blocks, 1, 0)).toBeCloseTo(600 / 1000);
-    expect(playheadFraction(blocks, 1, 0.5)).toBeCloseTo(750 / 1000);
-    expect(playheadFraction([], 0, 0.5)).toBe(0);
+  it('weights a block by its minutes, at least 1', () => {
+    expect(blockWeight(1500)).toBe(25);
+    expect(blockWeight(90)).toBe(1.5);
+    expect(blockWeight(30)).toBe(1);
   });
 });
 
