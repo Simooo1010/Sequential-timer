@@ -140,6 +140,8 @@ export function DataSection() {
           type="file"
           accept=".json,application/json"
           hidden
+          // Not usable until local storage is ready: a file chosen earlier would be ignored.
+          disabled={!ready || busy}
           data-testid="import-file"
           onChange={(e) => {
             const file = e.target.files?.[0];
