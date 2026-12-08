@@ -2202,3 +2202,69 @@ textarea.inp {
     display: none;
   }
 }
+
+/* Tape UI step 10: contrast (WCAG 2.2 AA in light and dark) and status colours.
+   Measured token pairs: canvas on red-display is 4.19:1 and canvas on
+   orange-display is 3.07:1 in light, so only large text may sit on those fills. */
+
+/* The 14 px stage label is small text: on the wipe it becomes an ink chip
+   (15.5:1 light, 16.2:1 dark) instead of canvas text on red or orange. */
+.stage-label {
+  /* Same box on both layers, so the wipe seam stays aligned. */
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+}
+.stage-over .stage-label {
+  background: var(--ink);
+  color: var(--canvas);
+}
+
+/* Paused: the hatch has canvas stripes, so canvas text vanished on them.
+   Light uses ink text (15.5:1 on ivory, 3.7:1 on red, large text only). */
+@media (prefers-color-scheme: light) {
+  .stage-paused .stage-over,
+  .stage-paused .stage-over .cd {
+    color: var(--ink);
+  }
+}
+
+/* A selected plan block carries 12 px text: use the darker button red
+   (5.6:1 with canvas text) instead of the display red (4.2:1). */
+.pblock-sel,
+.pblock-sel:hover {
+  background: var(--red-btn);
+}
+
+/* Errors: ink text plus an icon and a word, never a new hue (design spec B5.3). */
+.err {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--ink);
+  font-weight: 700;
+}
+.err::before {
+  content: '!';
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--canvas);
+  font: 800 11px/1 var(--font-sans);
+}
+.inp[aria-invalid='true'] {
+  border: 2.5px solid var(--ink);
+}
+
+/* Status text: ink only. Red stays reserved for "now". */
+.save-st .i {
+  color: var(--ink);
+}
+.save-st.failed {
+  color: var(--ink);
+  font-weight: 700;
+}
