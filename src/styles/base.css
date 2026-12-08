@@ -2283,3 +2283,62 @@ textarea.inp {
   color: var(--ink);
   font-weight: 700;
 }
+
+/* Tape UI step 10: padding and alignment fixes from the layout review. */
+
+/* Focus dock: Pause sits on the stage's centre line. "End session" hangs
+   to the right of the centred group instead of pushing it left. */
+@media (min-width: 768px) {
+  .dock-ctl {
+    position: relative;
+  }
+  .dock-ctl .btn-link {
+    position: absolute;
+    left: 100%;
+    margin-left: 10px;
+    white-space: nowrap;
+  }
+  /* Leave room for it in the middle column. */
+  .dock-row {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    column-gap: calc(var(--space-16) + 120px);
+  }
+}
+/* "Previous" and "Next" labels share one top line, with or without a duration. */
+.dock-side {
+  align-self: start;
+}
+
+/* Segmented controls hug their options instead of stretching. */
+.seg {
+  width: fit-content;
+  align-self: flex-start;
+}
+
+/* Dialogs keep their own left alignment inside centred screens (focus view). */
+.dlg {
+  text-align: left;
+}
+
+/* History rows: a straight rule under unselected rows, no curled ends. */
+.hist-list .hist-item:not(.sel) {
+  border-radius: 0;
+}
+
+/* Dashboard header: the button lines up with the heading, not the eyebrow. */
+.dash > .row.between:first-child {
+  align-items: flex-end;
+}
+
+/* Stats on phones: an even two-column grid, rows and columns aligned. */
+@media (max-width: 767px) {
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-24) var(--space-16);
+    text-align: center;
+  }
+  .stats.stats-l {
+    text-align: left;
+  }
+}
