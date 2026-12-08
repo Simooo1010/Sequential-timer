@@ -867,15 +867,15 @@ textarea {
 }
 .plan-w {
   width: 100%;
-  max-width: var(--narrow-max);
+  max-width: var(--content-max);
   display: flex;
   flex-direction: column;
   gap: var(--space-16);
   text-align: left;
 }
 .plan-head {
-  align-items: center;
-  text-align: center;
+  align-items: flex-start;
+  text-align: left;
 }
 .ai-area {
   align-items: center;
@@ -895,14 +895,13 @@ textarea {
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   gap: 14px;
   align-items: center;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  background: var(--canvas);
+  border: 1.5px solid var(--ink);
+  border-radius: 18px;
   padding: var(--space-12) var(--space-12) var(--space-12) 14px;
 }
 .arow.is-break {
-  background: var(--break-tint);
-  border-color: transparent;
+  background: repeating-linear-gradient(135deg, var(--break-tint) 0 8px, var(--break-hatch) 8px 10px);
 }
 .num {
   font-size: 13px;
@@ -1615,5 +1614,224 @@ textarea.inp {
   .split-col + .split-col {
     border-left: 0;
     border-top: 2px solid var(--ink);
+  }
+}
+
+/* Tape UI step 4: plan header, plan tape with ruler, AI panel (design spec section 4). */
+.plan-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-24);
+}
+.plan-totals {
+  display: flex;
+  gap: 28px;
+  text-align: right;
+}
+.plan-totals div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pt-v {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.pt-v.red {
+  color: var(--red-ink);
+}
+.pt-k {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.inp.inp-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(24px, 3.4vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  border: 0;
+  border-bottom: 2px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  padding: 6px 0;
+}
+.ghost-block {
+  border: 2px dashed var(--ink);
+  border-radius: 18px;
+  padding: 28px var(--space-24);
+  text-align: center;
+}
+.ptape-w {
+  position: relative;
+  width: 100%;
+  padding-bottom: 30px;
+}
+.ptape {
+  display: flex;
+  gap: 6px;
+  height: 232px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ptape-li {
+  min-width: 28px;
+  display: flex;
+}
+.pblock {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-8);
+  padding: 14px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: var(--canvas);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  font: inherit;
+  /* Text inside a block sizes to the block's width, so narrow blocks never wrap digits. */
+  container-type: inline-size;
+}
+.pblock:hover {
+  background: var(--surface);
+}
+.pblock-break {
+  background: repeating-linear-gradient(135deg, var(--break-tint) 0 8px, var(--break-hatch) 8px 10px);
+}
+.pblock-sel,
+.pblock-sel:hover {
+  background: var(--red-display);
+  color: var(--on-red);
+}
+.pb-tag {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.pb-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.pb-min {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: min(56px, 42cqi);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pb-min.sm {
+  font-size: min(30px, 60cqi);
+}
+@container (max-width: 70px) {
+  .pb-unit,
+  .pb-name {
+    display: none;
+  }
+}
+@container (max-width: 40px) {
+  .pb-tag {
+    display: none;
+  }
+}
+.pb-unit {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  margin-left: 3px;
+}
+.pb-name {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.ruler {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 24px;
+  border-top: 2px solid var(--ink);
+}
+.ruler-tick {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.ruler-tick:first-child {
+  transform: none;
+}
+
+.ai-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  background: var(--ink);
+  color: var(--canvas);
+  border-radius: 22px;
+  padding: var(--space-24);
+}
+.ai-panel .lab {
+  color: var(--break-hatch);
+}
+.ai-panel .small {
+  color: var(--canvas);
+}
+@media (max-width: 767px) {
+  .plan-totals {
+    text-align: left;
+  }
+  .ptape {
+    height: 160px;
+  }
+  .pb-min {
+    font-size: min(36px, 42cqi);
+  }
+  .pblock {
+    padding: 10px 6px;
+    border-radius: 12px;
+  }
+  .ptape {
+    gap: 4px;
+  }
+  .ptape-li {
+    min-width: 16px;
+  }
+  .pt-v {
+    font-size: 28px;
+    white-space: nowrap;
+  }
+  .plan-totals {
+    gap: var(--space-20);
   }
 }
