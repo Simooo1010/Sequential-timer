@@ -45,3 +45,34 @@ for (const scheme of ['light', 'dark'] as const) {
     expect((await colours(page, '.err')).fg).toBe(ink);
   });
 }
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`paused wipe text is readable on both hatch stripes (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/#/plan');
+    await page.getByRole('button', { name: 'Add a step' }).click();
+    const editor = page.getByRole('form', { name: 'New activity' });
+    await editor.getByLabel('Name').fill('Write intro');
+    await editor.getByLabel('Minutes').fill('2');
+    await editor.getByRole('button', { name: 'Add step' }).click();
+    await page.getByRole('button', { name: 'Start session' }).click();
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await expect(page.locator('.stage-paused')).toBeVisible();
+
+    // The hatch is a gradient: read its two stripe colours from the computed background.
+    const { text, stripes, chip } = await page.locator('.stage-over').evaluate((el) => {
+      const s = getComputedStyle(el);
+      const label = getComputedStyle(el.querySelector('.stage-label') as Element);
+      return {
+        text: getComputedStyle(el.querySelector('.cd') as Element).color,
+        stripes: s.backgroundImage.match(/rgba?\([^)]*\)/g) ?? [],
+        chip: { fg: label.color, bg: label.backgroundColor },
+      };
+    });
+    expect(stripes.length).toBeGreaterThanOrEqual(2);
+    // Title and countdown are large text: 3:1 against every stripe.
+    for (const stripe of stripes) expect(ratio(text, stripe)).toBeGreaterThanOrEqual(3);
+    // The 14 px stage label sits in an ink chip: 4.5:1.
+    expect(ratio(chip.fg, chip.bg)).toBeGreaterThanOrEqual(4.5);
+  });
+}

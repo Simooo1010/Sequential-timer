@@ -466,7 +466,7 @@ export function PlanningScreen() {
 
         <div className="row between mstack plan-actions">
           <span className={`save-st${saveState === 'failed' ? ' failed' : ''}`} role="status">
-            {saveState !== 'failed' && <Icon name="check" />}
+            <Icon name={saveState === 'failed' ? 'alert' : 'check'} />
             {t(saveState === 'saved' ? 'ui.planning.save.status' : saveState === 'saving' ? 'ui.planning.save.saving' : 'ui.planning.save.failed')}
           </span>
           <div className="row mstack">

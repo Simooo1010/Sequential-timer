@@ -2219,17 +2219,26 @@ textarea.inp {
   color: var(--canvas);
 }
 
-/* Paused: the hatch has canvas stripes, so canvas text vanished on them.
-   Light uses ink text (15.5:1 on ivory, 3.7:1 on red, large text only). */
-@media (prefers-color-scheme: light) {
+/* Paused: a hatch of red on ivory. Text must stay readable on both stripes.
+   Light: ink text (15.5:1 on ivory, 3.7:1 on red; title and countdown are large).
+   Dark: the light stripes use the ink colour (ivory) and the text uses canvas
+   (16.2:1 on ivory, 6.3:1 on red). Light is the default, as in tokens.css. */
+.stage-paused .stage-over,
+.stage-paused .stage-over .cd {
+  color: var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+  .stage-paused .stage-over {
+    background: repeating-linear-gradient(135deg, var(--red-display) 0 12px, var(--ink) 12px 16px);
+  }
   .stage-paused .stage-over,
   .stage-paused .stage-over .cd {
-    color: var(--ink);
+    color: var(--canvas);
   }
 }
 
-/* A selected plan block carries 12 px text: use the darker button red
-   (5.6:1 with canvas text) instead of the display red (4.2:1). */
+/* A selected plan block carries 12 px text in --on-red. In light, the button
+   red gives 5.7:1 (display red gave 4.3:1). In dark both reds are the same. */
 .pblock-sel,
 .pblock-sel:hover {
   background: var(--red-btn);
@@ -2245,6 +2254,7 @@ textarea.inp {
 }
 .err::before {
   content: '!';
+  content: '!' / '';
   flex: none;
   display: inline-grid;
   place-items: center;
