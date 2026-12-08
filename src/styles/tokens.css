@@ -21,6 +21,7 @@
   --orange-display: #ff5900;
   --orange-ink: #b83a00;
   --break-tint: #fff0e3;
+  --break-hatch: #ffd2b0;
   --ok: #1e7a46;
   --ok-tint: #e8f4ec;
   --warn: #8a5a00;
@@ -77,7 +78,8 @@
     --bar: #6b2e28;
     --orange-display: #ff8a4c;
     --orange-ink: #ff8a4c;
-    --break-tint: #3a2216;
+    --break-tint: #3a2418;
+    --break-hatch: #6b3a1c;
     --ok: #5fd18f;
     --ok-tint: #1d3326;
     --warn: #e8b04a;
