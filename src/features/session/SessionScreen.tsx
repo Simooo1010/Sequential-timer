@@ -17,7 +17,7 @@ import { usePreferences } from '../../app/PreferencesContext';
 import { currentRuntime } from '../../platform/runtime';
 import { enterCompact } from '../../platform/compactWindow';
 import { Tape } from '../tape/Tape';
-import { elapsedFraction, finishedBlocks, playheadFraction, sessionBlocks, sessionRemainingMs } from '../tape/tapeModel';
+import { elapsedFraction, finishedBlocks, sessionBlocks, sessionRemainingMs } from '../tape/tapeModel';
 
 export function SessionScreen() {
   const { t } = useTranslation();
@@ -185,7 +185,7 @@ function Countdown({ seconds, kind, zero, small, long }: { seconds: number; kind
 function Progress({ view }: { view: SessionView }) {
   const blocks = sessionBlocks(view.session);
   const fraction = elapsedFraction(view.visitElapsedMs, view.visitElapsedMs + view.remainingMs);
-  return <Tape blocks={blocks} showNames playhead={playheadFraction(blocks, view.session.currentIndex, fraction)} />;
+  return <Tape blocks={blocks} showNames playhead={fraction} />;
 }
 
 /**

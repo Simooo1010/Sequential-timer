@@ -22,24 +22,10 @@ export function elapsedFraction(elapsedMs: number, allottedMs: number): number {
 
 /**
  * Width weight of a block on the tape: its minutes, at least 1, so a very short
- * step stays visible. The tape, the playhead and the plan ruler all use this.
+ * step stays visible. The tape and the plan tape use this.
  */
 export function blockWeight(seconds: number): number {
   return Math.max(1, seconds / 60);
-}
-
-/**
- * Playhead position over the blocks, from 0 to 1, in the same weights as the
- * block widths (gaps between blocks are added by the Tape component).
- */
-export function playheadFraction(blocks: readonly TapeBlockData[], currentIndex: number, currentFraction: number): number {
-  const total = blocks.reduce((sum, b) => sum + blockWeight(b.seconds), 0);
-  if (blocks.length === 0) return 0;
-  let before = 0;
-  for (let i = 0; i < Math.min(currentIndex, blocks.length); i += 1) before += blockWeight(blocks[i]?.seconds ?? 0);
-  const current = blocks[currentIndex];
-  const here = current ? blockWeight(current.seconds) * Math.min(1, Math.max(0, currentFraction)) : 0;
-  return Math.min(1, (before + here) / total);
 }
 
 /** Blocks for a running session: done, current, upcoming, or skipped (by the latest visit of each activity). */

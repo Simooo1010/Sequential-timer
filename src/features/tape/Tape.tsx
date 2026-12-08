@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { blockWeight, type TapeBlockData } from './tapeModel';
 
 /** One block of the tape. Work and break differ by word and pattern, never colour alone. */
-export function TapeBlock({ block, showName, quiet }: { block: TapeBlockData; showName?: boolean | undefined; quiet?: boolean | undefined }) {
+export function TapeBlock({ block, showName, quiet, playhead }: { block: TapeBlockData; showName?: boolean | undefined; quiet?: boolean | undefined; playhead?: number | undefined }) {
   const { t } = useTranslation();
   const breakWord = t('ui.session.break');
   // The word "Break" marks a break block; it is not repeated when the name already says it.
@@ -23,31 +23,25 @@ export function TapeBlock({ block, showName, quiet }: { block: TapeBlockData; sh
           {skipped ? `, ${skipped}` : ''}
         </span>
       )}
+      {playhead !== undefined && <span className="playhead" aria-hidden="true" style={{ left: `${(Math.min(1, Math.max(0, playhead)) * 100).toFixed(3)}%` }} />}
     </li>
   );
 }
 
 /**
- * CSS left for the playhead. Block widths share the row width minus the gaps, so
- * the gaps before the current block are added back (--tape-gap is set in CSS).
+ * The tape: one block per activity, flex-grow = minutes. `playhead` is the
+ * progress (0 to 1) of the current block; the playhead is drawn inside that
+ * block, so it always matches the block's real position and width.
  */
-function playheadLeft(blocks: readonly TapeBlockData[], fraction: number): string {
-  const gaps = Math.max(0, blocks.length - 1);
-  const index = Math.max(0, blocks.findIndex((b) => b.state === 'current'));
-  return `calc((100% - var(--tape-gap) * ${gaps}) * ${fraction.toFixed(5)} + var(--tape-gap) * ${index})`;
-}
-
-/** The tape: one block per activity, flex-grow = minutes, with an optional playhead. */
 export function Tape({ blocks, size = 'mid', playhead, showNames }: { blocks: readonly TapeBlockData[]; size?: 'thin' | 'mid'; playhead?: number | undefined; showNames?: boolean | undefined }) {
   return (
     // A thin tape is a picture beside text that already names the items: hidden from screen readers.
     <div className={`tape tape-${size}`} aria-hidden={size === 'thin' ? true : undefined}>
       <ol className="tape-row">
         {blocks.map((b) => (
-          <TapeBlock key={b.id} block={b} showName={showNames} quiet={size === 'thin'} />
+          <TapeBlock key={b.id} block={b} showName={showNames} quiet={size === 'thin'} playhead={b.state === 'current' ? playhead : undefined} />
         ))}
       </ol>
-      {playhead !== undefined && <span className="playhead" aria-hidden="true" style={{ left: playheadLeft(blocks, playhead) }} />}
     </div>
   );
 }
