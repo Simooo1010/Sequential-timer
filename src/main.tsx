@@ -7,6 +7,7 @@ import { PreferencesProvider, resolveLanguage } from './app/PreferencesContext';
 import { browserStore, readPreferences } from './app/preferences';
 import { createAppRouter } from './app/router';
 import { StorageProvider } from './app/StorageContext';
+import { AccountProvider } from './app/AccountContext';
 import { SessionHeartbeat } from './app/SessionHeartbeat';
 import { currentRuntime, removeServiceWorkers, serviceWorkerAllowed } from './platform/runtime';
 import './styles/fonts.css';
@@ -30,10 +31,12 @@ async function start(): Promise<void> {
     <StrictMode>
       <I18nextProvider i18n={i18n}>
         <PreferencesProvider i18n={i18n} deviceLanguages={deviceLanguages}>
-          <StorageProvider>
-            <SessionHeartbeat />
-            <RouterProvider router={createAppRouter()} />
-          </StorageProvider>
+          <AccountProvider>
+            <StorageProvider>
+              <SessionHeartbeat />
+              <RouterProvider router={createAppRouter()} />
+            </StorageProvider>
+          </AccountProvider>
         </PreferencesProvider>
       </I18nextProvider>
     </StrictMode>,

@@ -1,0 +1,66 @@
+rules_version = '2';
+
+// Firestore security rules for Sequential timer (build step 5, docs/SPEC.md
+// section 5.4 "Local data, backup and sync").
+//
+// Data layout: users/{uid}/{collection}/{recordId}, collection is
+// `sequences` or `sessions`. Each document is one synced record:
+//   payload   string  the record as JSON (validated again by the app on read);
+//                     empty for a deletion marker (tombstone)
+//   revision  int     1 on create, +1 on every update (conditional updates)
+//   deleted   bool    true for a tombstone
+//   deviceId  string  installation that wrote this revision
+//   updatedAt timestamp  server time of the write
+//
+// Only a signed-in user with a verified email can read or write, and only
+// under their own uid. Everything else is denied.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedInAs(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+
+    function validId(id) {
+      return id is string && id.matches('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
+    }
+
+    function validShape(d) {
+      return d.keys().hasOnly(['payload', 'revision', 'deleted', 'deviceId', 'updatedAt'])
+        && d.keys().hasAll(['payload', 'revision', 'deleted', 'deviceId', 'updatedAt'])
+        && d.payload is string
+        && d.payload.size() <= 200000
+        && d.revision is int
+        && d.deleted is bool
+        && (d.deleted == (d.payload.size() == 0))
+        && d.deviceId is string
+        && d.deviceId.size() > 0
+        && d.deviceId.size() <= 100
+        && d.updatedAt == request.time;
+    }
+
+    match /users/{uid}/{collection}/{recordId} {
+      allow read: if signedInAs(uid)
+        && collection in ['sequences', 'sessions'];
+
+      allow create: if signedInAs(uid)
+        && collection in ['sequences', 'sessions']
+        && validId(recordId)
+        && validShape(request.resource.data)
+        && request.resource.data.revision == 1;
+
+      allow update: if signedInAs(uid)
+        && collection in ['sequences', 'sessions']
+        && validShape(request.resource.data)
+        && request.resource.data.revision == resource.data.revision + 1;
+
+      // Hard delete of the owner's own records. The app uses it only for
+      // account deletion; normal deletions are tombstones (updates).
+      allow delete: if signedInAs(uid)
+        && collection in ['sequences', 'sessions'];
+    }
+  }
+}
