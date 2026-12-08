@@ -384,6 +384,19 @@ export interface SyncOps {
   putSessions: Session[];
   deleteSessions: string[];
   meta: { subkey: string; data: unknown }[];
+  /**
+   * Records whose ops are valid only if the stored record still has this
+   * fingerprint (null: no valid record stored), as read when the decision was
+   * made. On a mismatch, every op for that record (write, delete, and meta
+   * subkeys that end with `:<collection>:<id>`) is skipped; the next pass
+   * decides again. Checked inside the write transaction.
+   */
+  guards?: { collection: 'sequences' | 'sessions'; id: string; fingerprint: string | null }[];
+}
+
+/** Result of `applySync`: the records skipped because they changed after they were read. */
+export interface SyncApplyResult {
+  skipped: { collection: 'sequences' | 'sessions'; id: string }[];
 }
 
 /** What `addRecords` reads: the valid stored records and the IDs of damaged ones. */
@@ -465,30 +478,47 @@ export class NamespaceStore {
    * nothing). Only finished sessions can be written or deleted; the active
    * session is never touched.
    */
-  async applySync(ops: SyncOps): Promise<void> {
+  async applySync(ops: SyncOps, fingerprint: (value: Sequence | Session) => string = () => ''): Promise<SyncApplyResult> {
     const tx = this.db.transaction(['sequences', 'sessions', 'meta'], 'readwrite');
     handled(tx);
     const sequences = tx.objectStore('sequences');
     const sessions = tx.objectStore('sessions');
     const meta = tx.objectStore('meta');
+    const result: SyncApplyResult = { skipped: [] };
     try {
+      // Guards: drop every op for a record that changed since it was read.
+      const stale = { sequences: new Set<string>(), sessions: new Set<string>() };
+      for (const g of ops.guards ?? []) {
+        const stored = g.collection === 'sequences' ? await sequences.get([this.ns, g.id]) : await sessions.get([this.ns, g.id]);
+        const parsed = stored ? (g.collection === 'sequences' ? sequenceSchema : sessionSchema).safeParse(stored.value) : null;
+        const now = parsed?.success ? fingerprint(parsed.data) : stored ? '#damaged' : null;
+        if (now !== g.fingerprint) {
+          stale[g.collection].add(g.id);
+          result.skipped.push({ collection: g.collection, id: g.id });
+        }
+      }
+      const keep = (c: 'sequences' | 'sessions', id: string) => !stale[c].has(id);
+      const metaKeep = (subkey: string) => {
+        const m = /:(sequences|sessions):([^:]+)$/.exec(subkey);
+        return !m || keep(m[1] as 'sequences' | 'sessions', m[2] ?? '');
+      };
       const pointer = await meta.get('activeSession');
       const activeId = pointer?.key === 'activeSession' && pointer.namespace === this.ns ? pointer.sessionId : null;
-      for (const seq of ops.putSequences) {
+      for (const seq of ops.putSequences.filter((q) => keep('sequences', q.id))) {
         const parsed = parseOrThrow(sequenceSchema, seq);
         await sequences.put({ namespace: this.ns, id: parsed.id, value: parsed });
       }
-      for (const id of ops.deleteSequences) await sequences.delete([this.ns, id]);
-      for (const session of ops.putSessions) {
+      for (const id of ops.deleteSequences.filter((i) => keep('sequences', i))) await sequences.delete([this.ns, id]);
+      for (const session of ops.putSessions.filter((q) => keep('sessions', q.id))) {
         const parsed = parseOrThrow(sessionSchema, session);
         if (isActive(parsed.state) || parsed.endedAt === null || parsed.id === activeId) throw new StorageError('invalid-record');
         await sessions.put({ namespace: this.ns, id: parsed.id, value: parsed, rev: 0, endedAt: parsed.endedAt });
       }
-      for (const id of ops.deleteSessions) {
+      for (const id of ops.deleteSessions.filter((i) => keep('sessions', i))) {
         if (id === activeId) throw new StorageError('session-is-active');
         await sessions.delete([this.ns, id]);
       }
-      for (const entry of ops.meta) {
+      for (const entry of ops.meta.filter((e) => metaKeep(e.subkey))) {
         const key = this.syncKey(entry.subkey);
         if (entry.data === null) await meta.delete(key);
         else await meta.put({ key, data: entry.data });
@@ -499,5 +529,6 @@ export class NamespaceStore {
       throw error;
     }
     await tx.done;
+    return result;
   }
 }
