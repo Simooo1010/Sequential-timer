@@ -13,6 +13,7 @@ import { countdownParts, formatCountdown, nextIsRevisit, parseAddMinutes, QUICK_
 import { useSessionController } from './useSessionController';
 import { UpcomingEditor } from './UpcomingEditor';
 import { alertActivityEnd } from './alerts';
+import { useShortcuts } from '../../app/useShortcuts';
 import { usePreferences } from '../../app/PreferencesContext';
 import { currentRuntime } from '../../platform/runtime';
 import { enterCompact } from '../../platform/compactWindow';
@@ -231,6 +232,11 @@ function FocusView({ view, onPause, onResume, onSkip, onBack, onEnd }: { view: S
   const now = useWallClock(1_000);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const plan = view.session.plan;
+  useShortcuts({
+    'toggle-pause': view.paused ? onResume : onPause,
+    back: view.session.currentIndex === 0 ? undefined : onBack,
+    skip: onSkip,
+  });
   const leftMs = sessionRemainingMs(view.session, view.remainingMs);
   const kind = t(view.current.kind === 'work' ? 'ui.session.work' : 'ui.session.break');
   return (
@@ -335,8 +341,12 @@ function ConfirmEnd({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: 
 function Handoff({ view, onPause, onResume, onStartNext, onBack }: { view: SessionView; onPause: () => void; onResume: () => void; onStartNext: () => void; onBack: () => void }) {
   const { t } = useTranslation();
   const info = view.handoff;
-  if (!info) return null;
   const auto = view.phase === 'handoff';
+  useShortcuts({
+    'toggle-pause': auto ? (view.paused ? onResume : onPause) : undefined,
+    back: auto ? undefined : onBack,
+  });
+  if (!info) return null;
   const revisit = nextIsRevisit(view);
   const status = info.finished.status === 'completed' ? t('ui.session.handoff.finished') : info.finished.status === 'skipped' ? t('ui.session.handoff.skipped') : t('ui.session.handoff.inProgress');
   const eyebrow = auto
@@ -430,6 +440,7 @@ function Revisit({ view, onAdd, onRestart, onContinue, onBack }: { view: Session
   const [custom, setCustom] = useState('');
   const [error, setError] = useState(false);
   const id = useId();
+  useShortcuts({ back: view.session.currentIndex === 0 ? undefined : onBack });
   return (
     <section className="fv" aria-label={view.current.name}>
       <div className="row center">

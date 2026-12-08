@@ -351,7 +351,8 @@ export function PlanningScreen() {
                         change(r.draft, true);
                         setUndo(r.removed);
                         setAnnouncement(t('ui.planning.deleted', { name: label(a) }));
-                        addButtonRef.current?.focus();
+                        // Keep keyboard focus on a stable control, but do not scroll the page to it.
+                        addButtonRef.current?.focus({ preventScroll: true });
                       }}
                     >
                       <Icon name="trash" />
