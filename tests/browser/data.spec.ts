@@ -39,12 +39,19 @@ async function seed(page: Page): Promise<void> {
   });
 }
 
+/** Import works only after local storage is ready; the visible button shows that state. */
+async function waitUntilImportReady(page: Page): Promise<void> {
+  await expect(page.getByRole('button', { name: 'Import from a file' })).toBeEnabled();
+}
+
 async function importFile(page: Page, path: string): Promise<void> {
+  await waitUntilImportReady(page);
   await page.getByTestId('import-file').setInputFiles(path);
 }
 
 /** Give the hidden file input a file made in the page (no Node file APIs needed). */
 async function importText(page: Page, text: string): Promise<void> {
+  await waitUntilImportReady(page);
   await page.getByTestId('import-file').evaluate((input, content) => {
     const transfer = new DataTransfer();
     transfer.items.add(new File([content], 'bad.json', { type: 'application/json' }));
