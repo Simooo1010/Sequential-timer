@@ -156,6 +156,27 @@ describe('planImport', () => {
   });
 });
 
+describe('planImport review fixes (#33)', () => {
+  it('importing the same conflicting file twice adds the copy only once', () => {
+    const stored = sequence();
+    const edited = sequence({ title: 'Edited elsewhere' });
+    const first = planImport(backupWith([edited], []), { sequences: [stored], sessions: [], invalidIds: new Set() }, idFactory(7000));
+    expect(first.sequenceCounts.copies).toBe(1);
+    const copy = first.sequences[0];
+    if (!copy) throw new Error('no copy');
+    const second = planImport(backupWith([edited], []), { sequences: [stored, copy], sessions: [], invalidIds: new Set() }, idFactory(7100));
+    expect(second.sequences).toEqual([]);
+    expect(second.sequenceCounts).toEqual({ added: 0, duplicates: 1, copies: 0 });
+  });
+
+  it('drops a link to a sequence that exists neither in the file nor here', () => {
+    const plan = planImport(backupWith([], [finishedSession(3, testId(4242))]), noExisting, idFactory(7000));
+    expect(plan.sessions[0]?.sequenceId).toBeNull();
+    const kept = planImport(backupWith([], [finishedSession(3, sequence().id)]), { ...noExisting, sequences: [sequence()] }, idFactory(7000));
+    expect(kept.sessions[0]?.sequenceId).toBe(sequence().id);
+  });
+});
+
 describe('NamespaceStore.addRecords (atomic import)', () => {
   const opened: Storage[] = [];
   let n = 0;
