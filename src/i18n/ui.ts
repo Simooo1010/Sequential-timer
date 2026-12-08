@@ -20,6 +20,9 @@ export const uiEn = {
     settings: 'Settings',
     account: 'Account',
   },
+  tape: {
+    skipped: 'Skipped',
+  },
   placeholder: {
     title: 'This screen is not ready yet',
     body: 'It arrives in a later part of this build step.',
@@ -410,6 +413,9 @@ export const uiIt: Widen<typeof uiEn> = {
     menu: 'Menu: impostazioni e account',
     settings: 'Impostazioni',
     account: 'Account',
+  },
+  tape: {
+    skipped: 'Saltata',
   },
   placeholder: {
     title: 'Questa schermata non è ancora pronta',

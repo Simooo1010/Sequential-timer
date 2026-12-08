@@ -15,6 +15,8 @@ import { alertActivityEnd } from './alerts';
 import { usePreferences } from '../../app/PreferencesContext';
 import { currentRuntime } from '../../platform/runtime';
 import { enterCompact } from '../../platform/compactWindow';
+import { Tape } from '../tape/Tape';
+import { elapsedFraction, playheadFraction, sessionBlocks } from '../tape/tapeModel';
 
 export function SessionScreen() {
   const { t } = useTranslation();
@@ -180,11 +182,33 @@ function Countdown({ seconds, kind, zero, small }: { seconds: number; kind: Acti
 }
 
 function Progress({ view }: { view: SessionView }) {
+  const blocks = sessionBlocks(view.session);
+  const fraction = elapsedFraction(view.visitElapsedMs, view.visitElapsedMs + view.remainingMs);
+  return <Tape blocks={blocks} playhead={playheadFraction(blocks, view.session.currentIndex, fraction)} />;
+}
+
+/**
+ * Stage: two identical layers. The overlay is drawn in the field colour and clipped
+ * from the right, so the digits change colour where the wipe edge crosses them.
+ * The overlay is aria-hidden: the text exists once for screen readers.
+ */
+function Stage({ view }: { view: SessionView }) {
+  const { t } = useTranslation();
+  const kind = view.current.kind;
+  const fraction = elapsedFraction(view.visitElapsedMs, view.visitElapsedMs + view.remainingMs);
+  const seconds = countdownSeconds(view.remainingMs);
+  const label = t(kind === 'work' ? 'ui.session.work' : 'ui.session.break');
+  const layer = (hidden: boolean) => (
+    <div className={`stage-layer${hidden ? ' stage-over' : ''}`} aria-hidden={hidden ? true : undefined} style={hidden ? { clipPath: `inset(0 ${((1 - fraction) * 100).toFixed(3)}% 0 0)` } : undefined}>
+      <span className="stage-label">{label}</span>
+      {hidden ? <div className="title">{view.current.name}</div> : <h1 className="title">{view.current.name}</h1>}
+      {hidden ? <div className="cd">{formatCountdown(seconds)}</div> : <Countdown seconds={seconds} kind={kind} />}
+    </div>
+  );
   return (
-    <div className="prog" aria-hidden="true">
-      {view.session.plan.activities.map((a, i) => (
-        <span key={a.id} className={`${a.kind === 'work' ? 'w' : 'b'}${i === view.session.currentIndex ? ' cur' : ''}${i > view.session.currentIndex ? ' todo' : ''}`} />
-      ))}
+    <div className={`stage ${kind === 'break' ? 'stage-break' : 'stage-work'}${view.paused ? ' stage-paused' : ''}`}>
+      {layer(false)}
+      {layer(true)}
     </div>
   );
 }
@@ -202,13 +226,13 @@ function FocusView({ view, onPause, onResume, onSkip, onBack, onEnd }: { view: S
       <div className="meta">
         {t('ui.session.meta', { title: sessionTitle(view, t('ui.session.untitled')), position: view.session.currentIndex + 1, count: plan.activities.length })}
       </div>
+      {view.paused && (
+        <div className="row center">
+          <span className="badge b-solid">{t('ui.session.paused')}</span>
+        </div>
+      )}
+      <Stage view={view} />
       <Progress view={view} />
-      <div className="row center">
-        {view.paused && <span className="badge b-solid">{t('ui.session.paused')}</span>}
-        <TypeBadge activity={view.current} />
-      </div>
-      <h1 className="title">{view.current.name}</h1>
-      <Countdown seconds={countdownSeconds(view.remainingMs)} kind={view.current.kind} />
       {view.current.note && <p className="quiet">{view.current.note}</p>}
       <div className="ctl">
         {view.paused ? (
