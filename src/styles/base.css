@@ -107,17 +107,24 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-16);
-  padding: var(--space-20) var(--space-44);
-  border-bottom: 1px solid var(--line);
+  padding: var(--space-20) 40px;
   flex-wrap: wrap;
 }
+/* Tape UI app bar: tape mark + lowercase wordmark, nav pills, outlined menu button. */
 .wm {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: var(--control-touch);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 18px;
-  letter-spacing: 0.04em;
+  font-size: 15px;
+  letter-spacing: -0.01em;
   color: var(--ink);
   text-decoration: none;
+}
+.wm-mark {
+  flex: none;
 }
 .ah-r {
   display: flex;
@@ -127,19 +134,26 @@ textarea {
 }
 .tabs {
   display: flex;
-  gap: 26px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .tabs a {
-  color: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-touch);
+  padding: 0 var(--space-16);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
   text-decoration: none;
   font-weight: 600;
   font-size: 14px;
-  padding: 6px 0;
-  border-bottom: 2px solid transparent;
+}
+.tabs a:hover {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 .tabs a[aria-current='page'] {
-  color: var(--red-ink);
-  border-color: var(--red-display);
+  background: var(--ink);
+  color: var(--canvas);
 }
 .body {
   width: 100%;
@@ -167,9 +181,8 @@ textarea {
   z-index: 10;
   min-width: 220px;
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow);
+  border: 1.5px solid var(--ink);
+  border-radius: 22px;
   padding: var(--space-8);
   list-style: none;
   margin: 0;
@@ -178,9 +191,9 @@ textarea {
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  min-height: var(--control-sm);
+  min-height: var(--control-touch);
   padding: 0 var(--space-12);
-  border-radius: 10px;
+  border-radius: var(--radius-pill);
   color: var(--ink);
   text-decoration: none;
   font-weight: 600;
@@ -237,32 +250,34 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: var(--space-8);
-  min-height: var(--control);
+  min-height: 52px;
   padding: 0 var(--space-24);
   border-radius: var(--radius-pill);
   font: 600 15px/1.2 var(--font-sans);
-  border: 1px solid transparent;
+  border: 1.5px solid transparent;
   cursor: pointer;
   text-decoration: none;
   text-align: center;
 }
 .btn.sm {
-  min-height: var(--control-sm);
+  min-height: var(--control-touch);
   padding: 0 var(--space-16);
   font-size: 14px;
 }
 .btn-primary {
   background: var(--red-btn);
   color: var(--on-red);
+  font-family: var(--font-display);
+  font-weight: 700;
 }
 .btn-ink {
   background: var(--ink);
   color: var(--canvas);
 }
 .btn-ghost {
-  background: var(--surface);
+  background: transparent;
   color: var(--ink);
-  border-color: var(--field);
+  border-color: var(--ink);
 }
 .btn-quiet {
   background: transparent;
@@ -273,7 +288,7 @@ textarea {
 .btn[aria-disabled='true'] {
   background: var(--dis-bg);
   color: var(--dis-fg);
-  border: 1px dashed var(--field);
+  border: 1.5px dashed var(--field);
   cursor: not-allowed;
 }
 .ibtn {
@@ -290,6 +305,18 @@ textarea {
 .ibtn:hover,
 .ibtn[aria-expanded='true'] {
   background: var(--sunk);
+}
+/* Outlined circular icon button (app bar menu, dock controls). */
+.ibtn-o {
+  width: var(--control-touch);
+  height: var(--control-touch);
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+}
+.ibtn-o:hover,
+.ibtn-o[aria-expanded='true'] {
+  background: var(--ink);
+  color: var(--canvas);
 }
 .row {
   display: flex;
@@ -353,7 +380,8 @@ textarea {
 }
 .seg {
   display: inline-flex;
-  background: var(--sunk);
+  background: transparent;
+  border: 1.5px solid var(--ink);
   border-radius: var(--radius-pill);
   padding: var(--space-4);
   gap: var(--space-4);
@@ -361,7 +389,7 @@ textarea {
   max-width: 100%;
 }
 .seg button {
-  min-height: 38px;
+  min-height: 36px;
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -752,12 +780,17 @@ textarea {
 .dlg {
   background: var(--surface);
   color: var(--ink);
-  border-radius: var(--radius-dialog);
+  border-radius: 22px;
   padding: 28px;
   max-width: min(520px, calc(100vw - 2 * var(--gutter-mobile)));
   width: 100%;
-  box-shadow: var(--shadow);
-  border: 1px solid var(--line);
+  border: 2px solid var(--ink);
+}
+.dlg .h2 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 .dlg::backdrop {
   background: var(--scrim);
@@ -969,9 +1002,8 @@ textarea.inp {
   gap: 14px;
   background: var(--ink);
   color: var(--canvas);
-  border-radius: var(--radius-card);
-  padding: var(--space-12) 14px var(--space-12) 18px;
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-pill);
+  padding: var(--space-8) var(--space-8) var(--space-8) 22px;
   width: min(460px, calc(100vw - 2 * var(--gutter-mobile)));
 }
 .toast span {
