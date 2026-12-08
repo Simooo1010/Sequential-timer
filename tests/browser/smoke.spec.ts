@@ -68,7 +68,9 @@ test('header menu opens Settings and Account, and Escape closes it', async ({ pa
   await menuButton.click();
   await page.getByRole('link', { name: 'Account' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Account' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeDisabled();
+  // This build has no Firebase config (accounts off): the screen says so and offers no sign-in.
+  await expect(page.getByText('Accounts are not set up in this version of the app.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toHaveCount(0);
   await menuButton.click();
   await page.getByRole('link', { name: 'Settings' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();

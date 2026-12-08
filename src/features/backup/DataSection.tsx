@@ -2,17 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStorage } from '../../app/StorageContext';
 import { Icon } from '../../app/Icon';
-import { downloadText } from '../../platform/download';
-import {
-  MAX_BACKUP_BYTES,
-  backupFileName,
-  createBackup,
-  parseBackup,
-  planImport,
-  serializeBackup,
-  type Backup,
-  type ImportPlan,
-} from '../../backup/backup';
+import { exportToFile } from './exportData';
+import { MAX_BACKUP_BYTES, parseBackup, planImport, type Backup, type ImportPlan } from '../../backup/backup';
 
 type Message = { tone: 'ok' | 'error'; text: string; details?: string[] };
 
@@ -36,18 +27,11 @@ export function DataSection() {
     setBusy(true);
     setMessage(null);
     try {
-      const [sequences, history] = await Promise.all([storage.store.sequences.list(), storage.store.sessions.history()]);
-      const now = new Date();
-      const backup = createBackup(sequences.items, history.items, now.getTime());
-      downloadText(backupFileName(now), serializeBackup(backup));
-      const damaged = sequences.invalidIds.length + history.invalidIds.length;
+      const summary = await exportToFile(storage.store);
       setMessage({
         tone: 'ok',
-        text: t('ui.data.export.done', {
-          sequences: backup.sequences.length,
-          sessions: backup.history.length,
-        }),
-        details: damaged > 0 ? [t('ui.data.export.damaged', { count: damaged })] : [],
+        text: t('ui.data.export.done', { sequences: summary.sequences, sessions: summary.sessions }),
+        details: summary.damaged > 0 ? [t('ui.data.export.damaged', { count: summary.damaged })] : [],
       });
     } catch {
       setMessage({ tone: 'error', text: t('ui.data.export.failed') });
