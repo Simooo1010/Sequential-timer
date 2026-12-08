@@ -132,6 +132,25 @@ export function moveStep(draft: Draft, id: string, delta: -1 | 1, now: number): 
   return { draft: touch(draft, list, now), index: to };
 }
 
+/** Move a step to an absolute index (drag on the plan tape). */
+export function moveStepTo(draft: Draft, id: string, to: number, now: number): Draft {
+  const from = draft.activities.findIndex((a) => a.id === id);
+  if (from < 0 || to === from || to < 0 || to >= draft.activities.length) return draft;
+  const list = [...draft.activities];
+  const [item] = list.splice(from, 1);
+  if (!item) return draft;
+  list.splice(to, 0, item);
+  return touch(draft, list, now);
+}
+
+/** Insert a new step at `index` (the "+" on a seam of the plan tape). */
+export function insertStep(draft: Draft, activity: DraftActivity, index: number, now: number): Draft {
+  if (!canAddStep(draft)) return draft;
+  const list = [...draft.activities];
+  list.splice(Math.max(0, Math.min(index, list.length)), 0, activity);
+  return touch(draft, list, now);
+}
+
 export interface PlanTotals {
   count: number;
   plannedSeconds: number;
