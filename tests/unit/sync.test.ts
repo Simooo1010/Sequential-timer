@@ -313,7 +313,7 @@ describe('account deletion', () => {
       (step) => order.push(step),
     );
     expect(result).toEqual({ ok: true });
-    expect(order).toEqual(['cloud', 'device', 'identity', 'identity']);
+    expect(order).toEqual(['prepare', 'cloud', 'device', 'identity', 'identity']);
     expect(remote.docs.size).toBe(0);
     expect((await account.sequences.list()).items).toEqual([]);
     expect((await account.sessions.listAll()).items).toEqual([]);
@@ -484,5 +484,82 @@ describe('review nits for #36', () => {
     expect(await resolveConflict(a, remote, conflict, 'keep-local', idFactory(1))).toBe('remote-changed');
     const [updated] = await readConflicts(a);
     expect(updated).toMatchObject({ remote: { title: 'Theirs' }, remoteRevision: 9 });
+  });
+});
+
+describe('review fixes for #37 (account deletion)', () => {
+  it('with "keep" on, records that exist only in the cloud reach this device before the cloud is emptied', async () => {
+    const { runAccountDeletion, bringDeviceUpToDate } = await import('../../src/account/deleteAccount');
+    const storage = await openStorage(`delete-db-${String(++n)}`);
+    opened.push(storage);
+    const account = storage.namespace('account:user1');
+    const remote = new FakeRemote();
+    // Made on another device, never pulled here.
+    remote.put('sequences', sequence({ title: 'Only in the cloud' }), sequence().id);
+    const result = await runAccountDeletion({
+      storage,
+      uid: 'user1',
+      keepLocalData: true,
+      prepare: () => bringDeviceUpToDate(account, remote),
+      deleteCloud: () => remote.deleteAll(),
+      deleteIdentity: () => Promise.resolve(),
+      newId: idFactory(9700),
+    });
+    expect(result).toEqual({ ok: true });
+    expect((await storage.namespace('guest').sequences.list()).items.map((s) => s.title)).toEqual(['Only in the cloud']);
+  });
+
+  it('an open conflict stops the deletion before the cloud is touched', async () => {
+    const { runAccountDeletion, bringDeviceUpToDate } = await import('../../src/account/deleteAccount');
+    const storage = await openStorage(`delete-db-${String(++n)}`);
+    opened.push(storage);
+    const account = storage.namespace('account:user1');
+    const remote = new FakeRemote();
+    await account.sequences.put(sequence());
+    await runSync(account, remote);
+    await account.sequences.put(sequence({ title: 'Mine' }));
+    remote.put('sequences', sequence({ title: 'Theirs' }), sequence().id);
+    let cloudDeleted = false;
+    const result = await runAccountDeletion({
+      storage,
+      uid: 'user1',
+      keepLocalData: true,
+      prepare: () => bringDeviceUpToDate(account, remote),
+      deleteCloud: () => {
+        cloudDeleted = true;
+        return Promise.resolve();
+      },
+      deleteIdentity: () => Promise.resolve(),
+      newId: idFactory(9800),
+    });
+    expect(result).toMatchObject({ ok: false, failedStep: 'prepare', error: { code: 'open-conflicts', count: 1 } });
+    expect(cloudDeleted).toBe(false);
+  });
+
+  it('pausing sync waits for the running pass and blocks new ones until resumed', async () => {
+    const { SyncGate } = await import('../../src/sync/gate');
+    const gate = new SyncGate();
+    let release: () => void = () => undefined;
+    const order: string[] = [];
+    const running = gate.run(
+      () =>
+        new Promise<void>((resolve) => {
+          release = () => {
+            order.push('pass done');
+            resolve();
+          };
+        }),
+    );
+    const paused = gate.pause().then((resume) => {
+      order.push('paused');
+      return resume;
+    });
+    release();
+    await running;
+    const resume = await paused;
+    expect(order).toEqual(['pass done', 'paused']);
+    expect(await gate.run(() => Promise.resolve('ran'))).toBeNull(); // blocked while paused
+    resume();
+    expect(await gate.run(() => Promise.resolve('ran'))).toBe('ran');
   });
 });
