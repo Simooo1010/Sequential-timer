@@ -2062,3 +2062,74 @@ textarea.inp {
   border: 1.5px solid var(--ink);
   background: transparent;
 }
+
+/* Tape UI step 8: compact window as a strip (design spec B3): name, countdown,
+   pause and open-full-app icon buttons, a 6 px tape with playhead along the bottom. */
+.cmp {
+  align-items: stretch;
+  justify-content: space-between;
+  text-align: left;
+  padding: 12px 14px 0;
+  gap: 8px;
+}
+.cmp-row {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.cmp-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cmp-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cmp .cmp-name {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 14px;
+}
+.cmp .cd.cmp-cd {
+  font-size: 36px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.cmp-ctl {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.ibtn-ink {
+  background: var(--ink);
+  color: var(--canvas);
+}
+.cmp-strip {
+  margin: 0 -14px;
+  padding: 0 0 0;
+}
+.cmp-strip .tape-thin .tape-row {
+  height: 6px;
+  gap: 2px;
+}
+.cmp-strip .tape-thin .tb {
+  border-radius: 0;
+  border-width: 0 1px 0 0;
+}
+.cmp-strip .playhead {
+  top: -8px;
+  bottom: 0;
+}
+.cmp-strip .playhead::before {
+  display: none;
+}
+.cmp-strip-break .tape-thin .tb-current {
+  background: repeating-linear-gradient(135deg, var(--break-tint) 0 4px, var(--break-hatch) 4px 6px);
+}
