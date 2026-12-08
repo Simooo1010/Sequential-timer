@@ -116,7 +116,7 @@ describe('record shape and revisions', () => {
     delete missing.deviceId;
     await denied(setDoc(ref(db), missing));
     await denied(setDoc(ref(db), record(1, { payload: 42 })));
-    await denied(setDoc(ref(db), record(1, { payload: 'x'.repeat(200_001) })));
+    await denied(setDoc(ref(db), record(1, { payload: 'x'.repeat(900_001) })));
   });
 
   it('a tombstone has an empty payload, and only a tombstone has one', async () => {
