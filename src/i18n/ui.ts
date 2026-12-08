@@ -4,7 +4,7 @@
  * Pause action, never "Pausa", which is the break type).
  */
 export const uiEn = {
-  brand: 'SEQUENTIAL',
+  brand: 'sequential',
   skipToContent: 'Skip to main content',
   storageClosed: {
     title: 'The app was updated in another tab',
@@ -13,12 +13,16 @@ export const uiEn = {
   },
   nav: {
     main: 'Main',
-    home: 'Home',
-    brandHome: 'Sequential timer, go to Home',
+    home: 'Dashboard',
+    brandHome: 'Sequential timer, go to Dashboard',
+    plan: 'Plan',
     history: 'History',
     menu: 'Menu: settings and account',
     settings: 'Settings',
     account: 'Account',
+  },
+  tape: {
+    skipped: 'Skipped',
   },
   placeholder: {
     title: 'This screen is not ready yet',
@@ -30,7 +34,7 @@ export const uiEn = {
     body: 'This address does not match a screen in the app.',
   },
   dashboard: {
-    eyebrow: 'Home',
+    eyebrow: 'Dashboard',
     titleEmpty: 'Ready when you are.',
     active: {
       title: 'Session in progress: {{title}}',
@@ -91,6 +95,10 @@ export const uiEn = {
     listLabel: 'Activities in this plan',
     empty: 'No steps yet. Add the first step below.',
     addStep: 'Add a step',
+    tapeLabel: 'Plan as a tape: block size is time',
+    blockLabel: 'Step {{position}}: {{name}}, {{duration}}. Edit',
+    tapeHint: 'The size of a block is its time. Select a block to edit it.',
+    endsIfNow: 'ends if you start now',
     full: 'This plan has 100 activities',
     fullBody: '100 is the maximum. Delete a step to add a new one.',
     totals: '{{count}} activities · {{planned}} planned',
@@ -140,6 +148,7 @@ export const uiEn = {
       automaticHelp: 'At zero, the next activity starts at once.',
     },
     ai: {
+      label: 'Describe it, get a tape',
       button: 'Plan with AI',
       unavailable: 'AI planning is not available yet. You can plan by hand now.',
     },
@@ -179,6 +188,9 @@ export const uiEn = {
       body: '“{{name}}” has ended.',
     },
     meta: '{{title}} · {{position}} of {{count}}',
+    step: '{{title}} · {{kind}} · step {{position}} of {{count}}',
+    ends: 'Session ends {{time}} · {{minutes}} min left',
+    elapsedOf: '{{elapsed}} of {{planned}}',
     work: 'Focus',
     break: 'Break',
     paused: 'Paused',
@@ -247,7 +259,7 @@ export const uiEn = {
       completed: 'Session complete',
       endedEarly: 'Session ended early',
       endedEarlyNote: 'Saved in History as “Ended early”. It does not count as a completed session.',
-      home: 'Back to Home',
+      home: 'Back to Dashboard',
       history: 'View session history',
     },
     recovery: {
@@ -535,7 +547,7 @@ export const uiEn = {
 type Widen<T> = { readonly [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
 
 export const uiIt: Widen<typeof uiEn> = {
-  brand: 'SEQUENTIAL',
+  brand: 'sequential',
   skipToContent: 'Vai al contenuto principale',
   storageClosed: {
     title: 'L’app è stata aggiornata in un’altra scheda',
@@ -544,12 +556,16 @@ export const uiIt: Widen<typeof uiEn> = {
   },
   nav: {
     main: 'Principale',
-    home: 'Home',
-    brandHome: 'Sequential timer, vai alla Home',
+    home: 'Dashboard',
+    brandHome: 'Sequential timer, vai alla Dashboard',
+    plan: 'Piano',
     history: 'Cronologia',
     menu: 'Menu: impostazioni e account',
     settings: 'Impostazioni',
     account: 'Account',
+  },
+  tape: {
+    skipped: 'Saltata',
   },
   placeholder: {
     title: 'Questa schermata non è ancora pronta',
@@ -561,7 +577,7 @@ export const uiIt: Widen<typeof uiEn> = {
     body: 'Questo indirizzo non corrisponde a una schermata dell’app.',
   },
   dashboard: {
-    eyebrow: 'Home',
+    eyebrow: 'Dashboard',
     titleEmpty: 'Pronto quando vuoi tu.',
     active: {
       title: 'Sessione in corso: {{title}}',
@@ -622,6 +638,10 @@ export const uiIt: Widen<typeof uiEn> = {
     listLabel: 'Attività di questo piano',
     empty: 'Ancora nessun passo. Aggiungi il primo passo qui sotto.',
     addStep: 'Aggiungi un passo',
+    tapeLabel: 'Piano come tape: la dimensione dei blocchi è il tempo',
+    blockLabel: 'Passo {{position}}: {{name}}, {{duration}}. Modifica',
+    tapeHint: 'La dimensione di un blocco è il suo tempo. Seleziona un blocco per modificarlo.',
+    endsIfNow: 'fine se inizi ora',
     full: 'Questo piano ha 100 attività',
     fullBody: '100 è il massimo. Elimina un passo per aggiungerne uno nuovo.',
     totals: '{{count}} attività · {{planned}} previsti',
@@ -671,6 +691,7 @@ export const uiIt: Widen<typeof uiEn> = {
       automaticHelp: 'A zero, la prossima attività parte subito.',
     },
     ai: {
+      label: 'Descrivilo, ottieni un tape',
       button: 'Pianifica con l’AI',
       unavailable: 'La pianificazione con AI non è ancora disponibile. Puoi pianificare a mano adesso.',
     },
@@ -710,6 +731,9 @@ export const uiIt: Widen<typeof uiEn> = {
       body: '“{{name}}” è terminata.',
     },
     meta: '{{title}} · {{position}} di {{count}}',
+    step: '{{title}} · {{kind}} · passo {{position}} di {{count}}',
+    ends: 'Fine sessione {{time}} · mancano {{minutes}} min',
+    elapsedOf: '{{elapsed}} di {{planned}}',
     work: 'Focus',
     break: 'Pausa',
     paused: 'Sospeso',
@@ -778,7 +802,7 @@ export const uiIt: Widen<typeof uiEn> = {
       completed: 'Sessione completata',
       endedEarly: 'Sessione terminata in anticipo',
       endedEarlyNote: 'Salvata nella Cronologia come “Terminata in anticipo”. Non conta come sessione completata.',
-      home: 'Torna alla Home',
+      home: 'Torna alla Dashboard',
       history: 'Vedi la cronologia',
     },
     recovery: {

@@ -93,14 +93,14 @@ test('save the plan as a sequence; it appears on Home and opens back into planni
   await expect(page.getByText('Saved as a sequence: Read & reflect')).toBeVisible();
   await expect(rows(page)).toHaveCount(2); // the plan on screen does not change
 
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   const saved = page.locator('section').filter({ hasText: 'Saved sequences' });
   await expect(saved.getByText('2 activities · 15 min')).toBeVisible();
 
   // Change the draft, then open the saved sequence: it loads in a new draft.
   await page.goto('/#/plan');
   await page.getByRole('button', { name: 'Delete: Reflect' }).click();
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   await saved.getByRole('link', { name: 'Open Read & reflect' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Make a little plan.' })).toBeVisible();
   await expect(rows(page)).toHaveCount(2);

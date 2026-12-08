@@ -105,6 +105,9 @@ test('Windows app: leaving the compact view by another route (for example Back) 
   await startOneStep(page);
   await page.getByRole('button', { name: 'Compact view' }).click();
   await expect(page).toHaveURL(/#\/compact$/);
+  // The URL changes before React shows the route; wait for the compact view so
+  // its cleanup is registered (a slow CI runner showed this race).
+  await expect(page.getByRole('main', { name: 'Compact view' })).toBeVisible();
   const entered = (await calls(page)).length;
 
   // Same-document route change, as history Back does inside the app; a real
