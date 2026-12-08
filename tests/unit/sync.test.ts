@@ -24,7 +24,7 @@ class FakeRemote implements RemoteStore {
       .map(([, d]) => ({ ...d }));
     return Promise.resolve(out);
   }
-  write(c: Collection, id: string, record: SyncRecord | null, expectedRev: number) {
+  write(c: Collection, id: string, record: SyncRecord | null, expectedRev: number): ReturnType<RemoteStore['write']> {
     const current = this.docs.get(this.key(c, id));
     if ((current?.revision ?? 0) !== expectedRev) return Promise.resolve({ ok: false as const, current: current ? { ...current } : null });
     this.time += CURSOR_OVERLAP_MS * 2; // later writes are clearly after the cursor
@@ -132,8 +132,8 @@ describe('runSync between two devices', () => {
     expect(await b.sequences.get(sequence().id)).toEqual(sequence());
     expect((await b.sessions.history()).items).toHaveLength(1);
     const writes = remote.writes;
-    expect(await runSync(a, remote)).toEqual({ uploaded: 0, downloaded: 0, conflicts: 0, invalidRemote: 0 });
-    expect(await runSync(b, remote)).toEqual({ uploaded: 0, downloaded: 0, conflicts: 0, invalidRemote: 0 });
+    expect(await runSync(a, remote)).toEqual({ uploaded: 0, downloaded: 0, conflicts: 0, invalidRemote: 0, damagedLocal: 0, changedDuringPass: 0, failed: 0 });
+    expect(await runSync(b, remote)).toEqual({ uploaded: 0, downloaded: 0, conflicts: 0, invalidRemote: 0, damagedLocal: 0, changedDuringPass: 0, failed: 0 });
     expect(remote.writes).toBe(writes);
   });
 
@@ -178,7 +178,7 @@ describe('runSync between two devices', () => {
     // While open, later passes leave it alone.
     expect(await runSync(b, remote)).toMatchObject({ uploaded: 0, conflicts: 0 });
 
-    expect(await resolveConflict(b, remote, conflict, 'keep-both', idFactory(7700))).toBe(true);
+    expect(await resolveConflict(b, remote, conflict, 'keep-both', idFactory(7700))).toBe('resolved');
     expect(await readConflicts(b)).toEqual([]);
     const titles = (await b.sequences.list()).items.map((s) => s.title).sort();
     expect(titles).toEqual(['From A', 'From B']);
@@ -200,7 +200,7 @@ describe('runSync between two devices', () => {
     await runSync(b, remote);
     const [conflict] = await readConflicts(b);
     if (!conflict) throw new Error('no conflict');
-    expect(await resolveConflict(b, remote, conflict, 'keep-local', idFactory(7800))).toBe(true);
+    expect(await resolveConflict(b, remote, conflict, 'keep-local', idFactory(7800))).toBe('resolved');
     await runSync(a, remote);
     expect((await a.sequences.get(sequence().id))?.title).toBe('B');
   });
@@ -278,5 +278,126 @@ describe('syncErrorCode', () => {
     expect(syncErrorCode({ code: 'permission-denied' })).toBe('not-verified');
     expect(syncErrorCode({ code: 'resource-exhausted' })).toBe('quota');
     expect(syncErrorCode(new Error('x'))).toBe('other');
+  });
+});
+
+describe('review fixes for #36 (data safety)', () => {
+  /** Overwrite a stored sequence with a value that no longer passes the schema (simulated damage). */
+  async function damageSequence(dbName: string, id: string): Promise<void> {
+    const { openDB } = await import('idb');
+    const raw = await openDB(dbName);
+    await raw.put('sequences', { namespace: 'account:user1', id, value: { broken: true } });
+    raw.close();
+  }
+
+  it('a damaged local record is never uploaded as a deletion', async () => {
+    const remote = new FakeRemote();
+    const name = `sync-db-damaged-${String(++n)}`;
+    const storage = await openStorage(name);
+    opened.push(storage);
+    const a = storage.namespace('account:user1');
+    await a.sequences.put(sequence());
+    await runSync(a, remote);
+    await damageSequence(name, sequence().id);
+    const summary = await runSync(a, remote);
+    expect(remote.docs.get(`sequences/${sequence().id}`)).toMatchObject({ deleted: false, revision: 1 });
+    expect(summary).toMatchObject({ uploaded: 0, damagedLocal: 1 });
+  });
+
+  it('a local edit made while a pass waits on the network is not overwritten', async () => {
+    const remote = new FakeRemote();
+    const a = await device();
+    await a.sequences.put(sequence());
+    await runSync(a, remote);
+    // Another device changes the record in the cloud.
+    remote.put('sequences', sequence({ title: 'From the cloud' }), sequence().id);
+    // While this device's pass waits on the network, the user edits the record here.
+    const list = remote.list.bind(remote);
+    let edited = false;
+    remote.list = async (c, since) => {
+      const docs = await list(c, since);
+      if (c === 'sequences' && !edited) {
+        edited = true;
+        await a.sequences.put(sequence({ title: 'Edited during the pass' }));
+      }
+      return docs;
+    };
+    await runSync(a, remote);
+    expect((await a.sequences.get(sequence().id))?.title).toBe('Edited during the pass');
+    // The next pass sees both changes and keeps both versions.
+    remote.list = list;
+    expect(await runSync(a, remote)).toMatchObject({ conflicts: 1 });
+  });
+
+  it('resolving a conflict uses the current local record, not the snapshot', async () => {
+    const remote = new FakeRemote();
+    const a = await device();
+    await a.sequences.put(sequence());
+    await runSync(a, remote);
+    await a.sequences.put(sequence({ title: 'Mine' }));
+    remote.put('sequences', sequence({ title: 'Theirs' }), sequence().id);
+    await runSync(a, remote);
+    const [conflict] = await readConflicts(a);
+    if (!conflict) throw new Error('no conflict');
+    // The user edits the record again after the conflict appeared.
+    await a.sequences.put(sequence({ title: 'Mine, edited later' }));
+    expect(await resolveConflict(a, remote, conflict, 'keep-remote', idFactory(1))).toBe('local-changed');
+    expect((await a.sequences.get(sequence().id))?.title).toBe('Mine, edited later');
+    const [updated] = await readConflicts(a);
+    expect(updated?.local).toMatchObject({ title: 'Mine, edited later' });
+  });
+});
+
+describe('review nits for #36', () => {
+  it('one refused upload does not stop the rest of the pass', async () => {
+    const remote = new FakeRemote();
+    const a = await device();
+    await a.sequences.put(sequence({ id: testId(1) }));
+    await a.sequences.put(sequence({ id: testId(2) }));
+    const write = remote.write.bind(remote);
+    remote.write = (c, id, record, rev) =>
+      id === testId(1) ? Promise.reject(Object.assign(new Error('too big'), { code: 'invalid-argument' })) : write(c, id, record, rev);
+    expect(await runSync(a, remote)).toMatchObject({ uploaded: 1, failed: 1 });
+    expect(remote.docs.has(`sequences/${testId(2)}`)).toBe(true);
+  });
+
+  it('going offline stops the pass', async () => {
+    const remote = new FakeRemote();
+    const a = await device();
+    await a.sequences.put(sequence());
+    remote.write = () => Promise.reject(Object.assign(new Error('offline'), { code: 'unavailable' }));
+    await expect(runSync(a, remote)).rejects.toMatchObject({ code: 'unavailable' });
+  });
+
+  it('the cursor never passes a damaged cloud document, so it is read again', async () => {
+    const remote = new FakeRemote();
+    const a = await device();
+    remote.docs.set(`sequences/${testId(1)}`, { id: testId(1), revision: 1, deleted: false, payload: '{bad', updatedAt: 10_000_000 });
+    remote.put('sequences', sequence({ id: testId(2) }), testId(2));
+    await runSync(a, remote);
+    const seen: (number | null)[] = [];
+    const list = remote.list.bind(remote);
+    remote.list = (c, since) => {
+      seen.push(since);
+      return list(c, since);
+    };
+    expect(await runSync(a, remote)).toMatchObject({ invalidRemote: 1 });
+    expect(seen[0]).toBe(10_000_000 - 1);
+  });
+
+  it('a damaged cloud version during keep-this-device keeps the previous readable version', async () => {
+    const remote = new FakeRemote();
+    const a = await device();
+    await a.sequences.put(sequence());
+    await runSync(a, remote);
+    await a.sequences.put(sequence({ title: 'Mine' }));
+    remote.put('sequences', sequence({ title: 'Theirs' }), sequence().id);
+    await runSync(a, remote);
+    const [conflict] = await readConflicts(a);
+    if (!conflict) throw new Error('no conflict');
+    remote.docs.set(`sequences/${sequence().id}`, { id: sequence().id, revision: 9, deleted: false, payload: '{bad', updatedAt: 1 });
+    expect(await resolveConflict(a, remote, conflict, 'keep-local', idFactory(1))).toBe('remote-changed');
+    const [updated] = await readConflicts(a);
+    expect(updated).toMatchObject({ remote: { title: 'Theirs' }, remoteRevision: 9 });
   });
 });

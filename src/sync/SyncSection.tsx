@@ -62,6 +62,12 @@ export function SyncSection({ verified }: { verified: boolean }) {
       {sync.enabled && sync.status.kind === 'done' && sync.status.summary.invalidRemote > 0 && (
         <p className="small muted">{t('ui.sync.invalidRemote', { count: sync.status.summary.invalidRemote })}</p>
       )}
+      {sync.enabled && sync.status.kind === 'done' && sync.status.summary.damagedLocal > 0 && (
+        <p className="small muted">{t('ui.sync.damagedLocal', { count: sync.status.summary.damagedLocal })}</p>
+      )}
+      {sync.enabled && sync.status.kind === 'done' && sync.status.summary.failed > 0 && (
+        <p className="small muted">{t('ui.sync.failed', { count: sync.status.summary.failed })}</p>
+      )}
       {sync.enabled && (
         <div className="row">
           <button type="button" className="btn btn-ghost" disabled={!sync.available || sync.status.kind === 'running'} onClick={() => void sync.syncNow()}>
@@ -91,6 +97,7 @@ function ConflictCard({ conflict }: { conflict: Conflict }) {
   const { language } = usePreferences();
   const sync = useSync();
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const id = useId();
   const sample = conflict.local ?? conflict.remote;
   const name = sample ? recordTitle(conflict.collection, sample) || t('ui.sync.conflicts.untitled') : '';
@@ -116,6 +123,11 @@ function ConflictCard({ conflict }: { conflict: Conflict }) {
         <li>{t('ui.sync.conflicts.here', { version: describe(conflict.local) })}</li>
         <li>{t('ui.sync.conflicts.there', { version: describe(conflict.remote) })}</li>
       </ul>
+      {notice && (
+        <p className="small" role="status">
+          {notice}
+        </p>
+      )}
       <div className="row">
         {resolutionsFor(conflict).map((choice) => (
           <button
@@ -125,9 +137,15 @@ function ConflictCard({ conflict }: { conflict: Conflict }) {
             disabled={busy}
             onClick={() => {
               setBusy(true);
-              void sync.resolve(conflict, choice).finally(() => {
-                setBusy(false);
-              });
+              setNotice(null);
+              void sync
+                .resolve(conflict, choice)
+                .then((result) => {
+                  if (result === 'local-changed' || result === 'remote-changed') setNotice(t(`ui.sync.conflicts.${result}`));
+                })
+                .finally(() => {
+                  setBusy(false);
+                });
             }}
           >
             {t(`ui.sync.conflicts.choice.${choice}`)}
