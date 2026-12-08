@@ -9,6 +9,7 @@ import { authErrorKey, checkCredentials, MIN_PASSWORD_LENGTH } from '../account/
 import { copyGuestData, guestDataCounts, markCopyOffered, wasCopyOffered, type GuestDataCounts } from '../account/guestCopy';
 import type { AccountService, AccountUser } from '../account/service';
 import { exportToFile } from '../features/backup/exportData';
+import { SyncSection } from '../sync/SyncSection';
 
 type Note = { tone: 'ok' | 'error'; text: string } | null;
 
@@ -345,6 +346,8 @@ function SignedInPanel({ service, user }: { service: AccountService; user: Accou
           </button>
         </div>
       </section>
+
+      <SyncSection verified={user.emailVerified} />
 
       {guestHasData && (
         <section className="card stack" aria-labelledby={`${id}-copy`}>
