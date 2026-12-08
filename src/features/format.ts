@@ -53,3 +53,8 @@ export function formatWeekday(ms: number, language: Language): string {
 export function formatShortDate(ms: number, language: Language): string {
   return new Intl.DateTimeFormat(locales[language], { day: 'numeric', month: 'short' }).format(new Date(ms)).replace('.', '');
 }
+
+/** Local clock time: "16:20". */
+export function formatTime(ms: number, language: Language): string {
+  return new Intl.DateTimeFormat(locales[language], { hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(ms));
+}

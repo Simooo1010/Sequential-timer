@@ -4,7 +4,9 @@ import type { TapeBlockData } from './tapeModel';
 /** One block of the tape. Work and break differ by word and pattern, never colour alone. */
 export function TapeBlock({ block, showName }: { block: TapeBlockData; showName?: boolean | undefined }) {
   const { t } = useTranslation();
-  const word = block.kind === 'break' ? t('ui.session.break') : null;
+  const breakWord = t('ui.session.break');
+  // The word "Break" marks a break block; it is not repeated when the name already says it.
+  const word = block.kind === 'break' && !(showName && block.name.trim().toLowerCase() === breakWord.toLowerCase()) ? breakWord : null;
   const skipped = block.state === 'skipped' ? t('ui.tape.skipped') : null;
   return (
     <li

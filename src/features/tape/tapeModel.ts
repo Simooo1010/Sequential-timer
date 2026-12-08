@@ -1,5 +1,5 @@
 /**
- * Tape model (Tape UI, build step 2). Pure functions: a duration is a block and
+ * Tape model (Tape UI, build step 1). Pure functions: a duration is a block and
  * its width is its length (design spec B1.1).
  */
 import type { Activity, Session } from '../../domain/schema';
@@ -40,6 +40,25 @@ export function sessionBlocks(session: Session): TapeBlockData[] {
     else if (last?.outcome === 'skipped') state = 'skipped';
     else if (last?.outcome === 'completed') state = 'done';
     else if (i < session.currentIndex) state = 'done';
+    return { id: a.id, name: a.name, seconds: a.durationSeconds, kind: a.kind, state };
+  });
+}
+
+/** Time left in the whole session: the current visit plus every activity after it. */
+export function sessionRemainingMs(session: Session, currentRemainingMs: number): number {
+  const after = session.plan.activities.slice(session.currentIndex + 1).reduce((sum, a) => sum + a.durationSeconds * 1000, 0);
+  return Math.max(0, currentRemainingMs) + after;
+}
+
+/**
+ * Blocks for a finished session: completed = done (ink), skipped = struck,
+ * and an activity that was interrupted or never reached (ended early) = outline.
+ */
+export function finishedBlocks(session: Session): TapeBlockData[] {
+  return session.plan.activities.map((a) => {
+    const visits = session.visits.filter((v) => v.activityId === a.id);
+    const last = visits[visits.length - 1];
+    const state: TapeBlockState = last?.outcome === 'completed' ? 'done' : last?.outcome === 'skipped' ? 'skipped' : 'upcoming';
     return { id: a.id, name: a.name, seconds: a.durationSeconds, kind: a.kind, state };
   });
 }
