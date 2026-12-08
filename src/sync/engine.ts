@@ -12,7 +12,7 @@ import {
   type Resolution,
   type SyncRecord,
 } from './plan';
-import type { RemoteStore } from './remote';
+import { syncErrorCode, type RemoteStore } from './remote';
 
 /**
  * Runs one sync pass for the signed-in account's namespace (step 5d):
@@ -31,22 +31,34 @@ export interface SyncSummary {
   downloaded: number;
   conflicts: number;
   invalidRemote: number;
+  /** Local records that cannot be read: left alone (never uploaded as a deletion). */
+  damagedLocal: number;
+  /** Local changes made while this pass ran: not overwritten, decided again next pass. */
+  changedDuringPass: number;
+  /** Records whose upload failed (for example too large or refused); the rest of the pass went on. */
+  failed: number;
 }
 
 interface LocalState {
   records: Map<string, SyncRecord>;
+  /** IDs of stored records that fail the schema. They are kept and never synced. */
+  damaged: Set<string>;
   meta: Map<string, RecordMeta>;
 }
 
 async function readLocal(store: NamespaceStore, c: Collection): Promise<LocalState> {
-  const items: SyncRecord[] = c === 'sequences' ? (await store.sequences.list()).items : (await store.sessions.history()).items;
+  const list = c === 'sequences' ? await store.sequences.list() : await store.sessions.history();
+  const items: SyncRecord[] = list.items;
   const meta = new Map<string, RecordMeta>();
   for (const entry of await store.readSyncMeta(`rec:${c}:`)) {
     const parsed = recordMetaSchema.safeParse(entry.data);
     if (parsed.success) meta.set(entry.subkey.slice(`rec:${c}:`.length), parsed.data);
   }
-  return { records: new Map(items.map((r) => [r.id, r])), meta };
+  return { records: new Map(items.map((r) => [r.id, r])), damaged: new Set(list.invalidIds), meta };
 }
+
+/** Fingerprint of a local record for the apply-time check (see `SyncOps.guards`). */
+const fingerprint = (r: SyncRecord) => hashRecord(r);
 
 export async function readConflicts(store: NamespaceStore): Promise<Conflict[]> {
   const out: Conflict[] = [];
@@ -70,12 +82,15 @@ function applyRecord(ops: SyncOps, c: Collection, id: string, record: SyncRecord
 }
 
 export async function runSync(store: NamespaceStore, remote: RemoteStore, now: () => number = Date.now): Promise<SyncSummary> {
-  const summary: SyncSummary = { uploaded: 0, downloaded: 0, conflicts: 0, invalidRemote: 0 };
+  const summary: SyncSummary = { uploaded: 0, downloaded: 0, conflicts: 0, invalidRemote: 0, damagedLocal: 0, changedDuringPass: 0, failed: 0 };
   const cursorEntry = (await store.readSyncMeta(CURSOR_KEY)).find((e) => e.subkey === CURSOR_KEY);
   const cursor = typeof cursorEntry?.data === 'number' ? cursorEntry.data : null;
   const pending = new Map((await readConflicts(store)).map((c) => [conflictKey(c.collection, c.id), c]));
   const ops = emptyOps();
   let maxSeen = cursor ?? 0;
+  // A damaged cloud document must be read again later (for example after an app update), so the cursor never passes it.
+  let cursorLimit = Number.POSITIVE_INFINITY;
+  const guards: NonNullable<SyncOps['guards']> = [];
 
   for (const c of COLLECTIONS) {
     const local = await readLocal(store, c);
@@ -102,12 +117,26 @@ export async function runSync(store: NamespaceStore, remote: RemoteStore, now: (
         }
         continue;
       }
+      if (local.damaged.has(id)) {
+        summary.damagedLocal++;
+        continue;
+      }
       const record = local.records.get(id);
       let meta = local.meta.get(id);
       let decision = decide(c, record, meta, remoteById.get(id));
       // Upload; if the cloud changed meanwhile, decide again once with the current document.
       for (let attempt = 0; decision?.type === 'upload' && attempt < 2; attempt++) {
-        const result = await remote.write(c, id, decision.record, decision.expectedRev);
+        let result: Awaited<ReturnType<RemoteStore['write']>>;
+        try {
+          result = await remote.write(c, id, decision.record, decision.expectedRev);
+        } catch (error) {
+          // Offline or out of quota: stop the pass. Anything else: skip this record, go on.
+          const code = syncErrorCode(error);
+          if (code === 'offline' || code === 'quota') throw error;
+          summary.failed++;
+          decision = null;
+          break;
+        }
         if (result.ok) {
           meta = { rev: result.revision, hash: decision.record ? hashRecord(decision.record) : '', deleted: decision.record === null };
           ops.meta.push({ subkey: recKey(c, id), data: meta });
@@ -121,6 +150,9 @@ export async function runSync(store: NamespaceStore, remote: RemoteStore, now: (
         }
       }
       if (!decision || decision.type === 'upload') continue;
+      if (decision.type !== 'invalid-remote') {
+        guards.push({ collection: c, id, fingerprint: record ? fingerprint(record) : null });
+      }
       switch (decision.type) {
         case 'apply':
           applyRecord(ops, c, id, decision.record);
@@ -143,14 +175,20 @@ export async function runSync(store: NamespaceStore, remote: RemoteStore, now: (
           summary.conflicts++;
           break;
         }
-        case 'invalid-remote':
+        case 'invalid-remote': {
           summary.invalidRemote++;
+          const doc = remoteById.get(id);
+          if (doc) cursorLimit = Math.min(cursorLimit, doc.updatedAt - 1);
           break;
+        }
       }
     }
   }
-  if (maxSeen > 0) ops.meta.push({ subkey: CURSOR_KEY, data: maxSeen });
-  await store.applySync(ops);
+  const newCursor = Math.min(maxSeen, cursorLimit);
+  if (newCursor > 0 && newCursor !== cursor) ops.meta.push({ subkey: CURSOR_KEY, data: newCursor });
+  ops.guards = guards;
+  const applied = await store.applySync(ops, fingerprint);
+  summary.changedDuringPass = applied.skipped.length;
   return summary;
 }
 
@@ -159,29 +197,51 @@ export async function runSync(store: NamespaceStore, remote: RemoteStore, now: (
  * it over the cloud version. Keep the other version: write the cloud version
  * here. Keep both: this device's version becomes a new record with a new ID
  * (uploaded on the next pass) and the cloud version keeps the ID.
- * Returns false if the cloud changed again; the conflict then stays, updated.
+ *
+ * The choice is applied to the record as it is now. If the local record
+ * changed since the conflict was shown, nothing is applied: the conflict is
+ * updated with the current local version and the user chooses again
+ * (`local-changed`). If the cloud changed again, the conflict is updated
+ * with the newer cloud version (`remote-changed`).
  */
+export type ResolveResult = 'resolved' | 'local-changed' | 'remote-changed';
+
 export async function resolveConflict(
   store: NamespaceStore,
   remote: RemoteStore,
   conflict: Conflict,
   choice: Resolution,
   newId: () => string,
-): Promise<boolean> {
+): Promise<ResolveResult> {
   const c = conflict.collection;
   const ops = emptyOps();
+  const key = conflictKey(c, conflict.id);
+  const snapshot = conflict.local ? fingerprint(conflict.local) : null;
+  let current: SyncRecord | null;
+  try {
+    current = c === 'sequences' ? await store.sequences.get(conflict.id) : await store.sessions.get(conflict.id);
+  } catch {
+    return 'local-changed'; // damaged: leave everything as it is
+  }
+  if ((current ? fingerprint(current) : null) !== snapshot) {
+    if (current === null && conflict.remote === null) {
+      await store.applySync({ ...ops, meta: [{ subkey: key, data: null }] });
+      return 'local-changed';
+    }
+    await store.applySync({ ...ops, meta: [{ subkey: key, data: { ...conflict, local: current } }] });
+    return 'local-changed';
+  }
+  ops.guards = [{ collection: c, id: conflict.id, fingerprint: snapshot }];
   if (choice === 'keep-local') {
     const result = await remote.write(c, conflict.id, conflict.local, conflict.remoteRevision);
     if (!result.ok) {
-      const current = result.current;
-      const remoteRecord = current ? decide(c, undefined, undefined, current) : null;
-      const updated: Conflict = {
-        ...conflict,
-        remote: remoteRecord?.type === 'apply' ? remoteRecord.record : null,
-        remoteRevision: current?.revision ?? 0,
-      };
-      await store.applySync({ ...ops, meta: [{ subkey: conflictKey(c, conflict.id), data: updated }] });
-      return false;
+      const doc = result.current;
+      const next = doc ? decide(c, undefined, undefined, doc) : null;
+      // A damaged cloud version keeps the previous readable one (it is not shown as a deletion).
+      const remoteRecord = next?.type === 'apply' ? next.record : next?.type === 'invalid-remote' ? conflict.remote : null;
+      const updated: Conflict = { ...conflict, remote: remoteRecord, remoteRevision: doc?.revision ?? 0 };
+      await store.applySync({ ...ops, meta: [{ subkey: key, data: updated }] }, fingerprint);
+      return 'remote-changed';
     }
     ops.meta.push({
       subkey: recKey(c, conflict.id),
@@ -197,7 +257,8 @@ export async function resolveConflict(
       data: { rev: conflict.remoteRevision, hash: conflict.remote ? hashRecord(conflict.remote) : '', deleted: conflict.remote === null },
     });
   }
-  ops.meta.push({ subkey: conflictKey(c, conflict.id), data: null });
-  await store.applySync(ops);
-  return true;
+  ops.meta.push({ subkey: key, data: null });
+  const applied = await store.applySync(ops, fingerprint);
+  // Changed between the check above and the write: nothing was applied; ask again.
+  return applied.skipped.length > 0 ? 'local-changed' : 'resolved';
 }

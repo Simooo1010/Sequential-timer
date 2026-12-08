@@ -406,6 +406,8 @@ export const uiEn = {
     needsVerified: 'Check your email address first (see above).',
     now: 'Sync now',
     invalidRemote: 'Cloud records that could not be read and were ignored: {{count}}.',
+    damagedLocal: 'Records on this device that could not be read and were not synced: {{count}}. They are kept.',
+    failed: 'Records that could not be uploaded this time: {{count}}. The app tries again later.',
     status: {
       running: 'Syncing…',
       done: 'Last sync: {{time}}.',
@@ -429,6 +431,8 @@ export const uiEn = {
       deleted: 'deleted',
       sequenceVersion: '“{{title}}”, {{count}} activities, changed {{time}}',
       sessionVersion: 'started {{time}}, {{count}} visits',
+      'local-changed': 'This record changed on this device in the meantime. Nothing was changed. Check both versions again.',
+      'remote-changed': 'The other version changed in the meantime. Nothing was changed. Check both versions again.',
       choice: {
         'keep-local': 'Keep this device’s version',
         'keep-remote': 'Keep the other version',
@@ -957,6 +961,8 @@ export const uiIt: Widen<typeof uiEn> = {
     needsVerified: 'Prima verifica il tuo indirizzo email (vedi sopra).',
     now: 'Sincronizza ora',
     invalidRemote: 'Record nel cloud non leggibili e ignorati: {{count}}.',
+    damagedLocal: 'Record su questo dispositivo non leggibili e non sincronizzati: {{count}}. Restano conservati.',
+    failed: 'Record che questa volta non è stato possibile caricare: {{count}}. L’app riprova più tardi.',
     status: {
       running: 'Sincronizzazione in corso…',
       done: 'Ultima sincronizzazione: {{time}}.',
@@ -980,6 +986,8 @@ export const uiIt: Widen<typeof uiEn> = {
       deleted: 'eliminata',
       sequenceVersion: '«{{title}}», {{count}} attività, modificata il {{time}}',
       sessionVersion: 'iniziata il {{time}}, {{count}} visite',
+      'local-changed': 'Nel frattempo questo record è cambiato su questo dispositivo. Non è cambiato nulla. Controlla di nuovo le due versioni.',
+      'remote-changed': 'Nel frattempo l’altra versione è cambiata. Non è cambiato nulla. Controlla di nuovo le due versioni.',
       choice: {
         'keep-local': 'Tieni la versione di questo dispositivo',
         'keep-remote': 'Tieni l’altra versione',

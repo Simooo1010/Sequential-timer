@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useAccount } from '../app/AccountContext';
 import { useStorage } from '../app/StorageContext';
 import { browserStore, type KeyValueStore } from '../app/preferences';
-import { readConflicts, resolveConflict, runSync, type SyncSummary } from './engine';
+import { readConflicts, resolveConflict, runSync, type ResolveResult, type SyncSummary } from './engine';
 import type { Conflict, Resolution } from './plan';
 import { firestoreRemote, syncErrorCode, type RemoteStore, type SyncErrorCode } from './remote';
 import { SyncGate } from './gate';
@@ -55,7 +55,7 @@ export interface SyncState {
   conflicts: Conflict[];
   setEnabled(on: boolean): void;
   syncNow(): Promise<void>;
-  resolve(conflict: Conflict, choice: Resolution): Promise<void>;
+  resolve(conflict: Conflict, choice: Resolution): Promise<ResolveResult | null>;
   /** For account deletion: the cloud store of the signed-in account, or null. */
   remote(): Promise<RemoteStore | null>;
   /** Stop sync and wait for a running pass. Call the returned function to allow sync again. */
@@ -70,7 +70,7 @@ const SyncContext = createContext<SyncState>({
   conflicts: [],
   setEnabled: () => undefined,
   syncNow: noop,
-  resolve: noop,
+  resolve: () => Promise.resolve(null),
   remote: () => Promise.resolve(null),
   pause: () => Promise.resolve(() => undefined),
 });
@@ -179,15 +179,17 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   );
 
   const resolve = useCallback(
-    async (conflict: Conflict, choice: Resolution) => {
+    async (conflict: Conflict, choice: Resolution): Promise<ResolveResult | null> => {
       const remote = await getRemote();
-      if (!remote || !ready) return;
+      if (!remote || !ready) return null;
+      let result: ResolveResult | null = null;
       try {
-        await resolveConflict(ready.store, remote, conflict, choice, () => crypto.randomUUID());
+        result = await resolveConflict(ready.store, remote, conflict, choice, () => crypto.randomUUID());
       } catch (error) {
         setStatus({ kind: 'error', at: Date.now(), code: syncErrorCode(error) });
       }
       await refreshConflicts();
+      return result;
     },
     [getRemote, ready, refreshConflicts, setStatus],
   );
