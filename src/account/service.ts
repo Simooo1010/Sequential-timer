@@ -23,6 +23,10 @@ export interface AccountService {
   /** Reload the user from the server (for example after the user opened the verification link). */
   reload(): Promise<AccountUser | null>;
   resetPassword(email: string): Promise<void>;
+  /** Check the password again (required right before account deletion). */
+  reauthenticate(password: string): Promise<void>;
+  /** Delete the sign-in identity. Needs a recent sign-in. */
+  deleteIdentity(): Promise<void>;
   /** For sync (step 5d). */
   firestore(): Firestore;
 }
@@ -76,6 +80,16 @@ export async function createFirebaseService(mode: Exclude<FirebaseMode, { kind: 
     },
     async resetPassword(email) {
       await authModule.sendPasswordResetEmail(auth, email.trim());
+    },
+    async reauthenticate(password) {
+      const u = auth.currentUser;
+      if (!u?.email) throw Object.assign(new Error('Not signed in'), { code: 'auth/requires-recent-login' });
+      await authModule.reauthenticateWithCredential(u, authModule.EmailAuthProvider.credential(u.email, password));
+    },
+    async deleteIdentity() {
+      const u = auth.currentUser;
+      if (!u) throw Object.assign(new Error('Not signed in'), { code: 'auth/requires-recent-login' });
+      await authModule.deleteUser(u);
     },
     firestore() {
       return db;
