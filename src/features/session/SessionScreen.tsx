@@ -227,7 +227,8 @@ function sessionTitle(view: SessionView, fallback: string): string {
 function FocusView({ view, onPause, onResume, onSkip, onBack, onEnd }: { view: SessionView; onPause: () => void; onResume: () => void; onSkip: () => void; onBack: () => void; onEnd: () => void }) {
   const { t } = useTranslation();
   const { language } = usePreferences();
-  const now = useWallClock();
+  // Refreshed every second, like the countdown it is added to, so the end time does not drift.
+  const now = useWallClock(1_000);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const plan = view.session.plan;
   const leftMs = sessionRemainingMs(view.session, view.remainingMs);

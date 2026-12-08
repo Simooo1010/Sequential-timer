@@ -20,6 +20,15 @@ describe('tape model', () => {
     expect(playheadFraction(blocks, 1, 0.5)).toBeCloseTo(750 / 1000);
     expect(playheadFraction([], 0, 0.5)).toBe(0);
   });
+  it('places the playhead in the same weights as the block widths (short steps count as 1 minute)', () => {
+    const short: TapeBlockData[] = [
+      { id: 'a', name: 'A', seconds: 1500, kind: 'work', state: 'done' },
+      { id: 'b', name: 'B', seconds: 30, kind: 'break', state: 'done' },
+      { id: 'c', name: 'C', seconds: 1500, kind: 'work', state: 'current' },
+    ];
+    // Weights 25 + 1 + 25: the third block starts at 26/51, not at 1530/3030.
+    expect(playheadFraction(short, 2, 0)).toBeCloseTo(26 / 51);
+  });
 });
 
 // Only the fields the tape model reads.

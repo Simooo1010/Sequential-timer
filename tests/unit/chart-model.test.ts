@@ -87,5 +87,7 @@ describe('week as tapes', () => {
     expect(hourTicks(0)).toEqual([]);
     expect(hourTicks(90 * MIN)).toEqual([0, 1, 2]);
     expect(hourTicks(20 * 60 * MIN).length).toBeLessThanOrEqual(9);
+    // The last tick is the row scale: it must reach the longest row, so no row passes 100%.
+    for (const h of [1, 7, 8, 9, 13, 20, 41]) expect(hourTicks(h * 60 * MIN).at(-1)).toBeGreaterThanOrEqual(h);
   });
 });

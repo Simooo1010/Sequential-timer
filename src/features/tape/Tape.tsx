@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { TapeBlockData } from './tapeModel';
+import { blockWeight, type TapeBlockData } from './tapeModel';
 
 /** One block of the tape. Work and break differ by word and pattern, never colour alone. */
 export function TapeBlock({ block, showName, quiet }: { block: TapeBlockData; showName?: boolean | undefined; quiet?: boolean | undefined }) {
@@ -11,7 +11,7 @@ export function TapeBlock({ block, showName, quiet }: { block: TapeBlockData; sh
   return (
     <li
       className={`tb ${block.kind === 'break' ? 'tb-break' : 'tb-work'} tb-${block.state}`}
-      style={{ flex: `${Math.max(1, block.seconds / 60)} 1 0` }}
+      style={{ flex: `${blockWeight(block.seconds)} 1 0` }}
       aria-current={block.state === 'current' ? 'step' : undefined}
     >
       {showName && <span className="tb-name">{block.name}</span>}
@@ -27,6 +27,16 @@ export function TapeBlock({ block, showName, quiet }: { block: TapeBlockData; sh
   );
 }
 
+/**
+ * CSS left for the playhead. Block widths share the row width minus the gaps, so
+ * the gaps before the current block are added back (--tape-gap is set in CSS).
+ */
+function playheadLeft(blocks: readonly TapeBlockData[], fraction: number): string {
+  const gaps = Math.max(0, blocks.length - 1);
+  const index = Math.max(0, blocks.findIndex((b) => b.state === 'current'));
+  return `calc((100% - var(--tape-gap) * ${gaps}) * ${fraction.toFixed(5)} + var(--tape-gap) * ${index})`;
+}
+
 /** The tape: one block per activity, flex-grow = minutes, with an optional playhead. */
 export function Tape({ blocks, size = 'mid', playhead, showNames }: { blocks: readonly TapeBlockData[]; size?: 'thin' | 'mid'; playhead?: number | undefined; showNames?: boolean | undefined }) {
   return (
@@ -37,7 +47,7 @@ export function Tape({ blocks, size = 'mid', playhead, showNames }: { blocks: re
           <TapeBlock key={b.id} block={b} showName={showNames} quiet={size === 'thin'} />
         ))}
       </ol>
-      {playhead !== undefined && <span className="playhead" aria-hidden="true" style={{ left: `${(playhead * 100).toFixed(3)}%` }} />}
+      {playhead !== undefined && <span className="playhead" aria-hidden="true" style={{ left: playheadLeft(blocks, playhead) }} />}
     </div>
   );
 }

@@ -20,13 +20,25 @@ export function elapsedFraction(elapsedMs: number, allottedMs: number): number {
   return Math.min(1, Math.max(0, elapsedMs / allottedMs));
 }
 
-/** Playhead position over the whole tape, from 0 to 1, from the current block and its progress. */
+/**
+ * Width weight of a block on the tape: its minutes, at least 1, so a very short
+ * step stays visible. The tape, the playhead and the plan ruler all use this.
+ */
+export function blockWeight(seconds: number): number {
+  return Math.max(1, seconds / 60);
+}
+
+/**
+ * Playhead position over the blocks, from 0 to 1, in the same weights as the
+ * block widths (gaps between blocks are added by the Tape component).
+ */
 export function playheadFraction(blocks: readonly TapeBlockData[], currentIndex: number, currentFraction: number): number {
-  const total = blocks.reduce((sum, b) => sum + b.seconds, 0);
-  if (total <= 0) return 0;
+  const total = blocks.reduce((sum, b) => sum + blockWeight(b.seconds), 0);
+  if (blocks.length === 0) return 0;
   let before = 0;
-  for (let i = 0; i < Math.min(currentIndex, blocks.length); i += 1) before += blocks[i]?.seconds ?? 0;
-  const here = (blocks[currentIndex]?.seconds ?? 0) * Math.min(1, Math.max(0, currentFraction));
+  for (let i = 0; i < Math.min(currentIndex, blocks.length); i += 1) before += blockWeight(blocks[i]?.seconds ?? 0);
+  const current = blocks[currentIndex];
+  const here = current ? blockWeight(current.seconds) * Math.min(1, Math.max(0, currentFraction)) : 0;
   return Math.min(1, (before + here) / total);
 }
 
