@@ -38,3 +38,18 @@ export function Tape({ blocks, size = 'mid', playhead, showNames }: { blocks: re
     </div>
   );
 }
+
+/**
+ * Thin tape for lists (design spec B1.2): sessions or sequences drawn to one
+ * shared time scale, so their lengths compare by eye. `scaleSeconds` is the
+ * longest item in the list.
+ */
+export function MiniTape({ blocks, scaleSeconds }: { blocks: readonly TapeBlockData[]; scaleSeconds: number }) {
+  const total = blocks.reduce((sum, b) => sum + b.seconds, 0);
+  const width = scaleSeconds > 0 ? Math.max(8, Math.min(100, (total / scaleSeconds) * 100)) : 100;
+  return (
+    <div className="mini-tape" style={{ width: `${width.toFixed(2)}%` }}>
+      <Tape blocks={blocks} size="thin" />
+    </div>
+  );
+}

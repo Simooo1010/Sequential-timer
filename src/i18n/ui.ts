@@ -34,7 +34,7 @@ export const uiEn = {
     body: 'This address does not match a screen in the app.',
   },
   dashboard: {
-    eyebrow: 'Home',
+    eyebrow: 'Dashboard',
     titleEmpty: 'Ready when you are.',
     active: {
       title: 'Session in progress: {{title}}',
@@ -437,7 +437,7 @@ export const uiIt: Widen<typeof uiEn> = {
     body: 'Questo indirizzo non corrisponde a una schermata dell’app.',
   },
   dashboard: {
-    eyebrow: 'Home',
+    eyebrow: 'Dashboard',
     titleEmpty: 'Pronto quando vuoi tu.',
     active: {
       title: 'Sessione in corso: {{title}}',

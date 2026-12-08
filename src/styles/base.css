@@ -1781,6 +1781,7 @@ textarea.inp {
 }
 .ruler-tick {
   position: absolute;
+  white-space: nowrap;
   top: 4px;
   transform: translateX(-50%);
   font-size: 12px;
@@ -1834,4 +1835,117 @@ textarea.inp {
   .plan-totals {
     gap: var(--space-20);
   }
+}
+
+/* Tape UI step 5: dashboard. Rules, not boxes (B1.6); week as tapes (B3). */
+.dash .card {
+  background: transparent;
+  border: 0;
+  border-top: 2px solid var(--ink);
+  border-radius: 0;
+  padding: var(--space-20) 0 0;
+}
+.dash .metric .v {
+  font-size: 40px;
+  line-height: 1;
+}
+.dash .g3 {
+  gap: var(--space-24);
+}
+.btn-hero {
+  min-height: 64px;
+  padding: 0 36px;
+  font-size: 18px;
+}
+.dash .empty {
+  border: 2px dashed var(--ink);
+  border-radius: 18px;
+}
+.dash .list-plain li {
+  border-bottom: 1.5px solid var(--ink);
+}
+.dash .list-plain li:last-child {
+  border-bottom: 0;
+}
+.li-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.mini-tape {
+  min-width: 0;
+}
+.mini-tape .tape-thin .tape-row {
+  height: 18px;
+}
+.dash .go {
+  background: transparent;
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+}
+.dash .go:hover {
+  background: var(--ink);
+  color: var(--canvas);
+}
+.wtape {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.wtape .chart-x {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  text-align: left;
+}
+.wt-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: var(--space-12);
+}
+.wt-label {
+  font-size: 12px;
+  color: var(--ink-2);
+  line-height: 1.2;
+}
+.wt-label.current {
+  color: var(--red-ink);
+  font-weight: 700;
+}
+.wt-track {
+  display: block;
+  height: 20px;
+  border-bottom: 1px dashed var(--field);
+}
+.wt-fill {
+  display: flex;
+  gap: 3px;
+  height: 100%;
+  min-width: 0;
+}
+.wt-piece {
+  min-width: 3px;
+  background: var(--ink);
+  border-radius: 5px;
+}
+.wt-val {
+  font-size: 12px;
+  color: var(--ink-2);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.wt-ruler {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 40px;
+  gap: var(--space-12);
+}
+.wt-ruler-line {
+  grid-column: 2;
+  position: relative;
+  height: 22px;
+  border-top: 2px solid var(--ink);
 }
