@@ -1383,10 +1383,16 @@ textarea.inp {
   border-top: 2px solid var(--ink);
   border-bottom: 2px solid var(--ink);
   overflow: hidden;
+  /* Size the countdown from the stage width, not the viewport, so it always fits. */
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
 }
+/* The base layer is in normal flow, so the stage grows with its content and
+   the label, title and countdown never overflow past the rules. */
 .stage-layer {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1408,11 +1414,17 @@ textarea.inp {
   letter-spacing: -0.02em;
 }
 .stage .cd {
-  font-size: clamp(96px, 21vw, 304px);
+  font-size: clamp(56px, 24cqi, 304px);
   line-height: 0.92;
   letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+.stage .cd.cd-long {
+  font-size: clamp(44px, 16cqi, 220px);
 }
 .stage-over {
+  position: absolute;
+  inset: 0;
   background: var(--red-display);
   color: var(--canvas);
 }
@@ -1431,10 +1443,5 @@ textarea.inp {
   }
   .playhead {
     transition: left 1s linear;
-  }
-}
-@media (max-width: 767px) {
-  .stage .cd {
-    font-size: clamp(72px, 30vw, 160px);
   }
 }

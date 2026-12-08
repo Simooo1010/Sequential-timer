@@ -226,3 +226,24 @@ test('S1: when another tab opens a newer database version, this tab asks to relo
   await expect(page.getByRole('alert')).toContainText('The app was updated in another tab');
   await expect(page.getByRole('button', { name: 'Reload' })).toBeVisible();
 });
+
+for (const width of [1300, 900, 390]) {
+  test(`focus stage keeps label, title and countdown inside its rules at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await startPlan(page, [['Write the methods section', '75', '0']], 'Manual');
+    const stage = await page.locator('.stage').boundingBox();
+    expect(stage).not.toBeNull();
+    for (const sel of ['.stage-layer:not(.stage-over) .stage-label', '.stage-layer:not(.stage-over) .title', '.stage-layer:not(.stage-over) .cd']) {
+      const box = await page.locator(sel).boundingBox();
+      expect(box, sel).not.toBeNull();
+      if (!stage || !box) continue;
+      expect(box.y, sel).toBeGreaterThanOrEqual(stage.y);
+      expect(box.y + box.height, sel).toBeLessThanOrEqual(stage.y + stage.height);
+      expect(box.x, sel).toBeGreaterThanOrEqual(stage.x);
+      expect(box.x + box.width, sel).toBeLessThanOrEqual(stage.x + stage.width);
+    }
+    // The countdown text itself must not be wider than its box (no clipped digits).
+    const fits = await page.locator('.stage-layer:not(.stage-over) .cd').evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+    expect(fits).toBe(true);
+  });
+}
