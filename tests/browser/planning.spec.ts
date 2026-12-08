@@ -162,7 +162,8 @@ test('deleting several steps in a row keeps the page scroll position', async ({ 
   const maxScroll = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
   expect(maxScroll).toBeGreaterThan(200); // the page is long enough for a scroll jump to show
   for (let i = 1; i <= 4; i += 1) {
-    await page.getByRole('button', { name: `Delete: Step ${i}`, exact: true }).click();
+    // dispatchEvent clicks without Playwright's own scroll-into-view, so only the app can move the page.
+    await page.getByRole('button', { name: `Delete: Step ${i}`, exact: true }).dispatchEvent('click');
     await expect(rows(page)).toHaveCount(10 - i);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   }
