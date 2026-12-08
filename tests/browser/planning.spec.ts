@@ -150,3 +150,20 @@ test('Undo has no time limit: it stays until the next change to the plan', async
   await page.getByRole('button', { name: 'Automatic' }).click();
   await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
 });
+
+test('deleting several steps in a row keeps the page scroll position', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto('/#/plan');
+  for (let i = 1; i <= 10; i += 1) await addStep(page, `Step ${i}`, '1');
+  await expect(rows(page)).toHaveCount(10);
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  const maxScroll = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+  expect(maxScroll).toBeGreaterThan(200); // the page is long enough for a scroll jump to show
+  for (let i = 1; i <= 4; i += 1) {
+    await page.getByRole('button', { name: `Delete: Step ${i}`, exact: true }).click();
+    await expect(rows(page)).toHaveCount(10 - i);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  }
+});
