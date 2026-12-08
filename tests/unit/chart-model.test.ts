@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { advance, endEarly, startSession } from '../../src/engine/session';
-import { barRatios, chartBars, focusMinutes } from '../../src/features/dashboard/chartModel';
+import { barRatios, chartBars, focusMinutes, hourTicks, tapeRows } from '../../src/features/dashboard/chartModel';
 import type { PlanSnapshot, Session } from '../../src/domain/schema';
 import { plan } from './support/fixtures';
 import { FakeClock, MIN, must } from './support/clock';
@@ -66,5 +66,26 @@ describe('dashboard chart model', () => {
   it('minutes round down so a value is never overstated', () => {
     expect(focusMinutes(59_999)).toBe(0);
     expect(focusMinutes(60_000)).toBe(1);
+  });
+});
+
+describe('week as tapes', () => {
+  it('draws each finished focus visit as a piece, breaks excluded; pieces add up to the bar value', () => {
+    const sessions = [
+      finishedSession(at(2026, 10, 11, 9), [600, 300, 900], ['work', 'break', 'work']),
+      finishedSession(at(2026, 10, 11, 14), [1200]),
+      finishedSession(at(2026, 10, 9), [300]),
+    ];
+    const bars = chartBars(sessions, 'day', now);
+    const rows = tapeRows(sessions, bars, 'day');
+    expect(rows.map((r) => r.map((p) => p.ms / MIN))).toEqual([[], [], [], [], [5], [], [10, 15, 20]]);
+    rows.forEach((r, i) => {
+      expect(r.reduce((sum, p) => sum + p.ms, 0)).toBe(bars[i]?.focusMs);
+    });
+  });
+  it('hour ticks cover the longest row with at most 9 labels', () => {
+    expect(hourTicks(0)).toEqual([]);
+    expect(hourTicks(90 * MIN)).toEqual([0, 1, 2]);
+    expect(hourTicks(20 * 60 * MIN).length).toBeLessThanOrEqual(9);
   });
 });
