@@ -9,8 +9,10 @@ import { useDocumentTitle } from '../../app/useDocumentTitle';
 import { Icon } from '../../app/Icon';
 import { recoveryGate, subscribeRecoveryGate } from '../../app/recoveryGate';
 import { formatDateTime, formatFocusTotal, formatPlanned, formatShortDate } from '../format';
-import { chartBars, type ChartPeriod } from './chartModel';
+import { chartBars, tapeRows, type ChartPeriod } from './chartModel';
 import { FocusChart } from './FocusChart';
+import { MiniTape } from '../tape/Tape';
+import { finishedBlocks, type TapeBlockData } from '../tape/tapeModel';
 
 const RECENT_COUNT = 3;
 
@@ -85,15 +87,18 @@ export function DashboardScreen() {
   const hasFocus = bars.some((b) => b.focusMs > 0);
   const first = bars[0];
   const last = bars.at(-1);
+  const total = (items: readonly { durationSeconds: number }[]) => items.reduce((sum, a) => sum + a.durationSeconds, 0);
+  const seqScale = Math.max(0, ...(data?.sequences ?? []).map((s) => total(s.activities)));
+  const recentScale = Math.max(0, ...(data?.history ?? []).slice(0, RECENT_COUNT).map((s) => total(s.plan.activities)));
 
   return (
-    <div className="body">
+    <div className="body dash">
       <div className="row between mstack">
         <div className="stack">
-          <p className="eyebrow red">{t('ui.dashboard.eyebrow')}</p>
+          <p className="lab">{t('ui.dashboard.eyebrow')}</p>
           <h1 className="h1">{data === null ? t('ui.home.title') : title}</h1>
         </div>
-        <Link className="btn btn-primary" to="/plan">
+        <Link className="btn btn-primary btn-hero" to="/plan">
           <Icon name="plus" />
           {t('ui.dashboard.newSession')}
         </Link>
@@ -170,7 +175,7 @@ export function DashboardScreen() {
                 </div>
               </div>
               {hasFocus ? (
-                <FocusChart bars={bars} period={period} />
+                <FocusChart bars={bars} rows={tapeRows(data.history, bars, period)} period={period} />
               ) : (
                 <EmptyBox title={t('ui.dashboard.chart.emptyTitle')} body={t('ui.dashboard.chart.emptyBody')} />
               )}
@@ -184,8 +189,9 @@ export function DashboardScreen() {
                 <ul className="list-plain">
                   {data.sequences.map((s) => (
                     <li key={s.id}>
-                      <div>
+                      <div className="li-main">
                         <div className="h3">{s.title}</div>
+                        <MiniTape blocks={sequenceBlocks(s)} scaleSeconds={seqScale} />
                         <div className="small muted">
                           {t('ui.dashboard.sequences.line', {
                             count: s.activities.length,
@@ -220,8 +226,9 @@ export function DashboardScreen() {
                   const name = s.plan.title || t('ui.dashboard.recent.untitled');
                   return (
                     <li key={s.id}>
-                      <div>
+                      <div className="li-main">
                         <div className="h3">{name}</div>
+                        <MiniTape blocks={finishedBlocks(s)} scaleSeconds={recentScale} />
                         <div className="small muted">
                           {t('ui.dashboard.recent.line', {
                             date: formatDateTime(s.startedAt, language),
@@ -264,4 +271,9 @@ function EmptyBox({ title, body }: { title: string; body: string }) {
       <span className="small">{body}</span>
     </div>
   );
+}
+
+/** A saved sequence as a tape: every step still to do (outline), breaks hatched. */
+function sequenceBlocks(s: Sequence): TapeBlockData[] {
+  return s.activities.map((a, i) => ({ id: `${s.id}:${String(i)}`, name: a.name, seconds: a.durationSeconds, kind: a.kind, state: 'upcoming' }));
 }

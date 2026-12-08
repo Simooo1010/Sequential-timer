@@ -27,7 +27,7 @@ test('Home explains a pending recovery choice after a real closure', async ({ pa
   await page.getByRole('link', { name: 'Continue session' }).click();
   const dialog = page.getByRole('dialog', { name: 'Welcome back' });
   await dialog.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Continue session' })).toBeVisible();
   await expect(page.getByText('Open the session to choose how to continue.', { exact: false })).toHaveCount(0);
 });
