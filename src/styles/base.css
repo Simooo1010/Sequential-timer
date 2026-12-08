@@ -1995,3 +1995,70 @@ textarea.inp {
 .tbl th:last-child {
   border-radius: 0;
 }
+
+/* Tape UI step 7: rules not boxes, one palette (B1.3, B1.6). Only the
+   inspector (activity editor, upcoming editor) and the AI panel are boxed. */
+.card,
+.card.lg {
+  background: transparent;
+  border: 0;
+  border-top: 2px solid var(--ink);
+  border-radius: 0;
+  padding: var(--space-20) 0 0;
+}
+.card.editor,
+.card.upc {
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 22px;
+  padding: var(--space-24);
+}
+.ban,
+.ban.warn,
+.ban.info {
+  background: var(--canvas);
+  border: 1.5px solid var(--ink);
+  border-radius: 18px;
+  color: var(--ink);
+}
+.ban.warn > .i,
+.ban.info > .i {
+  color: var(--ink);
+}
+.badge.b-work,
+.badge.b-warn,
+.badge.b-ok,
+.badge.b-neutral {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.badge.b-break {
+  background: repeating-linear-gradient(135deg, var(--break-tint) 0 6px, var(--break-hatch) 6px 8px);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.st-ok {
+  color: var(--ink);
+}
+.opt {
+  border: 1.5px solid var(--ink);
+  border-radius: 18px;
+}
+.opt.sel {
+  background: var(--surface);
+}
+.radio {
+  border-color: var(--ink);
+}
+.inp {
+  border: 1.5px solid var(--ink);
+}
+.sw {
+  border-bottom-color: var(--ink);
+}
+.chip {
+  min-height: var(--control-touch);
+  border: 1.5px solid var(--ink);
+  background: transparent;
+}
