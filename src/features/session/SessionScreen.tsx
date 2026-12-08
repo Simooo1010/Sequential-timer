@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Activity } from '../../domain/schema';
 import { addTime, back, endEarly, pause, restart, resume, skip, startNext } from '../../engine/session';
 import { countdownSeconds, type SessionView } from '../../engine/view';
 import { useDocumentTitle } from '../../app/useDocumentTitle';
+import { useWallClock } from '../../app/useWallClock';
 import { Icon } from '../../app/Icon';
-import { formatElapsed, formatFocusTotal } from '../format';
+import { formatElapsed, formatFocusTotal, formatTime } from '../format';
 import { sessionSummary } from '../history/historyModel';
 import { countdownParts, formatCountdown, nextIsRevisit, parseAddMinutes, QUICK_ADD_MINUTES } from './sessionModel';
 import { useSessionController } from './useSessionController';
@@ -16,6 +17,8 @@ import { useShortcuts } from '../../app/useShortcuts';
 import { usePreferences } from '../../app/PreferencesContext';
 import { currentRuntime } from '../../platform/runtime';
 import { enterCompact } from '../../platform/compactWindow';
+import { Tape } from '../tape/Tape';
+import { elapsedFraction, finishedBlocks, sessionBlocks, sessionRemainingMs } from '../tape/tapeModel';
 
 export function SessionScreen() {
   const { t } = useTranslation();
@@ -169,23 +172,51 @@ function TypeBadge({ activity }: { activity: Activity }) {
 }
 
 /** Countdown with a spoken name read on demand (not announced every second). */
-function Countdown({ seconds, kind, zero, small }: { seconds: number; kind: Activity['kind']; zero?: boolean; small?: boolean }) {
+function Countdown({ seconds, kind, zero, small, long }: { seconds: number; kind: Activity['kind']; zero?: boolean; small?: boolean; long?: boolean }) {
   const { t } = useTranslation();
   const p = countdownParts(seconds);
   const spoken = p.hours > 0 ? t('ui.session.spokenHMS', { h: p.hours, m: p.minutes, s: p.seconds }) : t('ui.session.spokenMS', { m: p.minutes, s: p.seconds });
   return (
-    <div className={`cd${zero ? ' zero' : kind === 'break' ? ' brk' : ''}${small ? ' mid' : ''}`} role="timer" aria-label={spoken} aria-live="off">
+    <div className={`cd${zero ? ' zero' : kind === 'break' ? ' brk' : ''}${small ? ' mid' : ''}${long ? ' cd-long' : ''}`} role="timer" aria-label={spoken} aria-live="off">
       {formatCountdown(seconds)}
     </div>
   );
 }
 
 function Progress({ view }: { view: SessionView }) {
+  const blocks = sessionBlocks(view.session);
+  const fraction = elapsedFraction(view.visitElapsedMs, view.visitElapsedMs + view.remainingMs);
+  return <Tape blocks={blocks} showNames playhead={fraction} />;
+}
+
+/**
+ * Stage: two identical layers. The overlay is drawn in the field colour and clipped
+ * from the right, so the digits change colour where the wipe edge crosses them.
+ * The overlay is aria-hidden: the text exists once for screen readers.
+ */
+function Stage({ view }: { view: SessionView }) {
+  const { t } = useTranslation();
+  const kind = view.current.kind;
+  const fraction = elapsedFraction(view.visitElapsedMs, view.visitElapsedMs + view.remainingMs);
+  const seconds = countdownSeconds(view.remainingMs);
+  const label = t(kind === 'work' ? 'ui.session.work' : 'ui.session.break');
+  // h:mm:ss needs a smaller size than mm:ss to fit the stage width.
+  const long = seconds >= 3600;
+  const layer = (hidden: boolean) => (
+    <div className={`stage-layer${hidden ? ' stage-over' : ''}`} aria-hidden={hidden ? true : undefined} style={hidden ? ({ '--wipe-rest': `${((1 - fraction) * 100).toFixed(3)}%` } as CSSProperties) : undefined}>
+      <span className="stage-label">{label}</span>
+      {hidden ? <div className="title">{view.current.name}</div> : <h1 className="title">{view.current.name}</h1>}
+      {hidden ? <div className={`cd${long ? ' cd-long' : ''}`}>{formatCountdown(seconds)}</div> : <Countdown seconds={seconds} kind={kind} long={long} />}
+    </div>
+  );
   return (
-    <div className="prog" aria-hidden="true">
-      {view.session.plan.activities.map((a, i) => (
-        <span key={a.id} className={`${a.kind === 'work' ? 'w' : 'b'}${i === view.session.currentIndex ? ' cur' : ''}${i > view.session.currentIndex ? ' todo' : ''}`} />
-      ))}
+    <div className={`stage ${kind === 'break' ? 'stage-break' : 'stage-work'}${view.paused ? ' stage-paused' : ''}`}>
+      {layer(false)}
+      {layer(true)}
+      {view.paused && <span className="stage-chip stage-chip-l">{t('ui.session.paused')}</span>}
+      <span className="stage-chip">
+        {t('ui.session.elapsedOf', { elapsed: formatElapsed(view.visitElapsedMs), planned: formatElapsed(view.current.durationSeconds * 1000) })}
+      </span>
     </div>
   );
 }
@@ -196,6 +227,9 @@ function sessionTitle(view: SessionView, fallback: string): string {
 
 function FocusView({ view, onPause, onResume, onSkip, onBack, onEnd }: { view: SessionView; onPause: () => void; onResume: () => void; onSkip: () => void; onBack: () => void; onEnd: () => void }) {
   const { t } = useTranslation();
+  const { language } = usePreferences();
+  // Refreshed every second, like the countdown it is added to, so the end time does not drift.
+  const now = useWallClock(1_000);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const plan = view.session.plan;
   useShortcuts({
@@ -203,56 +237,47 @@ function FocusView({ view, onPause, onResume, onSkip, onBack, onEnd }: { view: S
     back: view.session.currentIndex === 0 ? undefined : onBack,
     skip: onSkip,
   });
+  const leftMs = sessionRemainingMs(view.session, view.remainingMs);
+  const kind = t(view.current.kind === 'work' ? 'ui.session.work' : 'ui.session.break');
   return (
-    <section className="fv" aria-label={view.current.name}>
-      <div className="meta">
-        {t('ui.session.meta', { title: sessionTitle(view, t('ui.session.untitled')), position: view.session.currentIndex + 1, count: plan.activities.length })}
+    <section className="fv fv-tape" aria-label={view.current.name}>
+      <div className="fv-ctx">
+        <span className="lab">
+          {t('ui.session.step', { title: sessionTitle(view, t('ui.session.untitled')), kind, position: view.session.currentIndex + 1, count: plan.activities.length })}
+        </span>
+        <span className="fv-ends">{t('ui.session.ends', { time: formatTime(now + leftMs, language), minutes: Math.ceil(leftMs / 60_000) })}</span>
       </div>
-      <Progress view={view} />
-      <div className="row center">
-        {view.paused && <span className="badge b-solid">{t('ui.session.paused')}</span>}
-        <TypeBadge activity={view.current} />
+      <Stage view={view} />
+      <div className="dock">
+        <div className="dock-row">
+          <Neighbour label={t('ui.session.previous')} activity={view.previous} />
+          <div className="dock-ctl">
+            <button type="button" className="ibtn ibtn-o ibtn-lg" aria-label={t('ui.session.back')} onClick={onBack} disabled={view.session.currentIndex === 0}>
+              <Icon name="back" />
+            </button>
+            {view.paused ? (
+              <button type="button" className="btn btn-ink btn-main" onClick={onResume}>
+                <Icon name="play" />
+                {t('ui.session.resume')}
+              </button>
+            ) : (
+              <button type="button" className="btn btn-ink btn-main" onClick={onPause}>
+                <Icon name="pause" />
+                {t('ui.session.pause')}
+              </button>
+            )}
+            <button type="button" className="ibtn ibtn-o ibtn-lg" aria-label={t('ui.session.skip')} onClick={onSkip}>
+              <Icon name="skip" />
+            </button>
+            <button type="button" className="btn btn-link" onClick={() => { setConfirmEnd(true); }}>
+              {t('ui.session.end')}
+            </button>
+          </div>
+          <Neighbour label={t('ui.session.next')} activity={view.next} right />
+        </div>
+        <Progress view={view} />
       </div>
-      <h1 className="title">{view.current.name}</h1>
-      <Countdown seconds={countdownSeconds(view.remainingMs)} kind={view.current.kind} />
       {view.current.note && <p className="quiet">{view.current.note}</p>}
-      <div className="ctl">
-        {view.paused ? (
-          <button type="button" className="btn btn-primary" onClick={onResume}>
-            <Icon name="play" />
-            {t('ui.session.resume')}
-          </button>
-        ) : (
-          <button type="button" className="btn btn-ink" onClick={onPause}>
-            <Icon name="pause" />
-            {t('ui.session.pause')}
-          </button>
-        )}
-      </div>
-      <div className="ctl">
-        <button type="button" className="btn btn-plain sm" onClick={onBack} disabled={view.session.currentIndex === 0}>
-          <Icon name="back" />
-          {t('ui.session.back')}
-        </button>
-        <button type="button" className="btn btn-plain sm" onClick={onSkip}>
-          <Icon name="skip" />
-          {t('ui.session.skip')}
-        </button>
-        <button type="button" className="btn btn-ghost sm" onClick={() => { setConfirmEnd(true); }}>
-          <Icon name="stop" />
-          {t('ui.session.end')}
-        </button>
-      </div>
-      <div className="ctx">
-        <div>
-          <div className="lab">{t('ui.session.previous')}</div>
-          <div className="nm">{view.previous?.name ?? t('ui.session.none')}</div>
-        </div>
-        <div className="r">
-          <div className="lab">{t('ui.session.next')}</div>
-          <div className="nm">{view.next?.name ?? t('ui.session.none')}</div>
-        </div>
-      </div>
       {confirmEnd && (
         <ConfirmEnd
           onCancel={() => { setConfirmEnd(false); }}
@@ -263,6 +288,26 @@ function FocusView({ view, onPause, onResume, onSkip, onBack, onEnd }: { view: S
         />
       )}
     </section>
+  );
+}
+
+/** "Before" / "Next" text in the dock: name and planned length. */
+function Neighbour({ label, activity, right }: { label: string; activity: Activity | null; right?: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <div className={`dock-side${right ? ' r' : ''}`}>
+      <span className="lab">{label}</span>
+      <span className="nm">
+        {activity ? (
+          <>
+            <span className="nm-name">{activity.name}</span>
+            <span className="dur">{formatElapsed(activity.durationSeconds * 1000)}</span>
+          </>
+        ) : (
+          t('ui.session.none')
+        )}
+      </span>
+    </div>
   );
 }
 
@@ -319,13 +364,13 @@ function Handoff({ view, onPause, onResume, onStartNext, onBack }: { view: Sessi
           {view.paused && <span className="badge b-solid">{t('ui.session.paused')}</span>}
         </div>
       )}
-      <div className="ho">
-        <div className="card lg">
+      <div className="split">
+        <div className="split-col">
+          <span className="lab">{status}</span>
+          <h2 className="split-name">{info.finished.activity.name}</h2>
           <div className="row">
-            <span className={`badge ${info.finished.status === 'completed' ? 'b-ok' : 'b-neutral'}`}>{status}</span>
             <TypeBadge activity={info.finished.activity} />
           </div>
-          <h2 className="h2">{info.finished.activity.name}</h2>
           <div className="kv">
             <div>
               <span className="k">{t('ui.session.handoff.planned')}</span>
@@ -337,18 +382,13 @@ function Handoff({ view, onPause, onResume, onStartNext, onBack }: { view: Sessi
             </div>
           </div>
         </div>
-        <div className="arrow" aria-hidden="true">
-          <span>
-            <Icon name="arrow" />
-          </span>
-        </div>
         {info.next ? (
-          <div className={`card lg${info.next.kind === 'break' ? ' tint-break' : ''}`}>
+          <div className={`split-col${info.next.kind === 'break' ? ' split-break' : ''}`}>
+            <span className="lab">{t(revisit ? 'ui.session.handoff.revisitNext' : 'ui.session.handoff.upNext')}</span>
+            <h2 className="split-name">{info.next.name}</h2>
             <div className="row">
-              <span className={`badge ${revisit ? 'b-warn' : 'b-neutral'}`}>{t(revisit ? 'ui.session.handoff.revisitNext' : 'ui.session.handoff.upNext')}</span>
               <TypeBadge activity={info.next} />
             </div>
-            <h2 className="h2">{info.next.name}</h2>
             <div className="kv">
               <div>
                 <span className="k">{t('ui.session.handoff.planned')}</span>
@@ -359,11 +399,12 @@ function Handoff({ view, onPause, onResume, onStartNext, onBack }: { view: Sessi
             {revisit && <p className="small">{t('ui.session.handoff.revisitNote')}</p>}
           </div>
         ) : (
-          <div className="card lg">
+          <div className="split-col">
             <p>{t('ui.session.handoff.lastStep')}</p>
           </div>
         )}
       </div>
+      <Progress view={view} />
       <div className="row center mstack">
         {auto ? (
           view.paused ? (
@@ -406,8 +447,12 @@ function Revisit({ view, onAdd, onRestart, onContinue, onBack }: { view: Session
         <span className="badge b-ok">{t('ui.session.revisit.eyebrow')}</span>
         <TypeBadge activity={view.current} />
       </div>
-      <h1 className="title">{view.current.name}</h1>
-      <Countdown seconds={0} kind={view.current.kind} zero />
+      <div className="stage stage-still">
+        <div className="stage-layer">
+          <h1 className="title">{view.current.name}</h1>
+          <Countdown seconds={0} kind={view.current.kind} zero />
+        </div>
+      </div>
       <p className="quiet">{t('ui.session.revisit.body')}</p>
       <div className="stack" style={{ alignItems: 'center' }}>
         <span className="lbl" id={`${id}-add`}>
@@ -493,7 +538,10 @@ function Summary({ view }: { view: SessionView }) {
         <h1 className="h1">{t(sum.endedEarly ? 'ui.session.summary.endedEarly' : 'ui.session.summary.completed')}</h1>
         {sum.endedEarly && <p className="lead">{t('ui.session.summary.endedEarlyNote')}</p>}
       </div>
-      <div className="kv" style={{ justifyContent: 'center' }}>
+      <div className="sum-tape">
+        <Tape blocks={finishedBlocks(view.session)} showNames />
+      </div>
+      <div className="stats">
         <div>
           <span className="k">{t('ui.history.summary.focus')}</span>
           <span className="v">{formatFocusTotal(sum.focusMs)}</span>

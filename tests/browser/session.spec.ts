@@ -47,7 +47,7 @@ test('manual mode: countdown, pause and resume, wait at zero, Start next, end ea
   await expect(page.getByRole('heading', { level: 1, name: 'Edit' })).toBeVisible();
 
   // Leaving the screen keeps the session; Home offers to continue it.
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   await page.getByRole('link', { name: 'Continue session' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Edit' })).toBeVisible();
 
@@ -142,7 +142,7 @@ test('time spent on Home with the app open is not "time away" (review blocker B1
   await page.clock.install();
   await startPlan(page, [['Long task', '30', '0']], 'Manual');
   await page.clock.runFor(3_000);
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Continue session' })).toBeVisible();
   await page.clock.runFor(60_000); // one minute on Home, app open
   await page.getByRole('link', { name: 'Continue session' }).click();
@@ -173,7 +173,7 @@ test('B2: after a real closure, reopening on Home for more than 5 s still shows 
   await dialog.getByRole('radio', { name: /Resume from last saved state/ }).click();
   await dialog.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Long task' })).toBeVisible();
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   await page.clock.runFor(30_000);
   await page.getByRole('link', { name: 'Continue session' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Long task' })).toBeVisible();
@@ -183,7 +183,7 @@ test('B2: after a real closure, reopening on Home for more than 5 s still shows 
 test('N1: an automatic session that ends while Home is open is stored and shown on Home', async ({ page }) => {
   await page.clock.install();
   await startPlan(page, [['Short', '0', '20']], 'Automatic');
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Continue session' })).toBeVisible();
   await page.clock.runFor(30_000); // the activity ends; the heartbeat stores the crossing
   // The write is real IndexedDB work (not driven by the fake clock): wait until it is stored.
@@ -257,3 +257,23 @@ test('keyboard shortcuts: Space pauses and resumes, arrows go back and skip, N o
   await page.keyboard.press('n');
   await expect(page).toHaveURL(/#\/plan$/);
 });
+for (const width of [1300, 900, 390]) {
+  test(`focus stage keeps label, title and countdown inside its rules at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await startPlan(page, [['Write the methods section', '75', '0']], 'Manual');
+    const stage = await page.locator('.stage').boundingBox();
+    expect(stage).not.toBeNull();
+    for (const sel of ['.stage-layer:not(.stage-over) .stage-label', '.stage-layer:not(.stage-over) .title', '.stage-layer:not(.stage-over) .cd']) {
+      const box = await page.locator(sel).boundingBox();
+      expect(box, sel).not.toBeNull();
+      if (!stage || !box) continue;
+      expect(box.y, sel).toBeGreaterThanOrEqual(stage.y);
+      expect(box.y + box.height, sel).toBeLessThanOrEqual(stage.y + stage.height);
+      expect(box.x, sel).toBeGreaterThanOrEqual(stage.x);
+      expect(box.x + box.width, sel).toBeLessThanOrEqual(stage.x + stage.width);
+    }
+    // The countdown text itself must not be wider than its box (no clipped digits).
+    const fits = await page.locator('.stage-layer:not(.stage-over) .cd').evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+    expect(fits).toBe(true);
+  });
+}

@@ -14,7 +14,7 @@ async function hasHorizontalOverflow(page: Page): Promise<boolean> {
 
 test('home loads and does not register a service worker', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible();
   // A new installation has no history: the dashboard shows its empty state.
   await expect(page.getByRole('heading', { level: 1, name: 'Ready when you are.' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'New session' })).toBeVisible();
@@ -122,8 +122,8 @@ test('a press that starts in the menu and ends outside does not block closing on
 
 test('only one link is named Home; the wordmark has its own name', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'Home', exact: true })).toHaveCount(1);
-  const wordmark = page.getByRole('link', { name: 'Sequential timer, go to Home' });
+  await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toHaveCount(1);
+  const wordmark = page.getByRole('link', { name: 'Sequential timer, go to Dashboard' });
   await expect(wordmark).toBeVisible();
   await expect(wordmark).not.toHaveAttribute('aria-current', /.*/);
 });
