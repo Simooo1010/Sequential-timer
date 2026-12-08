@@ -5,6 +5,7 @@ import type { Activity } from '../../domain/schema';
 import { addTime, back, endEarly, pause, restart, resume, skip, startNext } from '../../engine/session';
 import { countdownSeconds, type SessionView } from '../../engine/view';
 import { useDocumentTitle } from '../../app/useDocumentTitle';
+import { useWallClock } from '../../app/useWallClock';
 import { Icon } from '../../app/Icon';
 import { formatElapsed, formatFocusTotal, formatTime } from '../format';
 import { sessionSummary } from '../history/historyModel';
@@ -281,20 +282,6 @@ function FocusView({ view, onPause, onResume, onSkip, onBack, onEnd }: { view: S
       )}
     </section>
   );
-}
-
-/** Wall-clock time for the projected end, refreshed every 15 s (minute precision is enough). */
-function useWallClock(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setNow(Date.now());
-    }, 15_000);
-    return () => {
-      window.clearInterval(id);
-    };
-  }, []);
-  return now;
 }
 
 /** "Before" / "Next" text in the dock: name and planned length. */

@@ -10,7 +10,9 @@ import type { Draft, DraftActivity, TransitionMode } from '../../domain/schema';
 import { useStorage } from '../../app/StorageContext';
 import { useDocumentTitle } from '../../app/useDocumentTitle';
 import { Icon } from '../../app/Icon';
-import { formatFocusTotal, formatPlanned } from '../format';
+import { formatFocusTotal, formatPlanned, formatTime } from '../format';
+import { useWallClock } from '../../app/useWallClock';
+import { PlanTape } from './PlanTape';
 import { ActivityEditor } from './ActivityEditor';
 import {
   addStep,
@@ -59,7 +61,8 @@ export function PlanningScreen() {
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   const navigate = useNavigate();
-  const { preferences } = usePreferences();
+  const { preferences, language } = usePreferences();
+  const wallNow = useWallClock();
   const dirty = useRef(false);
   // The change that autosave has not written yet, and the store to write it to.
   // Leaving the screen writes it at once, so the last edit is never lost.
@@ -203,20 +206,25 @@ export function PlanningScreen() {
   return (
     <div className="body center">
       <div className="plan-w">
-        <div className="stack plan-head">
-          <p className="eyebrow red">{t('ui.planning.eyebrow')}</p>
-          <h1 className="h1" id={titleId}>
-            {t('ui.planning.title')}
-          </h1>
-          <p className="lead">{t('ui.planning.lead')}</p>
-          <div className="stack ai-area">
-            <button type="button" className="btn btn-ghost sm" disabled aria-describedby={`${titleId}-ai`}>
-              <Icon name="spark" />
-              {t('ui.planning.ai.button')}
-            </button>
-            <p className="small muted" id={`${titleId}-ai`}>
-              {t('ui.planning.ai.unavailable')}
-            </p>
+        <div className="plan-top">
+          <div className="stack plan-head">
+            <p className="lab">{t('ui.planning.eyebrow')}</p>
+            <h1 className="h1" id={titleId}>
+              {t('ui.planning.title')}
+            </h1>
+            <p className="lead">{t('ui.planning.lead')}</p>
+          </div>
+          <div className="plan-totals" aria-live="off">
+            <div>
+              <span className="pt-v">{formatFocusTotal(totals.plannedSeconds * 1000)}</span>
+              <span className="pt-k">{t('ui.planning.totals', { count: totals.count, planned: formatFocusTotal(totals.plannedSeconds * 1000) })}</span>
+            </div>
+            {totals.plannedSeconds > 0 && (
+              <div>
+                <span className="pt-v red">{formatTime(wallNow + totals.plannedSeconds * 1000, language)}</span>
+                <span className="pt-k">{t('ui.planning.endsIfNow')}</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -233,7 +241,7 @@ export function PlanningScreen() {
           </label>
           <input
             id={`${titleId}-name`}
-            className="inp"
+            className="inp inp-title"
             value={draft.title}
             maxLength={120}
             aria-describedby={`${titleId}-name-hint`}
@@ -246,7 +254,19 @@ export function PlanningScreen() {
           </div>
         </div>
 
-        {draft.activities.length === 0 && editing !== 'new' && <p className="empty">{t('ui.planning.empty')}</p>}
+        {draft.activities.length === 0 && editing !== 'new' && <p className="empty ghost-block">{t('ui.planning.empty')}</p>}
+
+        {draft.activities.length > 0 && (
+          <PlanTape
+            activities={draft.activities}
+            selectedId={editing}
+            label={label}
+            onSelect={(id) => {
+              setEditing(id);
+            }}
+          />
+        )}
+        {draft.activities.length > 0 && <p className="small muted plan-hint">{t('ui.planning.tapeHint')}</p>}
 
         {draft.activities.length > 0 && (
           <ol className="alist" aria-label={t('ui.planning.listLabel')}>
@@ -391,7 +411,6 @@ export function PlanningScreen() {
         )}
 
         <div className="totals">
-          <span>{t('ui.planning.totals', { count: totals.count, planned: formatFocusTotal(totals.plannedSeconds * 1000) })}</span>
           <span>
             {t('ui.planning.split', {
               focus: formatFocusTotal(totals.focusSeconds * 1000),
@@ -424,6 +443,19 @@ export function PlanningScreen() {
           <p className="small muted">
             <strong>{t('ui.planning.mode.automatic')}:</strong> {t('ui.planning.mode.automaticHelp')}
           </p>
+        </div>
+
+        <div className="ai-panel">
+          <p className="lab">{t('ui.planning.ai.label')}</p>
+          <p className="small" id={`${titleId}-ai`}>
+            {t('ui.planning.ai.unavailable')}
+          </p>
+          <div>
+            <button type="button" className="btn btn-ghost sm" disabled aria-describedby={`${titleId}-ai`}>
+              <Icon name="spark" />
+              {t('ui.planning.ai.button')}
+            </button>
+          </div>
         </div>
 
         {flash && (
