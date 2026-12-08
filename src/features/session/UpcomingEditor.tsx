@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { Activity, Session } from '../../domain/schema';
 import { editUpcoming, type EngineContext, type EngineResult } from '../../engine/session';
 import { Icon } from '../../app/Icon';
+import { useShortcuts } from '../../app/useShortcuts';
 import { formatPlanned } from '../format';
 import { ActivityEditor } from '../planning/ActivityEditor';
 import { canAddUpcoming, insertUpcoming, moveUpcoming, removeUpcoming, replaceUpcoming, upcomingOf } from './upcomingModel';
@@ -25,6 +26,7 @@ function change(fn: (s: Session) => Activity[] | null) {
  * earlier activities are not listed and do not change.
  */
 export function UpcomingEditor({ session, commit, onClose }: { session: Session; commit: Commit; onClose: () => void }) {
+  useShortcuts({ close: onClose });
   const { t } = useTranslation();
   const id = useId();
   const [editing, setEditing] = useState<string | null>(null);
