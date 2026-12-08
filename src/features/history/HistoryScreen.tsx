@@ -6,7 +6,10 @@ import { useStorage } from '../../app/StorageContext';
 import { usePreferences } from '../../app/PreferencesContext';
 import { useDocumentTitle } from '../../app/useDocumentTitle';
 import { Icon } from '../../app/Icon';
-import { formatDateTime, formatElapsed, formatFocusTotal, formatPlanned } from '../format';
+import { formatDateTime, formatElapsed, formatFocusTotal, formatPlanned, formatShortDate, formatWeekday } from '../format';
+import { localDateKey } from '../../engine/stats';
+import { MiniTape, Tape } from '../tape/Tape';
+import { finishedBlocks } from '../tape/tapeModel';
 import { activityRows, sequenceFromSession, sessionSummary, type ActivityStatus } from './historyModel';
 
 /** History list and detail (mockup 8a). The detail route is /history/:sessionId. */
@@ -51,6 +54,7 @@ export function HistoryScreen() {
   }
 
   const selected = sessionId ? (sessions?.find((s) => s.id === sessionId) ?? null) : null;
+  const scale = Math.max(0, ...(sessions ?? []).map((x) => x.plan.activities.reduce((sum, a) => sum + a.durationSeconds, 0)));
 
   return (
     <div className="body">
@@ -77,29 +81,37 @@ export function HistoryScreen() {
       ) : (
         <div className={`grid g-list${sessionId ? ' has-detail' : ''}`}>
           <nav className="hist-list" aria-label={t('ui.history.listLabel')}>
-            <ul className="stack">
-              {sessions.map((s) => {
-                const sum = sessionSummary(s);
-                const current = s.id === sessionId;
-                return (
-                  <li key={s.id}>
-                    <Link className={`hist-item${current ? ' sel' : ''}`} to={`/history/${s.id}`} aria-current={current ? 'page' : undefined}>
-                      <span className="small muted">{formatDateTime(s.startedAt, language)}</span>
-                      <strong>{s.plan.title || t('ui.dashboard.recent.untitled')}</strong>
-                      <span className="small muted">
-                        {t('ui.history.itemLine', {
-                          actual: formatFocusTotal(sum.actualMs),
-                          focus: formatFocusTotal(sum.focusMs),
-                          done: sum.completed,
-                          total: sum.total,
-                        })}
-                      </span>
-                      {sum.endedEarly && <span className="badge b-warn">{t('ui.history.endedEarly')}</span>}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+            {groupByDay(sessions).map((group) => (
+              <div key={group.key} className="hist-day">
+                <h2 className="lab hist-day-h">
+                  {formatWeekday(group.dateMs, language)} {formatShortDate(group.dateMs, language)}
+                </h2>
+                <ul className="stack">
+                  {group.items.map((s) => {
+                    const sum = sessionSummary(s);
+                    const current = s.id === sessionId;
+                    return (
+                      <li key={s.id}>
+                        <Link className={`hist-item${current ? ' sel' : ''}`} to={`/history/${s.id}`} aria-current={current ? 'page' : undefined}>
+                          <span className="small muted">{formatDateTime(s.startedAt, language)}</span>
+                          <strong>{s.plan.title || t('ui.dashboard.recent.untitled')}</strong>
+                          <MiniTape blocks={finishedBlocks(s)} scaleSeconds={scale} />
+                          <span className="small muted">
+                            {t('ui.history.itemLine', {
+                              actual: formatFocusTotal(sum.actualMs),
+                              focus: formatFocusTotal(sum.focusMs),
+                              done: sum.completed,
+                              total: sum.total,
+                            })}
+                          </span>
+                          {sum.endedEarly && <span className="badge b-warn">{t('ui.history.endedEarly')}</span>}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
           </nav>
           <div className="hist-detail">
             {sessionId && <BackToList />}
@@ -143,7 +155,7 @@ function SessionDetail({ session }: { session: Session }) {
   const title = session.plan.title || t('ui.dashboard.recent.untitled');
 
   return (
-    <section className="card lg stack lg" aria-labelledby={titleId}>
+    <section className="hist-sheet stack lg" aria-labelledby={titleId}>
       <div className="row between">
         <div className="stack" style={{ gap: 4 }}>
           <span className="eyebrow">{formatDateTime(session.startedAt, language)}</span>
@@ -174,7 +186,8 @@ function SessionDetail({ session }: { session: Session }) {
           {message}
         </p>
       )}
-      <div className="kv">
+      <Tape blocks={finishedBlocks(session)} showNames />
+      <div className="stats stats-l">
         <div>
           <span className="k">{t('ui.history.summary.focus')}</span>
           <span className="v">{formatFocusTotal(sum.focusMs)}</span>
@@ -338,4 +351,16 @@ function SaveSequenceDialog({ session, onClose }: { session: Session; onClose: (
       </form>
     </dialog>
   );
+}
+
+/** Sessions grouped by the local day they started, newest day first (input order kept inside a day). */
+function groupByDay(sessions: readonly Session[]): { key: string; dateMs: number; items: Session[] }[] {
+  const groups: { key: string; dateMs: number; items: Session[] }[] = [];
+  for (const s of sessions) {
+    const key = localDateKey(s.startedAt);
+    const last = groups.at(-1);
+    if (last && last.key === key) last.items.push(s);
+    else groups.push({ key, dateMs: s.startedAt, items: [s] });
+  }
+  return groups;
 }

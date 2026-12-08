@@ -1949,3 +1949,49 @@ textarea.inp {
   height: 22px;
   border-top: 2px solid var(--ink);
 }
+
+/* Tape UI step 6: history grouped by day, rows with mini tapes, detail sheet. */
+.hist-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-bottom: var(--space-20);
+}
+.hist-day-h {
+  font-size: 12px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--ink);
+}
+.hist-list .hist-item {
+  gap: 6px;
+  width: 100%;
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-bottom-color: var(--line);
+  border-radius: 14px;
+}
+.hist-list .hist-item.sel {
+  border: 1.5px solid var(--ink);
+  background: var(--surface);
+}
+.hist-item .mini-tape {
+  align-self: stretch;
+}
+.hist-item .mini-tape .tape {
+  max-width: 100%;
+}
+.hist-sheet {
+  padding-top: var(--space-20);
+  border-top: 2px solid var(--ink);
+}
+.stats.stats-l {
+  justify-content: flex-start;
+}
+.tbl th {
+  background: transparent;
+  border-bottom: 2px solid var(--ink);
+}
+.tbl th:first-child,
+.tbl th:last-child {
+  border-radius: 0;
+}
