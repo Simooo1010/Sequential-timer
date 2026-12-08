@@ -165,7 +165,7 @@ test('alerts also play when the activity ends while another screen is open (Home
   await stubAlerts(page, 'granted');
   await page.clock.install();
   await startOneStep(page, '20', 'Manual', 2);
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Continue session' })).toBeVisible();
   await page.clock.runFor(21_000);
   await expect.poll(async () => (await alerts(page)).tones).toBe(1);
@@ -183,7 +183,7 @@ test('an activity that ends right after leaving the session screen still alerts 
   await stubAlerts(page, 'granted');
   await page.clock.install();
   await startOneStep(page, '3', 'Manual', 2);
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   await page.clock.runFor(3_500);
   await expect.poll(async () => (await alerts(page)).tones).toBe(1);
   expect((await alerts(page)).notifications).toEqual(['Activity finished']);
