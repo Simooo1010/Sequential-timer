@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { HeaderMenu } from './HeaderMenu';
 import { useStorage } from './StorageContext';
 
-/** Header (wordmark, Home and History tabs, menu) and the main region. */
+/** App bar (tape mark, wordmark, Dashboard / Plan / History pills, menu) and the main region. */
 export function AppShell() {
   const { t } = useTranslation();
   const storage = useStorage();
@@ -15,12 +15,14 @@ export function AppShell() {
       </a>
       <header className="ah">
         <Link to="/" className="wm" aria-label={t('ui.nav.brandHome')}>
-          {t('ui.brand')}
+          <TapeMark />
+          <span>{t('ui.brand')}</span>
         </Link>
         <nav className="tabs" aria-label={t('ui.nav.main')}>
           <NavLink to="/" end>
             {t('ui.nav.home')}
           </NavLink>
+          <NavLink to="/plan">{t('ui.nav.plan')}</NavLink>
           <NavLink to="/history">{t('ui.nav.history')}</NavLink>
         </nav>
         <HeaderMenu />
@@ -57,4 +59,15 @@ export function AppShell() {
 function focusMain(event: MouseEvent<HTMLAnchorElement>) {
   event.preventDefault();
   document.getElementById('main')?.focus();
+}
+
+/** Logo: a tiny tape of three blocks (done, break, now). Decorative: the link has a label. */
+function TapeMark() {
+  return (
+    <svg className="wm-mark" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+      <rect x="1" y="9" width="8" height="10" rx="2" fill="var(--ink)" />
+      <rect x="11" y="9" width="5" height="10" rx="2" fill="var(--orange-display)" />
+      <rect x="18" y="9" width="9" height="10" rx="2" fill="var(--red-display)" />
+    </svg>
+  );
 }

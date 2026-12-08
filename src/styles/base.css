@@ -50,6 +50,14 @@ textarea {
   color: inherit;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -99,17 +107,24 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-16);
-  padding: var(--space-20) var(--space-44);
-  border-bottom: 1px solid var(--line);
+  padding: var(--space-20) 40px;
   flex-wrap: wrap;
 }
+/* Tape UI app bar: tape mark + lowercase wordmark, nav pills, outlined menu button. */
 .wm {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: var(--control-touch);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 18px;
-  letter-spacing: 0.04em;
+  font-size: 15px;
+  letter-spacing: -0.01em;
   color: var(--ink);
   text-decoration: none;
+}
+.wm-mark {
+  flex: none;
 }
 .ah-r {
   display: flex;
@@ -119,19 +134,26 @@ textarea {
 }
 .tabs {
   display: flex;
-  gap: 26px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .tabs a {
-  color: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-touch);
+  padding: 0 var(--space-16);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
   text-decoration: none;
   font-weight: 600;
   font-size: 14px;
-  padding: 6px 0;
-  border-bottom: 2px solid transparent;
+}
+.tabs a:hover {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 .tabs a[aria-current='page'] {
-  color: var(--red-ink);
-  border-color: var(--red-display);
+  background: var(--ink);
+  color: var(--canvas);
 }
 .body {
   width: 100%;
@@ -159,9 +181,8 @@ textarea {
   z-index: 10;
   min-width: 220px;
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow);
+  border: 1.5px solid var(--ink);
+  border-radius: 22px;
   padding: var(--space-8);
   list-style: none;
   margin: 0;
@@ -170,9 +191,9 @@ textarea {
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  min-height: var(--control-sm);
+  min-height: var(--control-touch);
   padding: 0 var(--space-12);
-  border-radius: 10px;
+  border-radius: var(--radius-pill);
   color: var(--ink);
   text-decoration: none;
   font-weight: 600;
@@ -229,32 +250,34 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: var(--space-8);
-  min-height: var(--control);
+  min-height: 52px;
   padding: 0 var(--space-24);
   border-radius: var(--radius-pill);
   font: 600 15px/1.2 var(--font-sans);
-  border: 1px solid transparent;
+  border: 1.5px solid transparent;
   cursor: pointer;
   text-decoration: none;
   text-align: center;
 }
 .btn.sm {
-  min-height: var(--control-sm);
+  min-height: var(--control-touch);
   padding: 0 var(--space-16);
   font-size: 14px;
 }
 .btn-primary {
   background: var(--red-btn);
   color: var(--on-red);
+  font-family: var(--font-display);
+  font-weight: 700;
 }
 .btn-ink {
   background: var(--ink);
   color: var(--canvas);
 }
 .btn-ghost {
-  background: var(--surface);
+  background: transparent;
   color: var(--ink);
-  border-color: var(--field);
+  border-color: var(--ink);
 }
 .btn-quiet {
   background: transparent;
@@ -265,7 +288,7 @@ textarea {
 .btn[aria-disabled='true'] {
   background: var(--dis-bg);
   color: var(--dis-fg);
-  border: 1px dashed var(--field);
+  border: 1.5px dashed var(--field);
   cursor: not-allowed;
 }
 .ibtn {
@@ -282,6 +305,18 @@ textarea {
 .ibtn:hover,
 .ibtn[aria-expanded='true'] {
   background: var(--sunk);
+}
+/* Outlined circular icon button (app bar menu, dock controls). */
+.ibtn-o {
+  width: var(--control-touch);
+  height: var(--control-touch);
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+}
+.ibtn-o:hover,
+.ibtn-o[aria-expanded='true'] {
+  background: var(--ink);
+  color: var(--canvas);
 }
 .row {
   display: flex;
@@ -345,7 +380,8 @@ textarea {
 }
 .seg {
   display: inline-flex;
-  background: var(--sunk);
+  background: transparent;
+  border: 1.5px solid var(--ink);
   border-radius: var(--radius-pill);
   padding: var(--space-4);
   gap: var(--space-4);
@@ -353,7 +389,7 @@ textarea {
   max-width: 100%;
 }
 .seg button {
-  min-height: 38px;
+  min-height: 36px;
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -744,12 +780,17 @@ textarea {
 .dlg {
   background: var(--surface);
   color: var(--ink);
-  border-radius: var(--radius-dialog);
+  border-radius: 22px;
   padding: 28px;
   max-width: min(520px, calc(100vw - 2 * var(--gutter-mobile)));
   width: 100%;
-  box-shadow: var(--shadow);
-  border: 1px solid var(--line);
+  border: 2px solid var(--ink);
+}
+.dlg .h2 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 .dlg::backdrop {
   background: var(--scrim);
@@ -826,15 +867,15 @@ textarea {
 }
 .plan-w {
   width: 100%;
-  max-width: var(--narrow-max);
+  max-width: var(--content-max);
   display: flex;
   flex-direction: column;
   gap: var(--space-16);
   text-align: left;
 }
 .plan-head {
-  align-items: center;
-  text-align: center;
+  align-items: flex-start;
+  text-align: left;
 }
 .ai-area {
   align-items: center;
@@ -854,14 +895,13 @@ textarea {
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   gap: 14px;
   align-items: center;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  background: var(--canvas);
+  border: 1.5px solid var(--ink);
+  border-radius: 18px;
   padding: var(--space-12) var(--space-12) var(--space-12) 14px;
 }
 .arow.is-break {
-  background: var(--break-tint);
-  border-color: transparent;
+  background: repeating-linear-gradient(135deg, var(--break-tint) 0 8px, var(--break-hatch) 8px 10px);
 }
 .num {
   font-size: 13px;
@@ -961,9 +1001,8 @@ textarea.inp {
   gap: 14px;
   background: var(--ink);
   color: var(--canvas);
-  border-radius: var(--radius-card);
-  padding: var(--space-12) 14px var(--space-12) 18px;
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-pill);
+  padding: var(--space-8) var(--space-8) var(--space-8) 22px;
   width: min(460px, calc(100vw - 2 * var(--gutter-mobile)));
 }
 .toast span {
@@ -1080,28 +1119,6 @@ textarea.inp {
   justify-content: center;
   flex-wrap: wrap;
 }
-.prog {
-  display: flex;
-  gap: 6px;
-  width: 100%;
-  max-width: 560px;
-}
-.prog span {
-  height: 4px;
-  border-radius: 2px;
-  flex: 1;
-  background: var(--red-display);
-}
-.prog .b {
-  background: var(--orange-display);
-}
-.prog .todo {
-  background: var(--line);
-}
-.prog .cur {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
 .ctx {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1124,32 +1141,6 @@ textarea.inp {
 .ctx .nm {
   font-weight: 600;
   margin-top: 3px;
-}
-.ho {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 18px;
-  align-items: stretch;
-  width: 100%;
-  text-align: left;
-}
-.ho .card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
-}
-.ho .arrow {
-  display: grid;
-  place-items: center;
-}
-.ho .arrow span {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--sunk);
-  display: grid;
-  place-items: center;
-  color: var(--red-ink);
 }
 .rem {
   background: var(--red-tint);
@@ -1244,14 +1235,6 @@ textarea.inp {
   .ctx .r {
     text-align: left;
   }
-  .ho {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ho .arrow span {
-    transform: rotate(90deg);
-    width: 44px;
-    height: 44px;
-  }
   .ctl .btn {
     flex: 1 1 auto;
   }
@@ -1280,4 +1263,1082 @@ textarea.inp {
 }
 .cd.cmp-cd {
   font-size: 44px;
+}
+
+/* Tape UI: tape, blocks and stage (design spec sections 2, 3 and B1). */
+.tape {
+  position: relative;
+  width: 100%;
+}
+.tape-row {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tape-mid .tape-row {
+  height: 64px;
+}
+.tape-thin .tape-row {
+  height: 16px;
+}
+.tb {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  overflow: hidden;
+}
+.tape-thin .tb {
+  padding: 0;
+  border-radius: 5px;
+}
+/* The playhead lives inside the current block and reaches above and below it. */
+.tb-current {
+  overflow: visible;
+  z-index: 1;
+}
+.tb-done {
+  background: var(--ink);
+  color: var(--canvas);
+}
+.tb-current {
+  background: var(--surface);
+}
+.tb-break {
+  background: repeating-linear-gradient(135deg, var(--break-tint) 0 6px, var(--break-hatch) 6px 8px);
+  color: var(--ink);
+}
+.tb-skipped {
+  background: linear-gradient(to top right, transparent calc(50% - 1px), var(--ink) 50%, transparent calc(50% + 1px)), var(--canvas);
+  color: var(--ink);
+}
+.tb-word {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.tb-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tape-thin .tb-word,
+.tape-thin .tb-name {
+  display: none;
+}
+.playhead {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--red-display);
+  pointer-events: none;
+}
+.playhead::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--red-display);
+}
+.stage {
+  position: relative;
+  width: 100%;
+  min-height: 360px;
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  overflow: hidden;
+  /* Size the countdown from the stage width, not the viewport, so it always fits. */
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+}
+/* The base layer is in normal flow, so the stage grows with its content and
+   the label, title and countdown never overflow past the rules. */
+.stage-layer {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-12);
+  padding: var(--space-24);
+  background: var(--canvas);
+  color: var(--ink);
+}
+.stage-label {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.stage .title {
+  font-size: clamp(26px, 3.1vw, 44px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.stage .cd {
+  font-size: clamp(56px, 24cqi, 304px);
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+.stage .cd.cd-long {
+  font-size: clamp(44px, 16cqi, 220px);
+}
+.stage-over {
+  position: absolute;
+  inset: 0;
+  background: var(--red-display);
+  color: var(--canvas);
+}
+.stage-over .cd {
+  color: var(--canvas);
+}
+.stage-break .stage-over {
+  background: var(--orange-display);
+}
+.stage-paused .stage-over {
+  background: repeating-linear-gradient(135deg, var(--red-display) 0 12px, var(--canvas) 12px 16px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage-over {
+    transition: clip-path 1s linear;
+  }
+  .playhead {
+    transition: left 1s linear;
+  }
+}
+
+/* Tape UI step 3: focus context row, dock, handoff split, revisit, summary. */
+.fv.fv-tape {
+  gap: var(--space-20);
+  padding-top: var(--space-20);
+}
+.fv-ctx {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-16);
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.lab {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.fv-ends {
+  font-variant-numeric: tabular-nums;
+}
+.stage-chip {
+  position: absolute;
+  top: var(--space-16);
+  right: var(--space-16);
+  z-index: 1;
+  padding: 6px 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.stage-chip-l {
+  right: auto;
+  left: var(--space-16);
+  background: var(--ink);
+  color: var(--canvas);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.stage .cd.zero {
+  color: var(--ink);
+}
+.stage-still {
+  min-height: 0;
+}
+.dock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+  width: 100%;
+}
+.dock-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-16);
+}
+.dock-side {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+  font-size: 14px;
+}
+.dock-side.r {
+  text-align: right;
+}
+.dock-side .lab {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.dock-side .nm {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.dock-side .nm-name,
+.dock-side .dur {
+  display: block;
+}
+.dock-side .dur {
+  color: var(--ink-2);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.dock-ctl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ibtn-lg {
+  width: 52px;
+  height: 52px;
+}
+.ibtn:disabled {
+  border-style: dashed;
+  color: var(--dis-fg);
+  background: transparent;
+  cursor: not-allowed;
+}
+.btn-main {
+  min-width: 168px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+}
+.btn-link {
+  background: transparent;
+  color: var(--ink);
+  padding: 0 var(--space-12);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  width: 100%;
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  text-align: left;
+}
+.split-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: 28px var(--space-24);
+  min-width: 0;
+}
+.split-col + .split-col {
+  border-left: 2px solid var(--ink);
+}
+.split-break {
+  background: repeating-linear-gradient(135deg, var(--break-tint) 0 6px, var(--break-hatch) 6px 8px);
+}
+.split-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(22px, 3vw, 36px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.sum-tape {
+  width: 100%;
+}
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-24) 44px;
+}
+.stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.stats .k {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.stats .v {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 767px) {
+  .dock-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .dock-ctl {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .split-col + .split-col {
+    border-left: 0;
+    border-top: 2px solid var(--ink);
+  }
+}
+
+/* Tape UI step 4: plan header, plan tape with ruler, AI panel (design spec section 4). */
+.plan-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-24);
+}
+.plan-totals {
+  display: flex;
+  gap: 28px;
+  text-align: right;
+}
+.plan-totals div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pt-v {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.pt-v.red {
+  color: var(--red-ink);
+}
+.pt-k {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.inp.inp-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(24px, 3.4vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  border: 0;
+  border-bottom: 2px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  padding: 6px 0;
+}
+.ghost-block {
+  border: 2px dashed var(--ink);
+  border-radius: 18px;
+  padding: 28px var(--space-24);
+  text-align: center;
+}
+.ptape-w {
+  position: relative;
+  width: 100%;
+  padding-bottom: 30px;
+}
+.ptape {
+  display: flex;
+  gap: 6px;
+  height: 232px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ptape-li {
+  min-width: 28px;
+  display: flex;
+}
+.pblock {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-8);
+  padding: 14px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: var(--canvas);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  font: inherit;
+  /* Text inside a block sizes to the block's width, so narrow blocks never wrap digits. */
+  container-type: inline-size;
+}
+.pblock:hover {
+  background: var(--surface);
+}
+.pblock-break {
+  background: repeating-linear-gradient(135deg, var(--break-tint) 0 8px, var(--break-hatch) 8px 10px);
+}
+.pblock-sel,
+.pblock-sel:hover {
+  background: var(--red-display);
+  color: var(--on-red);
+}
+.pb-tag {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.pb-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.pb-min {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: min(56px, 42cqi);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pb-min.sm {
+  font-size: min(30px, 60cqi);
+}
+@container (max-width: 70px) {
+  .pb-unit,
+  .pb-name {
+    display: none;
+  }
+}
+@container (max-width: 40px) {
+  .pb-tag {
+    display: none;
+  }
+}
+.pb-unit {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  margin-left: 3px;
+}
+.pb-name {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.ruler {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 24px;
+  border-top: 2px solid var(--ink);
+}
+.ruler-tick {
+  position: absolute;
+  white-space: nowrap;
+  top: 4px;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.ruler-tick:first-child {
+  transform: none;
+}
+
+.ai-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  background: var(--ink);
+  color: var(--canvas);
+  border-radius: 22px;
+  padding: var(--space-24);
+}
+.ai-panel .lab {
+  color: var(--break-hatch);
+}
+.ai-panel .small {
+  color: var(--canvas);
+}
+@media (max-width: 767px) {
+  .plan-totals {
+    text-align: left;
+  }
+  .ptape {
+    height: 160px;
+  }
+  .pb-min {
+    font-size: min(36px, 42cqi);
+  }
+  .pblock {
+    padding: 10px 6px;
+    border-radius: 12px;
+  }
+  .ptape {
+    gap: 4px;
+  }
+  .ptape-li {
+    min-width: 16px;
+  }
+  .pt-v {
+    font-size: 28px;
+    white-space: nowrap;
+  }
+  .plan-totals {
+    gap: var(--space-20);
+  }
+}
+
+/* Tape UI step 5: dashboard. Rules, not boxes (B1.6); week as tapes (B3). */
+.dash .card {
+  background: transparent;
+  border: 0;
+  border-top: 2px solid var(--ink);
+  border-radius: 0;
+  padding: var(--space-20) 0 0;
+}
+.dash .metric .v {
+  font-size: 40px;
+  line-height: 1;
+}
+.dash .g3 {
+  gap: var(--space-24);
+}
+.btn-hero {
+  min-height: 64px;
+  padding: 0 36px;
+  font-size: 18px;
+}
+.dash .empty {
+  border: 2px dashed var(--ink);
+  border-radius: 18px;
+}
+.dash .list-plain li {
+  border-bottom: 1.5px solid var(--ink);
+}
+.dash .list-plain li:last-child {
+  border-bottom: 0;
+}
+.li-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.mini-tape {
+  min-width: 0;
+}
+.mini-tape .tape-thin .tape-row {
+  height: 18px;
+}
+.dash .go {
+  background: transparent;
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+}
+.dash .go:hover {
+  background: var(--ink);
+  color: var(--canvas);
+}
+.wtape {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.wtape .chart-x {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  text-align: left;
+}
+.wt-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: var(--space-12);
+}
+.wt-label {
+  font-size: 12px;
+  color: var(--ink-2);
+  line-height: 1.2;
+}
+.wt-label.current {
+  color: var(--red-ink);
+  font-weight: 700;
+}
+.wt-track {
+  display: block;
+  height: 20px;
+  border-bottom: 1px dashed var(--field);
+}
+.wt-fill {
+  display: flex;
+  gap: 3px;
+  height: 100%;
+  min-width: 0;
+}
+.wt-piece {
+  min-width: 3px;
+  background: var(--ink);
+  border-radius: 5px;
+}
+.wt-val {
+  font-size: 12px;
+  color: var(--ink-2);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.wt-ruler {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 40px;
+  gap: var(--space-12);
+}
+.wt-ruler-line {
+  grid-column: 2;
+  position: relative;
+  height: 22px;
+  border-top: 2px solid var(--ink);
+}
+
+/* Tape UI step 6: history grouped by day, rows with mini tapes, detail sheet. */
+.hist-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-bottom: var(--space-20);
+}
+.hist-day-h {
+  font-size: 12px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--ink);
+}
+.hist-list .hist-item {
+  gap: 6px;
+  width: 100%;
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-bottom-color: var(--line);
+  border-radius: 14px;
+}
+.hist-list .hist-item.sel {
+  border: 1.5px solid var(--ink);
+  background: var(--surface);
+}
+.hist-item .mini-tape {
+  align-self: stretch;
+}
+.hist-item .mini-tape .tape {
+  max-width: 100%;
+}
+.hist-sheet {
+  padding-top: var(--space-20);
+  border-top: 2px solid var(--ink);
+}
+.stats.stats-l {
+  justify-content: flex-start;
+}
+.tbl th {
+  background: transparent;
+  border-bottom: 2px solid var(--ink);
+}
+.tbl th:first-child,
+.tbl th:last-child {
+  border-radius: 0;
+}
+
+/* Tape UI step 7: rules not boxes, one palette (B1.3, B1.6). Only the
+   inspector (activity editor, upcoming editor) and the AI panel are boxed. */
+.card,
+.card.lg {
+  background: transparent;
+  border: 0;
+  border-top: 2px solid var(--ink);
+  border-radius: 0;
+  padding: var(--space-20) 0 0;
+}
+.card.editor,
+.card.upc {
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 22px;
+  padding: var(--space-24);
+}
+.ban,
+.ban.warn,
+.ban.info {
+  background: var(--canvas);
+  border: 1.5px solid var(--ink);
+  border-radius: 18px;
+  color: var(--ink);
+}
+.ban.warn > .i,
+.ban.info > .i {
+  color: var(--ink);
+}
+.badge.b-work,
+.badge.b-warn,
+.badge.b-ok,
+.badge.b-neutral {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.badge.b-break {
+  background: repeating-linear-gradient(135deg, var(--break-tint) 0 6px, var(--break-hatch) 6px 8px);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.st-ok {
+  color: var(--ink);
+}
+.opt {
+  border: 1.5px solid var(--ink);
+  border-radius: 18px;
+}
+.opt.sel {
+  background: var(--surface);
+}
+.radio {
+  border-color: var(--ink);
+}
+.inp {
+  border: 1.5px solid var(--ink);
+}
+.sw {
+  border-bottom-color: var(--ink);
+}
+.chip {
+  min-height: var(--control-touch);
+  border: 1.5px solid var(--ink);
+  background: transparent;
+}
+
+/* Tape UI step 8: compact window as a strip (design spec B3): name, countdown,
+   pause and open-full-app icon buttons, a 6 px tape with playhead along the bottom. */
+.cmp {
+  align-items: stretch;
+  justify-content: space-between;
+  text-align: left;
+  padding: 12px 14px 0;
+  gap: 8px;
+}
+.cmp-row {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.cmp-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cmp-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cmp .cmp-name {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 14px;
+}
+.cmp .cd.cmp-cd {
+  font-size: 36px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.cmp-ctl {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.ibtn-ink {
+  background: var(--ink);
+  color: var(--canvas);
+}
+.cmp-strip {
+  margin: 0 -14px;
+  padding: 0 0 0;
+}
+.cmp-strip .tape-thin .tape-row {
+  height: 6px;
+  gap: 2px;
+}
+.cmp-strip .tape-thin .tb {
+  border-radius: 0;
+  border-width: 0 1px 0 0;
+}
+.cmp-strip .playhead {
+  top: -8px;
+  bottom: 0;
+}
+.cmp-strip .playhead::before {
+  display: none;
+}
+.cmp-strip-break .tape-thin .tb-current {
+  background: repeating-linear-gradient(135deg, var(--break-tint) 0 4px, var(--break-hatch) 4px 6px);
+}
+
+/* Tape UI step 9: phones (design spec B4). The wipe runs from the left on
+   wide screens and from the bottom below 768 px; the plan tape turns
+   vertical below 640 px (height is time); navigation moves to a bottom bar. */
+.stage-over {
+  clip-path: inset(0 var(--wipe-rest, 100%) 0 0);
+}
+@media (max-width: 767px) {
+  .stage-over {
+    clip-path: inset(var(--wipe-rest, 100%) 0 0 0);
+  }
+  .ah {
+    padding: var(--space-12) var(--gutter-mobile);
+  }
+  .ah .tabs {
+    position: fixed;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    z-index: 12;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 4px;
+    background: var(--canvas);
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius-pill);
+  }
+  .app main {
+    padding-bottom: 76px;
+  }
+  .toast {
+    bottom: 76px;
+  }
+}
+@media (max-width: 639px) {
+  .ptape {
+    flex-direction: column;
+    height: auto;
+  }
+  .ptape-li {
+    flex: none !important;
+    height: clamp(52px, calc(var(--min, 1) * 7px), 280px);
+  }
+  .pblock {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+  .pb-foot {
+    margin-top: 0;
+    margin-left: auto;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .pb-min {
+    font-size: 30px;
+  }
+  .pb-min.sm {
+    font-size: 22px;
+  }
+  .ptape-w {
+    padding-bottom: 0;
+  }
+  .ptape-w .ruler {
+    display: none;
+  }
+}
+
+/* Tape UI step 10: contrast (WCAG 2.2 AA in light and dark) and status colours.
+   Measured token pairs: canvas on red-display is 4.19:1 and canvas on
+   orange-display is 3.07:1 in light, so only large text may sit on those fills. */
+
+/* The 14 px stage label is small text: on the wipe it becomes an ink chip
+   (15.5:1 light, 16.2:1 dark) instead of canvas text on red or orange. */
+.stage-label {
+  /* Same box on both layers, so the wipe seam stays aligned. */
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+}
+.stage-over .stage-label {
+  background: var(--ink);
+  color: var(--canvas);
+}
+
+/* Paused: a hatch of red on ivory. Text must stay readable on both stripes.
+   Light: ink text (15.5:1 on ivory, 3.7:1 on red; title and countdown are large).
+   Dark: the light stripes use the ink colour (ivory) and the text uses canvas
+   (16.2:1 on ivory, 6.3:1 on red). Light is the default, as in tokens.css. */
+.stage-paused .stage-over,
+.stage-paused .stage-over .cd {
+  color: var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+  .stage-paused .stage-over {
+    background: repeating-linear-gradient(135deg, var(--red-display) 0 12px, var(--ink) 12px 16px);
+  }
+  .stage-paused .stage-over,
+  .stage-paused .stage-over .cd {
+    color: var(--canvas);
+  }
+}
+
+/* A selected plan block carries 12 px text in --on-red. In light, the button
+   red gives 5.7:1 (display red gave 4.3:1). In dark both reds are the same. */
+.pblock-sel,
+.pblock-sel:hover {
+  background: var(--red-btn);
+}
+
+/* Errors: ink text plus an icon and a word, never a new hue (design spec B5.3). */
+.err {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--ink);
+  font-weight: 700;
+}
+.err::before {
+  content: '!';
+  content: '!' / '';
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--canvas);
+  font: 800 11px/1 var(--font-sans);
+}
+.inp[aria-invalid='true'] {
+  border: 2.5px solid var(--ink);
+}
+
+/* Status text: ink only. Red stays reserved for "now". */
+.save-st .i {
+  color: var(--ink);
+}
+.save-st.failed {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* Tape UI step 10: padding and alignment fixes from the layout review. */
+
+/* Focus dock: Pause sits on the stage's centre line. "End session" hangs
+   to the right of the centred group instead of pushing it left. */
+@media (min-width: 768px) {
+  .dock-ctl {
+    position: relative;
+  }
+  .dock-ctl .btn-link {
+    position: absolute;
+    left: 100%;
+    margin-left: 10px;
+    white-space: nowrap;
+  }
+  /* Leave room for it in the middle column. */
+  .dock-row {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    column-gap: calc(var(--space-16) + 120px);
+  }
+}
+/* "Previous" and "Next" labels share one top line, with or without a duration. */
+.dock-side {
+  align-self: start;
+}
+
+/* Segmented controls hug their options instead of stretching. */
+.seg {
+  width: fit-content;
+  align-self: flex-start;
+}
+
+/* Dialogs keep their own left alignment inside centred screens (focus view). */
+.dlg {
+  text-align: left;
+}
+
+/* History rows: a straight rule under unselected rows, no curled ends. */
+.hist-list .hist-item:not(.sel) {
+  border-radius: 0;
+}
+
+/* Dashboard header: the button lines up with the heading, not the eyebrow. */
+.dash > .row.between:first-child {
+  align-items: flex-end;
+}
+
+/* Stats on phones: an even two-column grid, rows and columns aligned. */
+@media (max-width: 767px) {
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-24) var(--space-16);
+    text-align: center;
+  }
+  .stats.stats-l {
+    text-align: left;
+  }
 }
