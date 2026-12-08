@@ -448,6 +448,33 @@ export class NamespaceStore {
     return decision.result;
   }
 
+  /**
+   * Remove every record of this namespace (sequences, drafts, history, sync
+   * bookkeeping) in one transaction (account deletion). Fails with
+   * `session-is-active` while this namespace has the active session.
+   */
+  async deleteAll(): Promise<void> {
+    const tx = this.db.transaction(['sequences', 'drafts', 'sessions', 'meta'], 'readwrite');
+    handled(tx);
+    const meta = tx.objectStore('meta');
+    const pointer = await meta.get('activeSession');
+    if (pointer?.key === 'activeSession' && pointer.namespace === this.ns) {
+      tx.abort();
+      await tx.done.catch(() => undefined);
+      throw new StorageError('session-is-active');
+    }
+    for (const name of ['sequences', 'drafts', 'sessions'] as const) {
+      const store = tx.objectStore(name);
+      const keys = await store.index('byNamespace').getAllKeys(this.ns);
+      for (const key of keys) await store.delete(key);
+    }
+    const start = this.syncKey('');
+    for (const key of await meta.getAllKeys(IDBKeyRange.bound(start, `${start}\uffff`))) await meta.delete(key);
+    const lastSeen = await meta.get('lastSeen');
+    if (lastSeen?.key === 'lastSeen' && lastSeen.namespace === this.ns) await meta.delete('lastSeen');
+    await tx.done;
+  }
+
   private syncKey(subkey: string): `sync:${string}` {
     return `sync:${this.ns}:${subkey}`;
   }

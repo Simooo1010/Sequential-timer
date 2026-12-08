@@ -19,6 +19,10 @@ Project: `sequential-timer-3e8b8` (Spark plan, no billing). Only this project is
 
 Sync (step 5d): `src/sync/plan.ts` (decisions, pure), `src/sync/engine.ts` (one pass, conflict resolution), `src/sync/remote.ts` (Firestore adapter), `src/sync/SyncContext.tsx` (when it runs). Unit tests with an in-memory cloud: `tests/unit/sync.test.ts`; adapter on the emulator: `tests/rules/firestore-remote.test.ts`; two browser profiles: `tests/accounts/sync.spec.ts`.
 
+## Account deletion (step 5e)
+
+Client-side: re-authentication, then `remote.deleteAll()` (all `users/{uid}/sequences|sessions` documents), then local cleanup (optionally keeping the data as guest data), then `deleteUser`. Test: `tests/accounts/delete.spec.ts` and the deletion unit tests in `tests/unit/sync.test.ts`. Limit: a second device still signed in may write again until its ID token expires (about one hour).
+
 ## Rules deploy (owner setup, not done yet)
 
 The workflow `.github/workflows/firestore-rules-deploy.yml` (deploy job runs only on `main`) deploys `firestore.rules` and `firestore.indexes.json` after a merge to `main` that changes them, or when started by hand. It runs the emulator rule tests first. Until the secret below exists, it deploys nothing.
