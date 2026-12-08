@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DraftActivity } from '../../domain/schema';
 import { formatPlanned } from '../format';
@@ -20,7 +21,7 @@ export function PlanTape({ activities, selectedId, onSelect, label }: { activiti
           const unit = a.durationSeconds >= 60 ? 'min' : 's';
           const selected = a.id === selectedId;
           return (
-            <li key={a.id} className="ptape-li" style={{ flex: `${Math.max(1, minutes)} 1 0` }}>
+            <li key={a.id} className="ptape-li" style={{ flex: `${Math.max(1, minutes)} 1 0`, '--min': Math.max(1, minutes) } as CSSProperties}>
               <button
                 type="button"
                 className={`pblock${brk ? ' pblock-break' : ''}${selected ? ' pblock-sel' : ''}`}
