@@ -170,12 +170,12 @@ function TypeBadge({ activity }: { activity: Activity }) {
 }
 
 /** Countdown with a spoken name read on demand (not announced every second). */
-function Countdown({ seconds, kind, zero, small }: { seconds: number; kind: Activity['kind']; zero?: boolean; small?: boolean }) {
+function Countdown({ seconds, kind, zero, small, long }: { seconds: number; kind: Activity['kind']; zero?: boolean; small?: boolean; long?: boolean }) {
   const { t } = useTranslation();
   const p = countdownParts(seconds);
   const spoken = p.hours > 0 ? t('ui.session.spokenHMS', { h: p.hours, m: p.minutes, s: p.seconds }) : t('ui.session.spokenMS', { m: p.minutes, s: p.seconds });
   return (
-    <div className={`cd${zero ? ' zero' : kind === 'break' ? ' brk' : ''}${small ? ' mid' : ''}`} role="timer" aria-label={spoken} aria-live="off">
+    <div className={`cd${zero ? ' zero' : kind === 'break' ? ' brk' : ''}${small ? ' mid' : ''}${long ? ' cd-long' : ''}`} role="timer" aria-label={spoken} aria-live="off">
       {formatCountdown(seconds)}
     </div>
   );
@@ -198,11 +198,13 @@ function Stage({ view }: { view: SessionView }) {
   const fraction = elapsedFraction(view.visitElapsedMs, view.visitElapsedMs + view.remainingMs);
   const seconds = countdownSeconds(view.remainingMs);
   const label = t(kind === 'work' ? 'ui.session.work' : 'ui.session.break');
+  // h:mm:ss needs a smaller size than mm:ss to fit the stage width.
+  const long = seconds >= 3600;
   const layer = (hidden: boolean) => (
     <div className={`stage-layer${hidden ? ' stage-over' : ''}`} aria-hidden={hidden ? true : undefined} style={hidden ? { clipPath: `inset(0 ${((1 - fraction) * 100).toFixed(3)}% 0 0)` } : undefined}>
       <span className="stage-label">{label}</span>
       {hidden ? <div className="title">{view.current.name}</div> : <h1 className="title">{view.current.name}</h1>}
-      {hidden ? <div className="cd">{formatCountdown(seconds)}</div> : <Countdown seconds={seconds} kind={kind} />}
+      {hidden ? <div className={`cd${long ? ' cd-long' : ''}`}>{formatCountdown(seconds)}</div> : <Countdown seconds={seconds} kind={kind} long={long} />}
     </div>
   );
   return (
