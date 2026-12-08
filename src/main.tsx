@@ -8,6 +8,7 @@ import { browserStore, readPreferences } from './app/preferences';
 import { createAppRouter } from './app/router';
 import { StorageProvider } from './app/StorageContext';
 import { AccountProvider } from './app/AccountContext';
+import { SyncProvider } from './sync/SyncContext';
 import { SessionHeartbeat } from './app/SessionHeartbeat';
 import { currentRuntime, removeServiceWorkers, serviceWorkerAllowed } from './platform/runtime';
 import './styles/fonts.css';
@@ -33,8 +34,10 @@ async function start(): Promise<void> {
         <PreferencesProvider i18n={i18n} deviceLanguages={deviceLanguages}>
           <AccountProvider>
             <StorageProvider>
-              <SessionHeartbeat />
-              <RouterProvider router={createAppRouter()} />
+              <SyncProvider>
+                <SessionHeartbeat />
+                <RouterProvider router={createAppRouter()} />
+              </SyncProvider>
             </StorageProvider>
           </AccountProvider>
         </PreferencesProvider>

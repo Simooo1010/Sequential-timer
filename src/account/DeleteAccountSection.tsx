@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../app/Icon';
 import { useStorage } from '../app/StorageContext';
-import { deleteCloudData } from './deleteCloud';
+import { useSync } from '../sync/SyncContext';
 import { DELETION_STEPS, runAccountDeletion, type DeletionStep } from './deleteAccount';
 import { authErrorKey } from './errors';
 import type { AccountService, AccountUser } from './service';
@@ -48,6 +48,7 @@ type StepState = 'waiting' | 'done' | 'failed';
 function DeleteDialog({ service, user, onClose, onDeleted }: { service: AccountService; user: AccountUser; onClose: () => void; onDeleted: (keptLocalData: boolean) => void }) {
   const { t } = useTranslation();
   const storage = useStorage();
+  const sync = useSync();
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   const [keepLocal, setKeepLocal] = useState(true);
@@ -79,6 +80,8 @@ function DeleteDialog({ service, user, onClose, onDeleted }: { service: AccountS
         setError(t(`ui.account.error.${authErrorKey(e)}`, { min: 8 }));
         return;
       }
+      sync.setEnabled(false);
+      const remote = user.emailVerified ? await sync.remote() : null;
       const progress: Record<DeletionStep, StepState> = { cloud: 'waiting', device: 'waiting', identity: 'waiting' };
       setSteps({ ...progress });
       const result = await runAccountDeletion(
@@ -87,7 +90,7 @@ function DeleteDialog({ service, user, onClose, onDeleted }: { service: AccountS
           uid: user.uid,
           keepLocalData: keepLocal,
           // An unverified account cannot have cloud data: the rules refuse its writes.
-          deleteCloud: () => (user.emailVerified ? deleteCloudData(service.firestore(), user.uid) : Promise.resolve(0)),
+          deleteCloud: () => (remote ? remote.deleteAll() : Promise.resolve(0)),
           deleteIdentity: () => service.deleteIdentity(),
           newId: () => crypto.randomUUID(),
         },
