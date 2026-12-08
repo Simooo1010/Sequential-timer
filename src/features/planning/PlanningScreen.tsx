@@ -17,6 +17,8 @@ import { ActivityEditor } from './ActivityEditor';
 import {
   addStep,
   canAddStep,
+  insertStep,
+  moveStepTo,
   canStart,
   draftFromSequence,
   moveStep,
@@ -54,6 +56,8 @@ export function PlanningScreen() {
   const [saveState, setSaveState] = useState<SaveState>('saved');
   // The id of the step being edited, 'new' for the add-step editor (ids are UUIDs, so no clash), or null.
   const [editing, setEditing] = useState<string | null>(null);
+  // Where a new step goes: null = at the end, a number = a seam on the tape.
+  const [insertAt, setInsertAt] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const [undo, setUndo] = useState<{ activity: DraftActivity; index: number } | null>(null);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -264,6 +268,20 @@ export function PlanningScreen() {
             onSelect={(id) => {
               setEditing(id);
             }}
+            onResize={(id, seconds) => {
+              const a = draft.activities.find((x) => x.id === id);
+              if (a) change(replaceStep(draft, { ...a, durationSeconds: seconds }, now()));
+            }}
+            onMove={(id, to) => {
+              const a = draft.activities.find((x) => x.id === id);
+              change(moveStepTo(draft, id, to, now()));
+              if (a) setAnnouncement(t('ui.planning.move.moved', { name: label(a), position: to + 1, count: draft.activities.length }));
+            }}
+            onInsert={(index) => {
+              if (!canAddStep(draft)) return;
+              setInsertAt(index);
+              setEditing('new');
+            }}
           />
         )}
         {draft.activities.length > 0 && <p className="small muted plan-hint">{t('ui.planning.tapeHint')}</p>}
@@ -368,22 +386,27 @@ export function PlanningScreen() {
         </div>
 
         {editing === 'new' ? (
+          <div className="plan-new">
           <ActivityEditor
             activity={null}
             newId={newId}
-            position={draft.activities.length + 1}
+            position={(insertAt ?? draft.activities.length) + 1}
             count={draft.activities.length + 1}
             onCancel={() => {
               setEditing(null);
+              setInsertAt(null);
               addButtonRef.current?.focus();
             }}
             onSave={(created) => {
-              change(addStep(draft, created, now()));
+              const position = insertAt ?? draft.activities.length;
+              change(insertAt === null ? addStep(draft, created, now()) : insertStep(draft, created, insertAt, now()));
               setEditing(null);
-              setAnnouncement(t('ui.planning.added', { name: label(created), position: draft.activities.length + 1 }));
+              setInsertAt(null);
+              setAnnouncement(t('ui.planning.added', { name: label(created), position: position + 1 }));
               addButtonRef.current?.focus();
             }}
           />
+          </div>
         ) : (
           <>
             {!canAddStep(draft) && (
@@ -401,6 +424,7 @@ export function PlanningScreen() {
               className="btn btn-ghost block"
               disabled={!canAddStep(draft)}
               onClick={() => {
+                setInsertAt(null);
                 setEditing('new');
               }}
             >

@@ -262,7 +262,7 @@ function FocusView({ view, onPause, onResume, onSkip, onBack, onEnd, onAdd, hist
         </span>
         <span className="fv-ends">{t('ui.session.ends', { time: formatTime(now + leftMs, language), minutes: Math.ceil(leftMs / 60_000) })}</span>
       </div>
-      <Stage view={view} />
+      <Stage key={`${view.session.currentIndex}-${view.session.visits.length}`} view={view} />
       <div className="dock">
         <div className="dock-row">
           <Neighbour label={t('ui.session.previous')} activity={view.previous} />
@@ -382,7 +382,7 @@ function Handoff({ view, onPause, onResume, onStartNext, onBack }: { view: Sessi
     ? t('ui.session.handoff.eyebrowAuto', { seconds: countdownSeconds(view.remainingMs) })
     : t(view.waitReason === 'skipped' ? 'ui.session.handoff.eyebrowSkipped' : 'ui.session.handoff.eyebrowManual');
   return (
-    <div className="stack lg handoff" style={{ width: '100%', alignItems: 'center' }}>
+    <div className={`stack lg handoff${auto ? ' handoff-auto' : ''}`} style={{ width: '100%', alignItems: 'center' }}>
       <div className="stack" style={{ alignItems: 'center' }}>
         <p className="eyebrow red">{eyebrow}</p>
         <h1 className="h1">{info.next ? t('ui.session.handoff.titleNext', { name: info.next.name }) : t('ui.session.handoff.titleDone')}</h1>
@@ -601,6 +601,37 @@ function Summary({ view }: { view: SessionView }) {
   );
 }
 
+/**
+ * Mini tape in the recovery dialog (spec section 5): solid playhead where the
+ * timer was saved, dashed playhead where the clock says it should be now.
+ * Blocks are linear in time here, so both marks are exact.
+ */
+function RecoveryTape({ view, awayMs }: { view: SessionView; awayMs: number }) {
+  const { t } = useTranslation();
+  const acts = view.session.plan.activities;
+  const total = acts.reduce((sum, a) => sum + a.durationSeconds, 0);
+  if (total <= 0) return null;
+  const before = acts.slice(0, view.session.currentIndex).reduce((sum, a) => sum + a.durationSeconds, 0);
+  const saved = Math.min(total, before + Math.max(0, view.current.durationSeconds - view.remainingMs / 1000));
+  const estimate = Math.min(total, saved + awayMs / 1000);
+  const pct = (sec: number) => `${((sec / total) * 100).toFixed(2)}%`;
+  return (
+    <figure className="rtape">
+      <div className="rtape-row" aria-hidden="true">
+        {acts.map((a, i) => (
+          <span key={a.id} className={`rtape-b${a.kind === 'break' ? ' tb-break' : ''}${i < view.session.currentIndex ? ' done' : ''}`} style={{ flex: `${a.durationSeconds} 1 0` }} />
+        ))}
+        <span className="rtape-ph saved" style={{ left: pct(saved) }} />
+        <span className="rtape-ph est" style={{ left: pct(estimate) }} />
+      </div>
+      <figcaption className="rtape-key small">
+        <span><span className="rtape-k saved" aria-hidden="true" />{t('ui.session.recovery.tapeSaved')}</span>
+        <span><span className="rtape-k est" aria-hidden="true" />{t('ui.session.recovery.tapeNow')}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
 function RecoveryDialog({ view, awayMs, clockBack, onChoose }: { view: SessionView; awayMs: number; clockBack: boolean; onChoose: (c: 'apply-estimate' | 'resume-from-saved') => void }) {
   const { t } = useTranslation();
   const [choice, setChoice] = useState<'apply-estimate' | 'resume-from-saved'>('resume-from-saved');
@@ -632,6 +663,7 @@ function RecoveryDialog({ view, awayMs, clockBack, onChoose }: { view: SessionVi
               <p className="small">{t('ui.session.recovery.uncertain')}</p>
             </div>
           </div>
+          {!clockBack && <RecoveryTape view={view} awayMs={awayMs} />}
           <div className="stack" role="radiogroup" aria-labelledby={`${id}-t`}>
             {(['apply-estimate', 'resume-from-saved'] as const).map((c) => (
               <button key={c} type="button" role="radio" aria-checked={choice === c} className={`opt${choice === c ? ' sel' : ''}`} onClick={() => { setChoice(c); }}>
