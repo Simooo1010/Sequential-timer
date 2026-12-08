@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { TapeBlockData } from './tapeModel';
 
 /** One block of the tape. Work and break differ by word and pattern, never colour alone. */
-export function TapeBlock({ block, showName }: { block: TapeBlockData; showName?: boolean | undefined }) {
+export function TapeBlock({ block, showName, quiet }: { block: TapeBlockData; showName?: boolean | undefined; quiet?: boolean | undefined }) {
   const { t } = useTranslation();
   const breakWord = t('ui.session.break');
   // The word "Break" marks a break block; it is not repeated when the name already says it.
@@ -16,11 +16,13 @@ export function TapeBlock({ block, showName }: { block: TapeBlockData; showName?
     >
       {showName && <span className="tb-name">{block.name}</span>}
       {(word ?? skipped) && <span className="tb-word">{skipped ?? word}</span>}
-      <span className="sr-only">
-        {block.name}
-        {word ? `, ${word}` : ''}
-        {skipped ? `, ${skipped}` : ''}
-      </span>
+      {!quiet && (
+        <span className="sr-only">
+          {block.name}
+          {word ? `, ${word}` : ''}
+          {skipped ? `, ${skipped}` : ''}
+        </span>
+      )}
     </li>
   );
 }
@@ -28,10 +30,11 @@ export function TapeBlock({ block, showName }: { block: TapeBlockData; showName?
 /** The tape: one block per activity, flex-grow = minutes, with an optional playhead. */
 export function Tape({ blocks, size = 'mid', playhead, showNames }: { blocks: readonly TapeBlockData[]; size?: 'thin' | 'mid'; playhead?: number | undefined; showNames?: boolean | undefined }) {
   return (
-    <div className={`tape tape-${size}`}>
+    // A thin tape is a picture beside text that already names the items: hidden from screen readers.
+    <div className={`tape tape-${size}`} aria-hidden={size === 'thin' ? true : undefined}>
       <ol className="tape-row">
         {blocks.map((b) => (
-          <TapeBlock key={b.id} block={b} showName={showNames} />
+          <TapeBlock key={b.id} block={b} showName={showNames} quiet={size === 'thin'} />
         ))}
       </ol>
       {playhead !== undefined && <span className="playhead" aria-hidden="true" style={{ left: `${(playhead * 100).toFixed(3)}%` }} />}
