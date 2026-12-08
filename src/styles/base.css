@@ -2342,3 +2342,208 @@ textarea.inp {
     text-align: left;
   }
 }
+
+/* Plan tape interactions (spec 4.3): drag to reorder, edge to resize, "+" on seams. */
+.ptape-li {
+  position: relative;
+  transition: flex-grow 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ptape-li.is-resize {
+  transition: none;
+}
+.ptape-li.is-drag {
+  z-index: 3;
+  transform: translateX(var(--drag, 0));
+  transition: none;
+  opacity: 0.85;
+}
+.ptape-li .pblock {
+  touch-action: none;
+}
+.pgrip {
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  right: -2px;
+  width: 12px;
+  cursor: ew-resize;
+  touch-action: none;
+  border-radius: var(--radius-pill);
+}
+.pgrip::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 4px;
+  height: 28px;
+  transform: translateY(-50%);
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.ptape-li:hover .pgrip::after,
+.pgrip:focus-visible::after,
+.is-resize .pgrip::after {
+  opacity: 0.6;
+}
+.pseam {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: -15px;
+  width: 24px;
+  height: 24px;
+  transform: translateY(-50%);
+  padding: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--canvas);
+  color: var(--ink);
+  font: 700 14px/1 inherit;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.ptape-li:hover .pseam,
+.pseam:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .pseam {
+    opacity: 1;
+  }
+}
+@media (max-width: 639px) {
+  .ptape-li.is-drag {
+    transform: translateY(var(--drag, 0));
+  }
+  .pgrip {
+    top: auto;
+    left: 18px;
+    right: 18px;
+    bottom: -2px;
+    width: auto;
+    height: 12px;
+    cursor: ns-resize;
+  }
+  .pgrip::after {
+    top: 4px;
+    left: 50%;
+    width: 28px;
+    height: 4px;
+    transform: translateX(-50%);
+  }
+  .pseam {
+    top: -15px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  /* Editors open as a bottom sheet on phones (spec: inspector as a bottom sheet). */
+  .alist-editor > .editor,
+  .plan-new > .editor {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    max-height: 85vh;
+    overflow: auto;
+    margin: 0;
+    border-radius: 22px 22px 0 0;
+    border-bottom: none;
+    animation: sheet-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ptape-li {
+    transition: none;
+  }
+}
+
+/* Recovery dialog mini tape: solid = saved position, dashed = clock estimate. */
+.rtape {
+  margin: 0;
+}
+.rtape-row {
+  position: relative;
+  display: flex;
+  gap: 3px;
+  height: 24px;
+}
+.rtape-b {
+  min-width: 3px;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  background: var(--canvas);
+}
+.rtape-b.tb-break {
+  background: repeating-linear-gradient(135deg, var(--break-tint) 0 5px, var(--break-hatch) 5px 6px);
+}
+.rtape-b.done {
+  background: var(--ink);
+}
+.rtape-ph {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 0;
+  border-left: 3px solid var(--red-display);
+  transform: translateX(-1.5px);
+}
+.rtape-ph.est {
+  border-left: 3px dashed var(--ink);
+}
+.rtape-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-16);
+  margin-top: var(--space-12);
+}
+.rtape-k {
+  display: inline-block;
+  width: 14px;
+  height: 0;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 3px solid var(--red-display);
+}
+.rtape-k.est {
+  border-top: 3px dashed var(--ink);
+}
+
+/* Automatic handoff (spec section 3): the next block lifts 8 px and the next
+   name rises into place; when the new activity starts, its countdown rises in. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+.handoff-auto .split-col:last-child {
+  animation: rise-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.handoff-auto .tb-current + .tb {
+  transform: translateY(-8px);
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.stage .stage-layer:first-child .cd,
+.stage .stage-layer:first-child .title {
+  animation: rise-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .handoff-auto .split-col:last-child,
+  .stage .stage-layer .cd,
+  .stage .stage-layer .title {
+    animation: none;
+  }
+  .handoff-auto .tb-current + .tb {
+    transform: none;
+  }
+}

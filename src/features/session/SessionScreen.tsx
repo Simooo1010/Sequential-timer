@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import type { Activity } from '../../domain/schema';
+import type { Activity, Session } from '../../domain/schema';
+import { useStorage } from '../../app/StorageContext';
+import { suggestAddMinutes } from './smartAdd';
 import { addTime, back, endEarly, pause, restart, resume, skip, startNext } from '../../engine/session';
 import { countdownSeconds, type SessionView } from '../../engine/view';
 import { useDocumentTitle } from '../../app/useDocumentTitle';
@@ -9,7 +11,7 @@ import { useWallClock } from '../../app/useWallClock';
 import { Icon } from '../../app/Icon';
 import { formatElapsed, formatFocusTotal, formatTime } from '../format';
 import { sessionSummary } from '../history/historyModel';
-import { countdownParts, formatCountdown, nextIsRevisit, parseAddMinutes, QUICK_ADD_MINUTES } from './sessionModel';
+import { countdownParts, formatCountdown, nextIsRevisit, parseAddMinutes } from './sessionModel';
 import { useSessionController } from './useSessionController';
 import { UpcomingEditor } from './UpcomingEditor';
 import { alertActivityEnd } from './alerts';
@@ -31,6 +33,7 @@ export function SessionScreen() {
   );
   const { state, view, commit, recover } = useSessionController(onActivityEnd);
   const [upcomingOpen, setUpcomingOpen] = useState(false);
+  const history = useHistory();
   useDocumentTitle(t('ui.session.title'));
 
   if (state.status === 'loading') {
@@ -101,7 +104,7 @@ export function SessionScreen() {
     return (
       <div className="body center">
         {errorBanner}
-        <Revisit view={view} onAdd={(seconds) => { run((s, c) => addTime(s, seconds, c)); }} onRestart={() => { run(restart); }} onContinue={() => { run(startNext); }} onBack={() => { run((s, c) => back(s, c)); }} />
+        <Revisit view={view} history={history} onAdd={(seconds) => { run((s, c) => addTime(s, seconds, c)); }} onRestart={() => { run(restart); }} onContinue={() => { run(startNext); }} onBack={() => { run((s, c) => back(s, c)); }} />
       </div>
     );
   }
@@ -132,10 +135,28 @@ export function SessionScreen() {
         onSkip={() => { run(skip); }}
         onBack={() => { run((s, c) => back(s, c)); }}
         onEnd={() => { run(endEarly); }}
+        onAdd={(seconds) => { run((s, c) => addTime(s, seconds, c)); }}
+        history={history}
       />
       {upcoming}
     </>
   );
+}
+
+/** Finished sessions, read once, for the smart Add time suggestions. Empty until loaded or on error. */
+function useHistory(): readonly Session[] {
+  const storage = useStorage();
+  const [items, setItems] = useState<readonly Session[]>([]);
+  useEffect(() => {
+    if (storage.status !== 'ready') return;
+    let cancelled = false;
+    storage.store.sessions.history().then(
+      (h) => { if (!cancelled) setItems(h.items); },
+      () => { /* Suggestions fall back to the planned length. */ },
+    );
+    return () => { cancelled = true; };
+  }, [storage]);
+  return items;
 }
 
 /** Step 4b: only the Windows app has the compact always-on-top view. */
@@ -225,7 +246,7 @@ function sessionTitle(view: SessionView, fallback: string): string {
   return view.session.plan.title || fallback;
 }
 
-function FocusView({ view, onPause, onResume, onSkip, onBack, onEnd }: { view: SessionView; onPause: () => void; onResume: () => void; onSkip: () => void; onBack: () => void; onEnd: () => void }) {
+function FocusView({ view, onPause, onResume, onSkip, onBack, onEnd, onAdd, history }: { view: SessionView; onPause: () => void; onResume: () => void; onSkip: () => void; onBack: () => void; onEnd: () => void; onAdd: (seconds: number) => void; history: readonly Session[] }) {
   const { t } = useTranslation();
   const { language } = usePreferences();
   // Refreshed every second, like the countdown it is added to, so the end time does not drift.
@@ -247,7 +268,7 @@ function FocusView({ view, onPause, onResume, onSkip, onBack, onEnd }: { view: S
         </span>
         <span className="fv-ends">{t('ui.session.ends', { time: formatTime(now + leftMs, language), minutes: Math.ceil(leftMs / 60_000) })}</span>
       </div>
-      <Stage view={view} />
+      <Stage key={`${view.session.currentIndex}-${view.session.visits.length}`} view={view} />
       <div className="dock">
         <div className="dock-row">
           <Neighbour label={t('ui.session.previous')} activity={view.previous} />
@@ -277,6 +298,7 @@ function FocusView({ view, onPause, onResume, onSkip, onBack, onEnd }: { view: S
         </div>
         <Progress view={view} />
       </div>
+      <SmartAdd activity={view.current} history={history} session={view.session} onAdd={onAdd} />
       {view.current.note && <p className="quiet">{view.current.note}</p>}
       {confirmEnd && (
         <ConfirmEnd
@@ -288,6 +310,23 @@ function FocusView({ view, onPause, onResume, onSkip, onBack, onEnd }: { view: S
         />
       )}
     </section>
+  );
+}
+
+/** Smart Add time buttons: steps predicted from history, name and length (smartAdd.ts). */
+function SmartAdd({ activity, history, session, onAdd }: { activity: Activity; history: readonly Session[]; session: Session; onAdd: (seconds: number) => void }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const steps = suggestAddMinutes(activity, [...history, session]);
+  return (
+    <div className="row center smart-add" role="group" aria-labelledby={id}>
+      <span className="lab" id={id}>{t('ui.session.revisit.addTime')}</span>
+      {steps.map((m) => (
+        <button key={m} type="button" className="chip" onClick={() => { onAdd(m * 60); }}>
+          {t('ui.session.revisit.addMinutes', { count: m })}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -353,7 +392,7 @@ function Handoff({ view, onPause, onResume, onStartNext, onBack }: { view: Sessi
     ? t('ui.session.handoff.eyebrowAuto', { seconds: countdownSeconds(view.remainingMs) })
     : t(view.waitReason === 'skipped' ? 'ui.session.handoff.eyebrowSkipped' : 'ui.session.handoff.eyebrowManual');
   return (
-    <div className="stack lg handoff" style={{ width: '100%', alignItems: 'center' }}>
+    <div className={`stack lg handoff${auto ? ' handoff-auto' : ''}`} style={{ width: '100%', alignItems: 'center' }}>
       <div className="stack" style={{ alignItems: 'center' }}>
         <p className="eyebrow red">{eyebrow}</p>
         <h1 className="h1">{info.next ? t('ui.session.handoff.titleNext', { name: info.next.name }) : t('ui.session.handoff.titleDone')}</h1>
@@ -435,7 +474,7 @@ function Handoff({ view, onPause, onResume, onStartNext, onBack }: { view: Sessi
   );
 }
 
-function Revisit({ view, onAdd, onRestart, onContinue, onBack }: { view: SessionView; onAdd: (seconds: number) => void; onRestart: () => void; onContinue: () => void; onBack: () => void }) {
+function Revisit({ view, history, onAdd, onRestart, onContinue, onBack }: { view: SessionView; history: readonly Session[]; onAdd: (seconds: number) => void; onRestart: () => void; onContinue: () => void; onBack: () => void }) {
   const { t } = useTranslation();
   const [custom, setCustom] = useState('');
   const [error, setError] = useState(false);
@@ -459,7 +498,7 @@ function Revisit({ view, onAdd, onRestart, onContinue, onBack }: { view: Session
           {t('ui.session.revisit.addTime')}
         </span>
         <div className="chips" role="group" aria-labelledby={`${id}-add`}>
-          {QUICK_ADD_MINUTES.map((m) => (
+          {suggestAddMinutes(view.current, [...history, view.session]).map((m) => (
             <button key={m} type="button" className="chip" onClick={() => { onAdd(m * 60); }}>
               {t('ui.session.revisit.addMinutes', { count: m })}
             </button>
@@ -573,6 +612,37 @@ function Summary({ view }: { view: SessionView }) {
   );
 }
 
+/**
+ * Mini tape in the recovery dialog (spec section 5): solid playhead where the
+ * timer was saved, dashed playhead where the clock says it should be now.
+ * Blocks are linear in time here, so both marks are exact.
+ */
+function RecoveryTape({ view, awayMs }: { view: SessionView; awayMs: number }) {
+  const { t } = useTranslation();
+  const acts = view.session.plan.activities;
+  const total = acts.reduce((sum, a) => sum + a.durationSeconds, 0);
+  if (total <= 0) return null;
+  const before = acts.slice(0, view.session.currentIndex).reduce((sum, a) => sum + a.durationSeconds, 0);
+  const saved = Math.min(total, before + Math.max(0, view.current.durationSeconds - view.remainingMs / 1000));
+  const estimate = Math.min(total, saved + awayMs / 1000);
+  const pct = (sec: number) => `${((sec / total) * 100).toFixed(2)}%`;
+  return (
+    <figure className="rtape">
+      <div className="rtape-row" aria-hidden="true">
+        {acts.map((a, i) => (
+          <span key={a.id} className={`rtape-b${a.kind === 'break' ? ' tb-break' : ''}${i < view.session.currentIndex ? ' done' : ''}`} style={{ flex: `${a.durationSeconds} 1 0` }} />
+        ))}
+        <span className="rtape-ph saved" style={{ left: pct(saved) }} />
+        <span className="rtape-ph est" style={{ left: pct(estimate) }} />
+      </div>
+      <figcaption className="rtape-key small">
+        <span><span className="rtape-k saved" aria-hidden="true" />{t('ui.session.recovery.tapeSaved')}</span>
+        <span><span className="rtape-k est" aria-hidden="true" />{t('ui.session.recovery.tapeNow')}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
 function RecoveryDialog({ view, awayMs, clockBack, onChoose }: { view: SessionView; awayMs: number; clockBack: boolean; onChoose: (c: 'apply-estimate' | 'resume-from-saved') => void }) {
   const { t } = useTranslation();
   const [choice, setChoice] = useState<'apply-estimate' | 'resume-from-saved'>('resume-from-saved');
@@ -604,6 +674,7 @@ function RecoveryDialog({ view, awayMs, clockBack, onChoose }: { view: SessionVi
               <p className="small">{t('ui.session.recovery.uncertain')}</p>
             </div>
           </div>
+          {!clockBack && <RecoveryTape view={view} awayMs={awayMs} />}
           <div className="stack" role="radiogroup" aria-labelledby={`${id}-t`}>
             {(['apply-estimate', 'resume-from-saved'] as const).map((c) => (
               <button key={c} type="button" role="radio" aria-checked={choice === c} className={`opt${choice === c ? ' sel' : ''}`} onClick={() => { setChoice(c); }}>
