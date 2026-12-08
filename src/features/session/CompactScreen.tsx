@@ -12,6 +12,8 @@ import { alertActivityEnd } from './alerts';
 import { compactState } from './compactModel';
 import { countdownParts, formatCountdown } from './sessionModel';
 import { useSessionController } from './useSessionController';
+import { Tape } from '../tape/Tape';
+import { elapsedFraction, sessionBlocks } from '../tape/tapeModel';
 
 /**
  * Compact view (build step 4b): current activity, countdown, pause/resume and
@@ -65,11 +67,12 @@ export function CompactScreen() {
   };
 
   const back = (
-    <button type="button" className="btn btn-plain sm" onClick={backToFull}>
-      <Icon name="back" />
-      {t('ui.session.compact.back')}
+    <button type="button" className="ibtn ibtn-o" aria-label={t('ui.session.compact.back')} title={t('ui.session.compact.back')} onClick={backToFull}>
+      <Icon name="arrow" />
     </button>
   );
+  let strip: ReactNode = null;
+  let pauseButton: ReactNode = null;
 
   let body: ReactNode;
   if (state.status === 'loading') {
@@ -85,45 +88,51 @@ export function CompactScreen() {
     if (c.kind === 'finished') {
       body = <p>{t('ui.session.compact.finished')}</p>;
     } else {
-      const badge = (
-        <span className={`badge ${c.activityKind === 'work' ? 'b-work' : 'b-break'}`}>{t(c.activityKind === 'work' ? 'ui.session.work' : 'ui.session.break')}</span>
+      const blocks = sessionBlocks(view.session);
+      const fraction = elapsedFraction(view.visitElapsedMs, view.visitElapsedMs + view.remainingMs);
+      strip = (
+        <div className={`cmp-strip${c.activityKind === 'break' ? ' cmp-strip-break' : ''}`} aria-hidden="true">
+          <Tape blocks={blocks} size="thin" playhead={fraction} />
+        </div>
       );
       body = (
-        <>
-          <div className="row">
-            {c.kind === 'paused' && <span className="badge b-solid">{t('ui.session.paused')}</span>}
-            {badge}
-          </div>
-          <p className="cmp-name">{c.name}</p>
-          {c.kind === 'waiting' ? (
-            <p>{t('ui.session.compact.waiting')}</p>
-          ) : (
-            <>
-              <CompactCountdown seconds={c.seconds} kind={c.activityKind} />
-              {c.kind === 'paused' ? (
-                <button type="button" className="btn btn-primary sm" onClick={() => { void commit(resume); }}>
-                  <Icon name="play" />
-                  {t('ui.session.resume')}
-                </button>
-              ) : (
-                <button type="button" className="btn btn-ink sm" onClick={() => { void commit(pause); }}>
-                  <Icon name="pause" />
-                  {t('ui.session.pause')}
-                </button>
-              )}
-            </>
-          )}
+        <div className="cmp-text">
+          <p className="cmp-name">
+            {c.kind === 'paused' && <span className="badge b-solid">{t('ui.session.paused')}</span>} {c.name}
+            <span className="sr-only">, {t(c.activityKind === 'work' ? 'ui.session.work' : 'ui.session.break')}</span>
+          </p>
+          {c.kind === 'waiting' ? <p className="small">{t('ui.session.compact.waiting')}</p> : <CompactCountdown seconds={c.seconds} kind={c.activityKind} />}
           {state.error && <p role="alert">{t(state.error === 'stale' ? 'ui.session.staleSession' : 'ui.session.commandFailed')}</p>}
-        </>
+        </div>
       );
+      if (c.kind !== 'waiting') {
+        pauseButton =
+          c.kind === 'paused' ? (
+            <button type="button" className="ibtn ibtn-o ibtn-ink" aria-label={t('ui.session.resume')} onClick={() => { void commit(resume); }}>
+              <Icon name="play" />
+            </button>
+          ) : (
+            <button type="button" className="ibtn ibtn-o ibtn-ink" aria-label={t('ui.session.pause')} onClick={() => { void commit(pause); }}>
+              <Icon name="pause" />
+            </button>
+          );
+      }
     }
   }
 
   return (
     <main className="cmp" aria-label={t('ui.session.compact.title')}>
-      {body}
-      {windowError && <p role="alert">{t('ui.session.compact.failed')}</p>}
-      {back}
+      <div className="cmp-row">
+        <div className="cmp-main">
+          {body}
+          {windowError && <p role="alert">{t('ui.session.compact.failed')}</p>}
+        </div>
+        <div className="cmp-ctl">
+          {pauseButton}
+          {back}
+        </div>
+      </div>
+      {strip}
     </main>
   );
 }

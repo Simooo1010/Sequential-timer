@@ -38,7 +38,7 @@ test('edit, reorder, delete with undo and add upcoming activities; changes are s
   // Reorder: Gamma becomes next.
   await panel(page).getByRole('button', { name: 'Move up: Gamma' }).click();
   await expect(rows(page).nth(0)).toContainText('Gamma');
-  await expect(page.locator('.ctx .r .nm')).toHaveText('Gamma');
+  await expect(page.locator('.dock-side.r .nm-name')).toHaveText('Gamma');
 
   // Edit Beta.
   await panel(page).getByRole('button', { name: 'Edit: Beta' }).click();

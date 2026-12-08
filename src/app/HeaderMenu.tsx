@@ -71,7 +71,7 @@ export function HeaderMenu() {
       <button
         ref={buttonRef}
         type="button"
-        className="ibtn"
+        className="ibtn ibtn-o"
         aria-label={t('ui.nav.menu')}
         aria-expanded={open}
         aria-controls={menuId}
@@ -79,7 +79,7 @@ export function HeaderMenu() {
           setOpen((value) => !value);
         }}
       >
-        <Icon name="more" />
+        <Icon name="menu" />
       </button>
       <ul className="menu" id={menuId} hidden={!open}>
         <li>
