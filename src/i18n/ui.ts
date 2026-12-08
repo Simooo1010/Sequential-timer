@@ -4,7 +4,7 @@
  * Pause action, never "Pausa", which is the break type).
  */
 export const uiEn = {
-  brand: 'SEQUENTIAL',
+  brand: 'sequential',
   skipToContent: 'Skip to main content',
   storageClosed: {
     title: 'The app was updated in another tab',
@@ -13,8 +13,9 @@ export const uiEn = {
   },
   nav: {
     main: 'Main',
-    home: 'Home',
-    brandHome: 'Sequential timer, go to Home',
+    home: 'Dashboard',
+    brandHome: 'Sequential timer, go to Dashboard',
+    plan: 'Plan',
     history: 'History',
     menu: 'Menu: settings and account',
     settings: 'Settings',
@@ -398,7 +399,7 @@ export const uiEn = {
 type Widen<T> = { readonly [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
 
 export const uiIt: Widen<typeof uiEn> = {
-  brand: 'SEQUENTIAL',
+  brand: 'sequential',
   skipToContent: 'Vai al contenuto principale',
   storageClosed: {
     title: 'L’app è stata aggiornata in un’altra scheda',
@@ -407,8 +408,9 @@ export const uiIt: Widen<typeof uiEn> = {
   },
   nav: {
     main: 'Principale',
-    home: 'Home',
-    brandHome: 'Sequential timer, vai alla Home',
+    home: 'Dashboard',
+    brandHome: 'Sequential timer, vai alla Dashboard',
+    plan: 'Piano',
     history: 'Cronologia',
     menu: 'Menu: impostazioni e account',
     settings: 'Impostazioni',
