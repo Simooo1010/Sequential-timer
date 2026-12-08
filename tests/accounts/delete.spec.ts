@@ -66,9 +66,14 @@ async function setUp(page: Page, request: APIRequestContext): Promise<string> {
   await page.getByRole('dialog').getByRole('button', { name: 'Copy into this account' }).click();
   await verifyEmail(request, EMAIL);
   await page.getByRole('button', { name: 'I opened the link' }).click();
-  await page.getByRole('switch', { name: 'Sync this account' }).click();
-  await expect(page.getByText(/Last sync:/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete account…' })).toBeVisible();
   const uid = await uidOf(request, EMAIL);
+  // Seed one cloud record as the emulator owner (sync is not needed for this test).
+  const seeded = await request.patch(`${FIRESTORE}/users/${uid}/sequences/seeded`, {
+    headers: { Authorization: 'Bearer owner' },
+    data: { fields: { payload: { stringValue: '' }, revision: { integerValue: '1' }, deleted: { booleanValue: true }, deviceId: { stringValue: 'test' } } },
+  });
+  expect(seeded.ok()).toBe(true);
   expect(await cloudCount(request, uid)).toBe(1);
   return uid;
 }
