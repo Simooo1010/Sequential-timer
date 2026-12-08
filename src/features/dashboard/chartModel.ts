@@ -67,3 +67,42 @@ export function barRatios(bars: readonly ChartBar[]): number[] {
 export function focusMinutes(ms: number): number {
   return Math.floor(ms / 60_000);
 }
+
+/** One finished focus visit drawn as a block in a "week as tapes" row. */
+export interface FocusPiece {
+  id: string;
+  ms: number;
+}
+
+/**
+ * "Week as tapes" (design spec B3): for each bar (day or week), the finished
+ * focus visits in start order. Breaks are not drawn. Grouping follows the same
+ * rule as the bar values (local date of the visit start), so a row's pieces
+ * always add up to its bar's focusMs.
+ */
+export function tapeRows(sessions: readonly Session[], bars: readonly ChartBar[], period: ChartPeriod): FocusPiece[][] {
+  const keyOf = period === 'day' ? localDateKey : localWeekKey;
+  const byKey = new Map<string, { start: number; piece: FocusPiece }[]>();
+  for (const s of finishedSessions(sessions)) {
+    s.visits.forEach((v, i) => {
+      if (v.kind !== 'work') return;
+      const ms = Math.min(v.allottedMs, v.elapsedMs);
+      if (ms <= 0) return;
+      const key = keyOf(v.startedAt);
+      const list = byKey.get(key) ?? [];
+      list.push({ start: v.startedAt, piece: { id: `${s.id}:${String(i)}`, ms } });
+      byKey.set(key, list);
+    });
+  }
+  return bars.map((b) => (byKey.get(b.key) ?? []).sort((a, c) => a.start - c.start).map((x) => x.piece));
+}
+
+/** Hour ruler for the tape rows: whole hours up to the longest row, at most 8 labels. */
+export function hourTicks(maxMs: number): number[] {
+  const hours = Math.ceil(maxMs / 3_600_000);
+  if (hours <= 0) return [];
+  const step = Math.max(1, Math.ceil(hours / 8));
+  const ticks: number[] = [];
+  for (let h = 0; h <= hours; h += step) ticks.push(h);
+  return ticks;
+}
