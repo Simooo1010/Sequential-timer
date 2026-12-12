@@ -86,6 +86,11 @@ export const uiEn = {
       untitled: 'Untitled session',
     },
   },
+  mini: {
+    region: 'Running session',
+    open: 'Back to {{name}} (focus screen)',
+    waiting: 'Needs your choice',
+  },
   planning: {
     eyebrow: 'New session',
     title: 'Make a little plan.',
@@ -195,6 +200,12 @@ export const uiEn = {
     },
     start: 'Start session',
     startNeedsSteps: 'Add 1 or more complete steps to start.',
+    replace: {
+      title: 'A session is already running',
+      body: '“{{name}}” is still running. Start the new session? The running one will end early and be saved to History.',
+      confirm: 'End it and start the new one',
+      keep: 'Keep the running session',
+    },
     sequenceMissing: 'The saved sequence was not found. Your current plan is unchanged.',
   },
   session: {
@@ -255,6 +266,9 @@ export const uiEn = {
     },
     commandFailed: 'The change could not be saved, so it was not applied. Try again.',
     staleSession: 'This session changed in another tab. The screen now shows the saved state.',
+    storageFull: 'The device storage is full, so the change was not saved. Free some space (or export your data) and try again.',
+    otherTab: 'This session is controlled by another tab or window. This one is read-only.',
+    takeControl: 'Take control here',
     handoff: {
       eyebrowAuto: 'Up next in {{seconds}} s',
       eyebrowManual: 'Activity finished',
@@ -588,6 +602,14 @@ export const uiEn = {
       done: 'Copied. Sequences: {{sequences}}. Sessions: {{sessions}}. Already in the account: {{duplicates}}.',
       failed: 'The data could not be copied. Nothing changed. Try again.',
     },
+    google: {
+      button: 'Continue with Google',
+      or: 'or',
+      link: 'Link Google',
+      linkBody: 'Link your Google account to sign in with one tap next time.',
+      linked: 'Google is linked to this account.',
+      linkDone: 'Google is linked.',
+    },
     signOut: {
       action: 'Sign out',
       title: 'Sign out?',
@@ -605,6 +627,10 @@ export const uiEn = {
       network: 'No connection. Check your connection and try again.',
       'requires-recent-login': 'For your security, sign in again and retry.',
       'session-active': 'A session is in progress. End it first, then change the account.',
+      'account-exists': 'An account with this email already exists. Sign in with your password, then link Google in the Account page.',
+      'google-in-use': 'This Google account is already used by another account.',
+      'google-unavailable': 'Google sign-in is not available right now. Use your email and password.',
+      cancelled: '',
       generic: 'Something went wrong. Try again.',
     },
   },
@@ -694,6 +720,11 @@ export const uiIt: Widen<typeof uiEn> = {
       view: 'Vedi sessione: {{title}}',
       untitled: 'Sessione senza titolo',
     },
+  },
+  mini: {
+    region: 'Sessione in corso',
+    open: 'Torna a {{name}} (schermata Focus)',
+    waiting: 'Serve una tua scelta',
   },
   planning: {
     eyebrow: 'Nuova sessione',
@@ -804,6 +835,12 @@ export const uiIt: Widen<typeof uiEn> = {
     },
     start: 'Avvia sessione',
     startNeedsSteps: 'Aggiungi 1 o più passi completi per iniziare.',
+    replace: {
+      title: 'C’è già una sessione in corso',
+      body: '“{{name}}” è ancora in corso. Avviare la nuova sessione? Quella in corso terminerà in anticipo e sarà salvata nella Cronologia.',
+      confirm: 'Termina e avvia la nuova',
+      keep: 'Mantieni la sessione in corso',
+    },
     sequenceMissing: 'La sequenza salvata non è stata trovata. Il piano attuale non è cambiato.',
   },
   session: {
@@ -864,6 +901,9 @@ export const uiIt: Widen<typeof uiEn> = {
     },
     commandFailed: 'Non è stato possibile salvare la modifica, quindi non è stata applicata. Riprova.',
     staleSession: 'Questa sessione è cambiata in un’altra scheda. Lo schermo mostra ora lo stato salvato.',
+    storageFull: 'La memoria del dispositivo è piena, quindi la modifica non è stata salvata. Libera spazio (o esporta i dati) e riprova.',
+    otherTab: 'Questa sessione è controllata da un’altra scheda o finestra. Questa è in sola lettura.',
+    takeControl: 'Prendi il controllo qui',
     handoff: {
       eyebrowAuto: 'La prossima tra {{seconds}} s',
       eyebrowManual: 'Attività finita',
@@ -1198,6 +1238,14 @@ export const uiIt: Widen<typeof uiEn> = {
       done: 'Copia completata. Sequenze: {{sequences}}. Sessioni: {{sessions}}. Già presenti nell’account: {{duplicates}}.',
       failed: 'Non è stato possibile copiare i dati. Non è cambiato nulla. Riprova.',
     },
+    google: {
+      button: 'Continua con Google',
+      or: 'oppure',
+      link: 'Collega Google',
+      linkBody: 'Collega il tuo account Google per accedere con un tocco la prossima volta.',
+      linked: 'Google è collegato a questo account.',
+      linkDone: 'Google collegato.',
+    },
     signOut: {
       action: 'Esci',
       title: 'Uscire dall’account?',
@@ -1215,6 +1263,10 @@ export const uiIt: Widen<typeof uiEn> = {
       network: 'Nessuna connessione. Controlla la connessione e riprova.',
       'requires-recent-login': 'Per sicurezza, accedi di nuovo e riprova.',
       'session-active': 'C’è una sessione in corso. Terminala prima di cambiare account.',
+      'account-exists': 'Esiste già un account con questa email. Accedi con la password, poi collega Google dalla pagina Account.',
+      'google-in-use': 'Questo account Google è già usato da un altro account.',
+      'google-unavailable': 'L’accesso con Google non è disponibile ora. Usa email e password.',
+      cancelled: '',
       generic: 'Qualcosa non ha funzionato. Riprova.',
     },
   },

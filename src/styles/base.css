@@ -2559,3 +2559,76 @@ textarea.inp {
     transform: none;
   }
 }
+
+/* Mini player: the running session while you are on another screen. */
+.mini {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 10px 12px 10px 14px;
+  background: var(--canvas);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.mini-main {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.mini-main:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.mini-name {
+  font-weight: 600;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mini-meta {
+  font-size: 12px;
+}
+.mini .cd.mini-cd {
+  font-size: 28px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.mini-break .mini-meta {
+  font-style: italic;
+}
+.mini-ctl {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+@media (max-width: 480px) {
+  /* Bottom bar above the navigation bar. */
+  .mini {
+    left: 12px;
+    right: 12px;
+    bottom: 72px;
+    max-width: none;
+    justify-content: space-between;
+  }
+  .app:has(.mini) main {
+    padding-bottom: 150px;
+  }
+}
+
+/* Keep room under the page content so the mini player never covers the last controls. */
+.app:has(.mini) main {
+  padding-bottom: 110px;
+}

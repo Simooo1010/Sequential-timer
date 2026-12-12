@@ -12,7 +12,7 @@ import { useWallClock } from '../../app/useWallClock';
 import { Icon } from '../../app/Icon';
 import { formatElapsed, formatFocusTotal, formatTime } from '../format';
 import { sessionSummary } from '../history/historyModel';
-import { countdownParts, formatCountdown, nextIsRevisit, parseAddMinutes } from './sessionModel';
+import { countdownParts, formatCountdown, nextIsRevisit, parseAddMinutes, sessionErrorKey } from './sessionModel';
 import { useSessionController } from './useSessionController';
 import { UpcomingEditor } from './UpcomingEditor';
 import { alertActivityEnd } from './alerts';
@@ -76,7 +76,7 @@ export function SessionScreen() {
   const errorBanner = state.error && (
     <div className="ban warn" role="alert">
       <Icon name="info" />
-      <p>{t(state.error === 'stale' ? 'ui.session.staleSession' : 'ui.session.commandFailed')}</p>
+      <p>{t(sessionErrorKey(state.error))}</p>
     </div>
   );
 
