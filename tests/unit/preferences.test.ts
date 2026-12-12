@@ -30,14 +30,14 @@ const throwingStore: KeyValueStore = {
 
 describe('device preferences', () => {
   it('defaults to device language with sound and notifications on', () => {
-    expect(readPreferences(memoryStore())).toEqual({ language: 'device', sound: true, notifications: true });
+    expect(readPreferences(memoryStore())).toEqual(defaultPreferences);
     expect(readPreferences(null)).toEqual(defaultPreferences);
   });
 
   it('round-trips a saved value', () => {
     const store = memoryStore();
-    expect(writePreferences(store, { language: 'it', sound: false, notifications: true })).toBe(true);
-    expect(readPreferences(store)).toEqual({ language: 'it', sound: false, notifications: true });
+    expect(writePreferences(store, { language: 'it', sound: false, notifications: true, focusInfo: defaultPreferences.focusInfo })).toBe(true);
+    expect(readPreferences(store)).toEqual({ language: 'it', sound: false, notifications: true, focusInfo: defaultPreferences.focusInfo });
   });
 
   it('falls back to defaults for damaged or invalid stored values', () => {

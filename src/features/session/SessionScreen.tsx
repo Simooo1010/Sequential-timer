@@ -10,7 +10,8 @@ import { countdownSeconds, type SessionView } from '../../engine/view';
 import { useDocumentTitle } from '../../app/useDocumentTitle';
 import { useWallClock } from '../../app/useWallClock';
 import { Icon } from '../../app/Icon';
-import { formatElapsed, formatFocusTotal, formatTime } from '../format';
+import { formatElapsed, formatFocusTotal } from '../format';
+import { focusTimes, formatClock, formatLeft } from './focusInfo';
 import { sessionSummary } from '../history/historyModel';
 import { countdownParts, formatCountdown, nextIsRevisit, parseAddMinutes, sessionErrorKey } from './sessionModel';
 import { useSessionController } from './useSessionController';
@@ -228,6 +229,7 @@ function Progress({ view }: { view: SessionView }) {
  */
 function Stage({ view }: { view: SessionView }) {
   const { t } = useTranslation();
+  const { preferences } = usePreferences();
   const kind = view.current.kind;
   const fraction = elapsedFraction(view.visitElapsedMs, view.visitElapsedMs + view.remainingMs);
   const seconds = countdownSeconds(view.remainingMs);
@@ -246,9 +248,11 @@ function Stage({ view }: { view: SessionView }) {
       {layer(false)}
       {layer(true)}
       {view.paused && <span className="stage-chip stage-chip-l">{t('ui.session.paused')}</span>}
-      <span className="stage-chip">
-        {t('ui.session.elapsedOf', { elapsed: formatElapsed(view.visitElapsedMs), planned: formatElapsed(view.current.durationSeconds * 1000) })}
-      </span>
+      {preferences.focusInfo.elapsed && (
+        <span className="stage-chip">
+          {t('ui.session.elapsedOf', { elapsed: formatElapsed(view.visitElapsedMs), planned: formatElapsed(view.current.durationSeconds * 1000) })}
+        </span>
+      )}
     </div>
   );
 }
@@ -259,7 +263,8 @@ function sessionTitle(view: SessionView, fallback: string): string {
 
 function FocusView({ view, onPause, onResume, onSkip, onComplete, onBack, onEnd, onAdd, history }: { view: SessionView; onPause: () => void; onResume: () => void; onSkip: () => void; onComplete: () => void; onBack: () => void; onEnd: () => void; onAdd: (seconds: number) => void; history: readonly Session[] }) {
   const { t } = useTranslation();
-  const { language } = usePreferences();
+  const { language, preferences } = usePreferences();
+  const info = preferences.focusInfo;
   // Refreshed every second, like the countdown it is added to, so the end time does not drift.
   const now = useWallClock(1_000);
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -274,6 +279,7 @@ function FocusView({ view, onPause, onResume, onSkip, onComplete, onBack, onEnd,
   const slot = useHeaderSlot();
   const auto = plan.transitionMode === 'automatic';
   const kind = t(view.current.kind === 'work' ? 'ui.session.work' : 'ui.session.break');
+  const times = focusTimes(now, view.remainingMs, leftMs);
   return (
     <section className="fv fv-tape" aria-label={view.current.name}>
       {slot &&
@@ -290,13 +296,24 @@ function FocusView({ view, onPause, onResume, onSkip, onComplete, onBack, onEnd,
           </>,
           slot,
         )}
-      <div className="fv-ctx">
-        <span className="lab">
-          {t('ui.session.step', { title: sessionTitle(view, t('ui.session.untitled')), kind, position: view.session.currentIndex + 1, count: plan.activities.length })}
-        </span>
-        <span className="fv-ends">{t('ui.session.ends', { time: formatTime(now + leftMs, language), minutes: Math.ceil(leftMs / 60_000) })}</span>
-      </div>
+      {(info.progress || info.sessionEnd) && (
+        <div className="fv-ctx">
+          {info.progress && (
+            <span className="lab">
+              {t('ui.session.step', { title: sessionTitle(view, t('ui.session.untitled')), kind, position: view.session.currentIndex + 1, count: plan.activities.length })}
+            </span>
+          )}
+          {info.sessionEnd && <span className="fv-ends">{t('ui.session.ends', { time: formatClock(times.sessionEndAt, language), minutes: Math.ceil(leftMs / 60_000) })}</span>}
+        </div>
+      )}
       <Stage key={`${view.session.currentIndex}-${view.session.visits.length}`} view={view} />
+      {(info.currentTime || info.activityEnd || info.sessionLeft) && (
+        <ul className="fv-info" aria-label={t('ui.session.info.label')}>
+          {info.currentTime && <li>{t('ui.session.info.now', { time: formatClock(now, language) })}</li>}
+          {info.activityEnd && <li>{t('ui.session.info.activityEnds', { time: formatClock(times.activityEndAt, language) })}</li>}
+          {info.sessionLeft && <li>{t('ui.session.info.sessionLeft', { left: formatLeft(leftMs) })}</li>}
+        </ul>
+      )}
       <div className="dock">
         <div className="dock-row">
           <Neighbour label={t('ui.session.previous')} activity={view.previous} />
