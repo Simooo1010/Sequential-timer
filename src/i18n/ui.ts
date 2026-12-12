@@ -218,6 +218,12 @@ export const uiEn = {
     meta: '{{title}} · {{position}} of {{count}}',
     step: '{{title}} · {{kind}} · step {{position}} of {{count}}',
     ends: 'Session ends {{time}} · {{minutes}} min left',
+    info: {
+      label: 'Time details',
+      now: 'Now {{time}}',
+      activityEnds: 'Activity ends {{time}}',
+      sessionLeft: '{{left}} left in session',
+    },
     elapsedOf: '{{elapsed}} of {{planned}}',
     work: 'Focus',
     break: 'Break',
@@ -375,6 +381,17 @@ export const uiEn = {
     theme: {
       label: 'Theme',
       body: 'The app follows the light or dark setting of your system.',
+    },
+    focusInfo: {
+      label: 'Focus screen',
+      body: 'Choose which times you see while an activity runs. The time left in the activity is always shown.',
+      elapsed: 'Time spent in the activity',
+      currentTime: 'Current time',
+      activityEnd: 'End time of the activity',
+      sessionEnd: 'End time of the session',
+      sessionLeft: 'Time left in the session',
+      progress: 'Step number (for example step 2 of 5)',
+      preview: 'Preview',
     },
     alerts: {
       label: 'Activity end alerts',
@@ -799,6 +816,12 @@ export const uiIt: Widen<typeof uiEn> = {
     meta: '{{title}} · {{position}} di {{count}}',
     step: '{{title}} · {{kind}} · passo {{position}} di {{count}}',
     ends: 'Fine sessione {{time}} · mancano {{minutes}} min',
+    info: {
+      label: 'Dettagli sul tempo',
+      now: 'Ora {{time}}',
+      activityEnds: 'L’attività finisce alle {{time}}',
+      sessionLeft: 'Mancano {{left}} alla fine della sessione',
+    },
     elapsedOf: '{{elapsed}} di {{planned}}',
     work: 'Focus',
     break: 'Pausa',
@@ -956,6 +979,17 @@ export const uiIt: Widen<typeof uiEn> = {
     theme: {
       label: 'Tema',
       body: 'L’app segue l’impostazione chiara o scura del sistema.',
+    },
+    focusInfo: {
+      label: 'Schermata Focus',
+      body: 'Scegli quali tempi vedi mentre un’attività è in corso. Il tempo che manca all’attività si vede sempre.',
+      elapsed: 'Tempo trascorso nell’attività',
+      currentTime: 'Ora corrente',
+      activityEnd: 'Ora di fine dell’attività',
+      sessionEnd: 'Ora di fine della sessione',
+      sessionLeft: 'Tempo che manca alla fine della sessione',
+      progress: 'Numero del passo (per esempio passo 2 di 5)',
+      preview: 'Anteprima',
     },
     alerts: {
       label: 'Avvisi a fine attività',

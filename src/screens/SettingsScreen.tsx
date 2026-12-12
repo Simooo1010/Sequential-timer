@@ -1,24 +1,30 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePreferences } from '../app/PreferencesContext';
-import type { LanguagePreference } from '../app/preferences';
+import type { FocusInfo, LanguagePreference } from '../app/preferences';
 import { useDocumentTitle } from '../app/useDocumentTitle';
+import { useWallClock } from '../app/useWallClock';
+import { formatClock, formatLeft } from '../features/session/focusInfo';
 import { Icon } from '../app/Icon';
 import { appVersion } from '../platform/version';
 import { currentRuntime } from '../platform/runtime';
 import { DataSection } from '../features/backup/DataSection';
 
+const focusInfoKeys: readonly (keyof FocusInfo)[] = ['elapsed', 'currentTime', 'activityEnd', 'sessionEnd', 'sessionLeft', 'progress'];
+
 const languageOptions: readonly LanguagePreference[] = ['device', 'en', 'it'];
 
 export function SettingsScreen() {
   const { t } = useTranslation();
-  const { preferences, deviceLanguage, saved, update } = usePreferences();
+  const { preferences, language, deviceLanguage, saved, update } = usePreferences();
   const title = t('ui.settings.title');
   useDocumentTitle(title);
   const languageLabel = useId();
   const soundLabel = useId();
   const notificationsLabel = useId();
   const aboutLabel = useId();
+  const focusLabel = useId();
+  const preview = useWallClock(15_000);
 
   return (
     <div className="body narrow">
@@ -72,6 +78,41 @@ export function SettingsScreen() {
       <section className="card stack">
         <h2 className="h2">{t('ui.settings.theme.label')}</h2>
         <p className="muted">{t('ui.settings.theme.body')}</p>
+      </section>
+
+      <section className="card" aria-labelledby={focusLabel}>
+        <h2 className="h2" id={focusLabel}>
+          {t('ui.settings.focusInfo.label')}
+        </h2>
+        <p className="small muted">{t('ui.settings.focusInfo.body')}</p>
+        {focusInfoKeys.map((key) => (
+          <div className="sw" key={key}>
+            <div className="t" id={`${focusLabel}-${key}`}>
+              {t(`ui.settings.focusInfo.${key}`)}
+            </div>
+            <button
+              type="button"
+              className="tg"
+              role="switch"
+              aria-checked={preferences.focusInfo[key]}
+              aria-labelledby={`${focusLabel}-${key}`}
+              onClick={() => {
+                update({ focusInfo: { ...preferences.focusInfo, [key]: !preferences.focusInfo[key] } });
+              }}
+            />
+          </div>
+        ))}
+        <p className="small muted" aria-label={t('ui.settings.focusInfo.preview')}>
+          {[
+            '25:00',
+            preferences.focusInfo.elapsed && '0:00 / 25:00',
+            preferences.focusInfo.currentTime && t('ui.session.info.now', { time: formatClock(preview, language) }),
+            preferences.focusInfo.activityEnd && t('ui.session.info.activityEnds', { time: formatClock(preview + 25 * 60_000, language) }),
+            preferences.focusInfo.sessionLeft && t('ui.session.info.sessionLeft', { left: formatLeft(100 * 60_000) }),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
       </section>
 
       <section className="card">
