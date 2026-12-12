@@ -2364,8 +2364,8 @@ textarea.inp {
   position: absolute;
   top: 18px;
   bottom: 18px;
-  right: -2px;
-  width: 12px;
+  right: -8px;
+  width: 24px;
   cursor: ew-resize;
   touch-action: none;
   border-radius: var(--radius-pill);
@@ -2374,7 +2374,7 @@ textarea.inp {
   content: '';
   position: absolute;
   top: 50%;
-  left: 4px;
+  left: 10px;
   width: 4px;
   height: 28px;
   transform: translateY(-50%);
@@ -2423,13 +2423,13 @@ textarea.inp {
     top: auto;
     left: 18px;
     right: 18px;
-    bottom: -2px;
+    bottom: -8px;
     width: auto;
-    height: 12px;
+    height: 24px;
     cursor: ns-resize;
   }
   .pgrip::after {
-    top: 4px;
+    top: 10px;
     left: 50%;
     width: 28px;
     height: 4px;
