@@ -2539,8 +2539,8 @@ textarea.inp {
 }
 @media (prefers-reduced-motion: reduce) {
   .handoff-auto .split-col:last-child,
-  .stage .stage-layer .cd,
-  .stage .stage-layer .title {
+  .stage .stage-layer:first-child .cd,
+  .stage .stage-layer:first-child .title {
     animation: none;
   }
   .handoff-auto .tb-current + .tb {
