@@ -81,3 +81,16 @@ export function crossingAt(s: Session): number {
 export function crossed(before: Session, after: Session): boolean {
   return before.state !== after.state || before.currentIndex !== after.currentIndex || before.visits.length !== after.visits.length;
 }
+
+/** True when a write failed because the device storage is full. */
+export function isStorageFullError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const e = error as { name?: unknown; code?: unknown };
+  return e.name === 'QuotaExceededError' || e.code === 22 || e.name === 'NS_ERROR_DOM_QUOTA_REACHED';
+}
+
+/** The message key for a failed session change. */
+export function sessionErrorKey(error: 'command' | 'stale' | 'full'): string {
+  if (error === 'stale') return 'ui.session.staleSession';
+  return error === 'full' ? 'ui.session.storageFull' : 'ui.session.commandFailed';
+}
