@@ -22,10 +22,11 @@ describe('shortcutFor', () => {
     expect(press({ key: 'n' })).toBe('new-session');
     expect(press({ key: 'N' })).toBe('new-session');
     expect(press({ key: 'Escape' })).toBe('close');
+    expect(press({ key: 'Enter' })).toBe('complete');
+    expect(press({ key: 'Enter', target: { tagName: 'BUTTON', isContentEditable: false, role: null } })).toBeNull();
   });
   it('ignores other keys', () => {
     expect(press({ key: 'x' })).toBeNull();
-    expect(press({ key: 'Enter' })).toBeNull();
   });
   it('leaves text fields alone', () => {
     for (const tagName of ['INPUT', 'TEXTAREA', 'SELECT']) {
