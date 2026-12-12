@@ -1808,7 +1808,19 @@ textarea.inp {
   padding: var(--space-24);
 }
 .ai-panel .lab {
-  color: var(--break-hatch);
+  color: var(--canvas);
+}
+/* Ghost buttons default to ink on transparent: invert them on the ink panel. */
+.ai-panel .btn-ghost {
+  color: var(--canvas);
+  border-color: var(--canvas);
+}
+.ai-panel .btn-ghost:hover {
+  background: var(--canvas);
+  color: var(--ink);
+}
+.ai-panel .btn-ghost:focus-visible {
+  outline-color: var(--canvas);
 }
 .ai-panel .small {
   color: var(--canvas);
