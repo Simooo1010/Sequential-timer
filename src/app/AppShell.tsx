@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { HeaderMenu } from './HeaderMenu';
 import { useStorage } from './StorageContext';
 import { useShortcuts } from './useShortcuts';
+import { MiniSession } from '../features/session/MiniSession';
 
 /** App bar (tape mark, wordmark, Dashboard / Plan / History pills, menu) and the main region. */
 export function AppShell() {
@@ -58,6 +59,7 @@ export function AppShell() {
       <main id="main" tabIndex={-1}>
         <Outlet />
       </main>
+      <MiniSession />
     </div>
   );
 }
