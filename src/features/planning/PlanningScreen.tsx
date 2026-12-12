@@ -1,4 +1,8 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { AiPlanDialog } from '../ai/AiPlanDialog';
+import { accountBackend, deviceBackend } from '../ai/aiPlanner';
+import { useAccount } from '../../app/AccountContext';
+import { LIMITS } from '../../domain/schema';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { emptyDraft, planFromDraft } from '../../domain/validation';
@@ -61,6 +65,10 @@ export function PlanningScreen() {
   const [announcement, setAnnouncement] = useState('');
   const [undo, setUndo] = useState<{ activity: DraftActivity; index: number } | null>(null);
   const [saveOpen, setSaveOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const account = useAccount();
+  const aiService = account.status === 'signed-in' ? account.service : null;
+  const aiBackend = useMemo(() => (aiService ? accountBackend(aiService) : deviceBackend()), [aiService]);
   const [flash, setFlash] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
@@ -473,10 +481,17 @@ export function PlanningScreen() {
         <div className="ai-panel">
           <p className="lab">{t('ui.planning.ai.label')}</p>
           <p className="small" id={`${titleId}-ai`}>
-            {t('ui.planning.ai.unavailable')}
+            {t('ui.planning.ai.intro')}
           </p>
           <div>
-            <button type="button" className="btn btn-ghost sm" disabled aria-describedby={`${titleId}-ai`}>
+            <button
+              type="button"
+              className="btn btn-ghost sm"
+              aria-describedby={`${titleId}-ai`}
+              onClick={() => {
+                setAiOpen(true);
+              }}
+            >
               <Icon name="spark" />
               {t('ui.planning.ai.button')}
             </button>
@@ -577,6 +592,22 @@ export function PlanningScreen() {
             {t('ui.planning.undo')}
           </button>
         </div>
+      )}
+
+      {aiOpen && (
+        <AiPlanDialog
+          backend={aiBackend}
+          hasSteps={draft.activities.length > 0}
+          onClose={() => {
+            setAiOpen(false);
+          }}
+          onApply={(plan, mode) => {
+            const base = mode === 'replace' ? [] : draft.activities;
+            const activities = [...base, ...plan.activities].slice(0, LIMITS.maxActivities);
+            change({ ...draft, title: draft.title.trim() ? draft.title : plan.title, activities, updatedAt: Date.now() });
+            setAnnouncement(t('ui.planning.ai.applied', { count: plan.activities.length }));
+          }}
+        />
       )}
 
       {saveOpen && (
