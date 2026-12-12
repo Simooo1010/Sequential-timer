@@ -42,6 +42,19 @@ service cloud.firestore {
         && d.updatedAt == request.time;
     }
 
+    // AI provider key, sealed by the server (AES-GCM bound to uid). The
+    // browser never sees the plain key after saving it.
+    match /users/{uid}/private/aiKey {
+      allow read, delete: if signedInAs(uid);
+      allow create, update: if signedInAs(uid)
+        && request.resource.data.keys().hasOnly(['sealed', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['sealed', 'updatedAt'])
+        && request.resource.data.sealed is string
+        && request.resource.data.sealed.matches('^v1[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+$')
+        && request.resource.data.sealed.size() <= 1000
+        && request.resource.data.updatedAt == request.time;
+    }
+
     match /users/{uid}/{collection}/{recordId} {
       allow read: if signedInAs(uid)
         && collection in ['sequences', 'sessions'];
