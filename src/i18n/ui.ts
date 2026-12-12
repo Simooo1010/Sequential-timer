@@ -370,7 +370,7 @@ export const uiEn = {
     volume: 'Volume',
     preview: 'Listen',
     stopPreview: 'Stop',
-    toggle: 'Background sound on or off',
+    toggle: 'Ambient noise on or off',
     off: 'Sound off',
     names: {
       white: 'White noise',

@@ -70,7 +70,7 @@ test('sound is off by default and never creates an audio context', async ({ page
   await stubAudio(page);
   await startOneStep(page);
   expect((await snd(page)).started).toBe(0); // no background voice (the alert tone has its own context)
-  await expect(page.getByRole('button', { name: 'Background sound on or off' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Ambient noise on or off' })).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('turning sound on in Settings plays during focus, stops on pause and from the Focus control', async ({ page }) => {
@@ -84,7 +84,7 @@ test('turning sound on in Settings plays during focus, stops on pause and from t
 
   await startOneStep(page);
   await expect.poll(() => activeSources(page)).toBeGreaterThan(0);
-  const toggle = page.getByRole('button', { name: 'Background sound on or off' });
+  const toggle = page.getByRole('button', { name: 'Ambient noise on or off' });
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   expect((await snd(page)).ramps).toContain(1); // fade in
 
