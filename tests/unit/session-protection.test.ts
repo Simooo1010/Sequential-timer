@@ -26,7 +26,11 @@ describe('snapshot to recovery (time computed from the last-seen snapshot)', () 
     clock.set(lastSeen + 4 * MIN);
     const a = assessRecovery(s, recoveryReference(s, lastSeen), clock.ctx);
     expect(needsRecoveryPrompt(a)).toBe(true);
-    const remaining = (x: typeof s) => visitRemainingMs(currentVisit(x)!, clock.now);
+    const remaining = (x: typeof s) => {
+      const v = currentVisit(x);
+      if (!v) throw new Error('no visit');
+      return visitRemainingMs(v, clock.now);
+    };
     const counted = applyRecovery(s, lastSeen, 'apply-estimate', clock.ctx);
     const kept = applyRecovery(s, lastSeen, 'resume-from-saved', clock.ctx);
     expect(remaining(counted)).toBe(10 * MIN - 5 * MIN);
