@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Activity, Session } from '../../domain/schema';
@@ -17,13 +18,14 @@ import { useSessionController } from './useSessionController';
 import { UpcomingEditor } from './UpcomingEditor';
 import { alertActivityEnd } from './alerts';
 import { useShortcuts } from '../../app/useShortcuts';
+import { useHeaderSlot } from '../../app/HeaderSlot';
 import { usePreferences } from '../../app/PreferencesContext';
 import { currentRuntime } from '../../platform/runtime';
 import { enterCompact } from '../../platform/compactWindow';
 import { Tape } from '../tape/Tape';
 import { SoundQuick } from '../sounds/SoundQuick';
 import { useSessionSound } from '../sounds/useSessionSound';
-import { elapsedFraction, finishedBlocks, sessionBlocks, sessionRemainingMs } from '../tape/tapeModel';
+import { elapsedFraction, finishedBlocks, sessionBlocks, sessionRemainingMs, type TapeBlockData } from '../tape/tapeModel';
 
 export function SessionScreen() {
   const { t } = useTranslation();
@@ -90,19 +92,21 @@ export function SessionScreen() {
   };
 
   // Sub-step 3f: edit and reorder upcoming activities while the session runs.
-  const upcoming = upcomingOpen ? (
-    <div className="body narrow">
-      <UpcomingEditor session={view.session} commit={commit} onClose={() => { setUpcomingOpen(false); }} />
-    </div>
-  ) : (
-    <div className="ctl">
-      <button type="button" className="btn btn-plain sm" onClick={() => { setUpcomingOpen(true); }}>
-        <Icon name="edit" />
-        {t('ui.session.upcoming.open')}
-      </button>
-      <CompactButton />
-    </div>
-  );
+  const buildUpcoming = (withCompact: boolean) =>
+    upcomingOpen ? (
+      <div className="body narrow">
+        <UpcomingEditor session={view.session} commit={commit} onClose={() => { setUpcomingOpen(false); }} />
+      </div>
+    ) : (
+      <div className="ctl">
+        <button type="button" className="btn btn-plain sm" onClick={() => { setUpcomingOpen(true); }}>
+          <Icon name="edit" />
+          {t('ui.session.upcoming.open')}
+        </button>
+        {withCompact && <CompactButton />}
+      </div>
+    );
+  const upcoming = buildUpcoming(true);
 
   if (view.phase === 'waiting' && view.waitReason === 'revisit-finished') {
     return (
@@ -143,7 +147,7 @@ export function SessionScreen() {
         onAdd={(seconds) => { run((s, c) => addTime(s, seconds, c)); }}
         history={history}
       />
-      {upcoming}
+      {buildUpcoming(false)}
     </>
   );
 }
@@ -165,7 +169,7 @@ function useHistory(): readonly Session[] {
 }
 
 /** Step 4b: only the Windows app has the compact always-on-top view. */
-function CompactButton() {
+function CompactButton({ header }: { header?: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [failed, setFailed] = useState(false);
@@ -183,8 +187,8 @@ function CompactButton() {
   };
   return (
     <>
-      <button type="button" className="btn btn-plain sm" onClick={open}>
-        <Icon name="minimize" />
+      <button type="button" className={header ? 'btn btn-ghost sm ah-pill' : 'btn btn-plain sm'} onClick={open}>
+        {!header && <Icon name="minimize" />}
         {t('ui.session.compact.open')}
       </button>
       {failed && <p role="alert">{t('ui.session.compact.failed')}</p>}
@@ -212,7 +216,10 @@ function Countdown({ seconds, kind, zero, small, long }: { seconds: number; kind
 function Progress({ view }: { view: SessionView }) {
   const blocks = sessionBlocks(view.session);
   const fraction = elapsedFraction(view.visitElapsedMs, view.visitElapsedMs + view.remainingMs);
-  return <Tape blocks={blocks} showNames playhead={fraction} />;
+  const { t } = useTranslation();
+  // Design: each block shows its length; the current one shows the time left.
+  const detail = (b: TapeBlockData) => (b.state === 'current' ? t('ui.session.timeLeftShort', { time: formatCountdown(countdownSeconds(view.remainingMs)) }) : formatCountdown(b.seconds));
+  return <Tape blocks={blocks} showNames playhead={fraction} detail={detail} />;
 }
 
 /**
@@ -269,10 +276,26 @@ function FocusView({ view, onPause, onResume, onSkip, onComplete, onBack, onEnd,
     complete: onComplete,
   });
   const leftMs = sessionRemainingMs(view.session, view.remainingMs);
+  const slot = useHeaderSlot();
+  const auto = plan.transitionMode === 'automatic';
   const kind = t(view.current.kind === 'work' ? 'ui.session.work' : 'ui.session.break');
   const times = focusTimes(now, view.remainingMs, leftMs);
   return (
     <section className="fv fv-tape" aria-label={view.current.name}>
+      {slot &&
+        createPortal(
+          <>
+            {plan.title && <span className="ah-title">{plan.title}</span>}
+            <div className="ah-ctl">
+              <span className="ah-pill ah-state">
+                {auto && <span className="ah-dot" aria-hidden="true" />}
+                {t(auto ? 'ui.session.autoOn' : 'ui.session.autoOff')}
+              </span>
+              <CompactButton header />
+            </div>
+          </>,
+          slot,
+        )}
       {(info.progress || info.sessionEnd) && (
         <div className="fv-ctx">
           {info.progress && (
@@ -366,7 +389,7 @@ function Neighbour({ label, activity, right }: { label: string; activity: Activi
         {activity ? (
           <>
             <span className="nm-name">{activity.name}</span>
-            <span className="dur">{formatElapsed(activity.durationSeconds * 1000)}</span>
+            <span className="dur">{formatCountdown(activity.durationSeconds)}</span>
           </>
         ) : (
           t('ui.session.none')

@@ -15,6 +15,7 @@ import { currentRuntime, removeServiceWorkers, serviceWorkerAllowed } from './pl
 import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/base.css';
+import './styles/align.css';
 
 async function start(): Promise<void> {
   const runtime = currentRuntime();
