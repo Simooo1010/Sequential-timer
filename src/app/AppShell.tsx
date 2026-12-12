@@ -1,15 +1,18 @@
-import type { MouseEvent } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { useState, type MouseEvent } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { HeaderMenu } from './HeaderMenu';
 import { useStorage } from './StorageContext';
 import { useShortcuts } from './useShortcuts';
+import { HeaderSlotContext } from './HeaderSlot';
 
 /** App bar (tape mark, wordmark, Dashboard / Plan / History pills, menu) and the main region. */
 export function AppShell() {
   const { t } = useTranslation();
   const storage = useStorage();
   const navigate = useNavigate();
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const onSession = useLocation().pathname === '/session';
   useShortcuts({
     'new-session': () => {
       void navigate('/plan');
@@ -20,7 +23,7 @@ export function AppShell() {
       <a className="skip-link" href="#main" onClick={focusMain}>
         {t('ui.skipToContent')}
       </a>
-      <header className="ah">
+      <header className={`ah${onSession ? ' ah-session' : ''}`}>
         <Link to="/" className="wm" aria-label={t('ui.nav.brandHome')}>
           <TapeMark />
           <span>{t('ui.brand')}</span>
@@ -32,6 +35,7 @@ export function AppShell() {
           <NavLink to="/plan">{t('ui.nav.plan')}</NavLink>
           <NavLink to="/history">{t('ui.nav.history')}</NavLink>
         </nav>
+        <div className="ah-slot" ref={setSlot} />
         <HeaderMenu />
       </header>
       {storage.status === 'closed' && (
@@ -56,7 +60,9 @@ export function AppShell() {
         </div>
       )}
       <main id="main" tabIndex={-1}>
-        <Outlet />
+        <HeaderSlotContext.Provider value={slot}>
+          <Outlet />
+        </HeaderSlotContext.Provider>
       </main>
     </div>
   );

@@ -1,0 +1,211 @@
+/*
+ * Alignment with the design artifact (Focus and Plan boards, 2026-12-12).
+ * Loaded after base.css so it overrides it without touching shared rules.
+ */
+
+/* ---------- App bar on the Focus screen ---------- */
+.ah-slot {
+  display: contents;
+}
+.ah-title {
+  order: 2;
+  margin-right: auto;
+  margin-left: -4px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.ah-title::before {
+  content: '/ ';
+}
+.ah-ctl {
+  order: 3;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wm {
+  order: 1;
+}
+.ah-r {
+  order: 4;
+}
+.ah-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--control-touch);
+  padding: 0 18px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.ah-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red-display);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ah-dot {
+    animation: ah-blink 2s ease-in-out infinite;
+  }
+}
+@keyframes ah-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (min-width: 768px) {
+  /* The design's Focus bar has no page tabs: the stage is the whole screen. */
+  .ah-session .tabs {
+    display: none;
+  }
+  .ah-session .ah-title {
+    margin-right: auto;
+  }
+}
+@media (max-width: 767px) {
+  .ah-title,
+  .ah-ctl {
+    display: none;
+  }
+}
+
+/* ---------- Focus screen: edge to edge, left aligned ---------- */
+.fv.fv-tape {
+  max-width: none;
+  padding: 0;
+  gap: 0;
+  align-items: stretch;
+  text-align: left;
+}
+.fv-tape .fv-ctx {
+  padding: 4px 40px 14px;
+}
+.fv-tape .fv-ctx .lab {
+  font-size: 14px;
+}
+.fv-tape .stage {
+  min-height: max(360px, calc(100dvh - 400px));
+  flex: 1 0 auto;
+}
+.fv-tape .stage-layer {
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 40px;
+}
+.fv-tape .stage-label {
+  display: none;
+}
+.fv-tape .stage .title {
+  max-width: none;
+  text-align: left;
+  text-wrap: pretty;
+}
+.fv-tape .stage .cd {
+  font-size: clamp(56px, 21cqi, 304px);
+  margin-left: -0.04em;
+}
+.fv-tape .stage .cd.cd-long {
+  font-size: clamp(44px, 15cqi, 220px);
+}
+.fv-tape .stage-chip {
+  top: 24px;
+  right: 40px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.fv-tape .stage-chip-l {
+  right: auto;
+  left: 40px;
+}
+.fv-tape .dock {
+  gap: 18px;
+  padding: 22px 40px 28px;
+}
+.fv-tape .dock-side {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.fv-tape .dock-side.r {
+  justify-content: flex-end;
+}
+.fv-tape .dock-side .lab {
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-2);
+}
+.fv-tape .dock-side .nm,
+.fv-tape .dock-side .nm-name,
+.fv-tape .dock-side .dur {
+  display: inline;
+}
+.fv-tape .dock-side .nm-name {
+  color: var(--ink);
+  font-weight: 600;
+}
+.fv-tape .dock-side .dur::before {
+  content: ' · ';
+}
+.fv-tape .dock .tape {
+  padding-top: 12px;
+}
+.fv-tape .tape-mid .tape-row {
+  height: 64px;
+}
+.fv-tape .tape-mid .tb {
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 0;
+  padding: 9px 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.tb-dur {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fv-tape > .quiet,
+.fv-tape > .ctl,
+.fv-tape > .chips,
+.fv-tape > .row {
+  align-self: center;
+}
+@media (max-width: 767px) {
+  .fv-tape .fv-ctx,
+  .fv-tape .stage-layer,
+  .fv-tape .dock {
+    padding-left: var(--gutter-mobile);
+    padding-right: var(--gutter-mobile);
+  }
+  .fv-tape .stage-chip {
+    right: var(--gutter-mobile);
+  }
+  .fv-tape .stage-chip-l {
+    left: var(--gutter-mobile);
+  }
+  .fv-tape .stage {
+    min-height: 360px;
+  }
+}
