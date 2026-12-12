@@ -10,6 +10,7 @@ import { usePreferences } from './PreferencesContext';
 import { onSessionScreenClosed, sessionScreenOpen } from './sessionScreenOpen';
 import { recoveryGate, setRecoveryGate } from './recoveryGate';
 import { useStorage } from './StorageContext';
+import { sessionOwnership } from './sessionOwnership';
 
 const newId = () => crypto.randomUUID();
 
@@ -99,7 +100,7 @@ export function SessionHeartbeat() {
     // Store an automatic crossing at zero. Alert only when this write stored it
     // and the end was seen while the app was running (not after sleep or closure).
     const storeCrossing = async (now: number, previous: number) => {
-      if (isStopped() || sessionScreenOpen() || recoveryGate() !== 'clear') return;
+      if (isStopped() || sessionScreenOpen() || recoveryGate() !== 'clear' || !sessionOwnership().isOwner()) return;
       const active = await repo.getActive();
       if (isStopped() || !active || sessionScreenOpen()) return;
       const next = advance(active.session, { now, newId });

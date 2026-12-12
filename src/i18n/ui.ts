@@ -252,6 +252,9 @@ export const uiEn = {
     },
     commandFailed: 'The change could not be saved, so it was not applied. Try again.',
     staleSession: 'This session changed in another tab. The screen now shows the saved state.',
+    storageFull: 'The device storage is full, so the change was not saved. Free some space (or export your data) and try again.',
+    otherTab: 'This session is controlled by another tab or window. This one is read-only.',
+    takeControl: 'Take control here',
     handoff: {
       eyebrowAuto: 'Up next in {{seconds}} s',
       eyebrowManual: 'Activity finished',
@@ -833,6 +836,9 @@ export const uiIt: Widen<typeof uiEn> = {
     },
     commandFailed: 'Non è stato possibile salvare la modifica, quindi non è stata applicata. Riprova.',
     staleSession: 'Questa sessione è cambiata in un’altra scheda. Lo schermo mostra ora lo stato salvato.',
+    storageFull: 'La memoria del dispositivo è piena, quindi la modifica non è stata salvata. Libera spazio (o esporta i dati) e riprova.',
+    otherTab: 'Questa sessione è controllata da un’altra scheda o finestra. Questa è in sola lettura.',
+    takeControl: 'Prendi il controllo qui',
     handoff: {
       eyebrowAuto: 'La prossima tra {{seconds}} s',
       eyebrowManual: 'Attività finita',
