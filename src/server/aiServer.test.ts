@@ -12,11 +12,11 @@ function b64url(data: Uint8Array | string): string {
 }
 
 async function makeSigner() {
-  const pair = (await crypto.subtle.generateKey(
+  const pair = await crypto.subtle.generateKey(
     { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
     true,
     ['sign', 'verify'],
-  ));
+  );
   const jwk = { ...(await crypto.subtle.exportKey('jwk', pair.publicKey)), kid: 'k1' };
   const sign = async (claims: Record<string, unknown>) => {
     const h = b64url(JSON.stringify({ alg: 'RS256', kid: 'k1' }));

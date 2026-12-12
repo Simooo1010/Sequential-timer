@@ -11,7 +11,7 @@
  * - Plain keys never go to logs or responses.
  */
 
-import { AI_ENDPOINT, buildRequestBody } from '../features/ai/aiPlanner';
+import { AI_ENDPOINT, buildRequestBody } from '../features/ai/aiRequest.js';
 
 const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 

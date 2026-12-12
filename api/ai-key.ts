@@ -1,4 +1,4 @@
-import { handleSealKey, readEnv } from '../src/server/aiServer';
+import { handleSealKey, readEnv } from '../src/server/aiServer.js';
 
 declare const process: { env: Record<string, string | undefined> };
 

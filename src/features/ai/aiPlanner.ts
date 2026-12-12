@@ -6,9 +6,8 @@
  */
 import { LIMITS, type DraftActivity } from '../../domain/schema';
 
-export const AI_PROVIDER = 'Groq';
-export const AI_MODEL = 'openai/gpt-oss-120b';
-export const AI_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
+export { AI_ENDPOINT, AI_MODEL, AI_PROVIDER, buildRequestBody } from './aiRequest';
+import { AI_ENDPOINT, buildRequestBody } from './aiRequest';
 const KEY_STORAGE = 'sequential.ai.groqKey';
 
 export interface KeyStore {
@@ -36,22 +35,6 @@ export class AiError extends Error {
   constructor(readonly code: AiErrorCode) {
     super(code);
   }
-}
-
-const SYSTEM_PROMPT = `You turn a description of a work session into a timed plan.
-Reply with JSON only: {"title": string, "activities": [{"name": string, "kind": "work"|"break", "minutes": number}]}.
-Use short activity names in the user's language. Use whole minutes from 1 to 1440. At most ${LIMITS.maxActivities} activities.`;
-
-export function buildRequestBody(description: string): string {
-  return JSON.stringify({
-    model: AI_MODEL,
-    temperature: 0.3,
-    response_format: { type: 'json_object' },
-    messages: [
-      { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'user', content: description },
-    ],
-  });
 }
 
 export interface AiPlan {

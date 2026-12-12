@@ -93,3 +93,11 @@ describe('accountBackend', () => {
     expect(stored).toBeNull();
   });
 });
+
+describe('aiRequest', () => {
+  it('keeps the activity limit in step with the schema', async () => {
+    const { MAX_ACTIVITIES } = await import('./aiRequest');
+    const { LIMITS } = await import('../../domain/schema');
+    expect(MAX_ACTIVITIES).toBe(LIMITS.maxActivities);
+  });
+});
