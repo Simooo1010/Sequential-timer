@@ -19,5 +19,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "tests", "vite.config.ts", "vitest.rules.config.ts", "playwright.config.ts", "playwright.accounts.config.ts", "eslint.config.js"]
+  "include": ["src", "api", "tests", "vite.config.ts", "vitest.rules.config.ts", "playwright.config.ts", "playwright.accounts.config.ts", "eslint.config.js"]
 }

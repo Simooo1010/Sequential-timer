@@ -80,7 +80,9 @@ export async function verifyIdToken(token: string, opts: TokenOptions): Promise<
   const keys = opts.keys ?? (await getJwks(opts.fetchImpl ?? fetch, now));
   const jwk = keys.find((k) => k.kid === header.kid);
   if (!jwk) throw new HttpError(401, 'auth');
-  const key = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e } as JsonWebKey, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const key = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e } as JsonWebKey, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, [
+    'verify',
+  ]);
   const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64urlToBytes(s), enc.encode(`${h}.${p}`));
   const sec = Math.floor(now / 1000);
   if (
@@ -117,7 +119,11 @@ export async function decryptKey(sealed: string, uid: string, secret: string): P
   const [v, iv, ct] = sealed.split('.');
   if (v !== 'v1' || !iv || !ct) throw new HttpError(400, 'bad-key');
   try {
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64urlToBytes(iv), additionalData: enc.encode(uid) }, await aesKey(secret), b64urlToBytes(ct));
+    const pt = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: b64urlToBytes(iv), additionalData: enc.encode(uid) },
+      await aesKey(secret),
+      b64urlToBytes(ct),
+    );
     return dec.decode(pt);
   } catch {
     throw new HttpError(400, 'bad-key');
@@ -175,7 +181,8 @@ export async function handleSealKey(request: Request, env: ServerEnv, fetchImpl:
 export async function handlePlan(request: Request, env: ServerEnv, fetchImpl: typeof fetch = fetch): Promise<Response> {
   try {
     const { uid, secret, body } = await authed(request, env, fetchImpl);
-    if (typeof body.sealed !== 'string' || typeof body.description !== 'string' || body.description.trim().length === 0 || body.description.length > 2000) throw new HttpError(400, 'bad-request');
+    if (typeof body.sealed !== 'string' || typeof body.description !== 'string' || body.description.trim().length === 0 || body.description.length > 2000)
+      throw new HttpError(400, 'bad-request');
     const key = await decryptKey(body.sealed, uid, secret);
     let res: Response;
     try {

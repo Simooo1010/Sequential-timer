@@ -29,6 +29,11 @@ export interface AccountService {
   deleteIdentity(): Promise<void>;
   /** For sync (step 5d). */
   firestore(): Firestore;
+  /** Current Firebase ID token, for the app's own server functions (AI). */
+  idToken(): Promise<string>;
+  /** The sealed (server-encrypted) AI key in the user's private document, or null. */
+  readAiKey(): Promise<string | null>;
+  writeAiKey(sealed: string | null): Promise<void>;
 }
 
 /**
@@ -93,6 +98,25 @@ export async function createFirebaseService(mode: Exclude<FirebaseMode, { kind: 
     },
     firestore() {
       return db;
+    },
+    async idToken() {
+      const u = auth.currentUser;
+      if (!u) throw new Error('signed-out');
+      return u.getIdToken();
+    },
+    async readAiKey() {
+      const u = auth.currentUser;
+      if (!u) return null;
+      const snap = await firestoreModule.getDoc(firestoreModule.doc(db, 'users', u.uid, 'private', 'aiKey'));
+      const sealed: unknown = snap.exists() ? snap.data().sealed : null;
+      return typeof sealed === 'string' ? sealed : null;
+    },
+    async writeAiKey(sealed) {
+      const u = auth.currentUser;
+      if (!u) throw new Error('signed-out');
+      const ref = firestoreModule.doc(db, 'users', u.uid, 'private', 'aiKey');
+      if (sealed === null) await firestoreModule.deleteDoc(ref);
+      else await firestoreModule.setDoc(ref, { sealed, updatedAt: firestoreModule.serverTimestamp() });
     },
   };
 }

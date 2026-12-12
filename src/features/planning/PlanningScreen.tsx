@@ -1,22 +1,23 @@
-import { AiPlanDialog } from "../ai/AiPlanDialog";
-import { useAccount } from "../../app/AccountContext";
-import { LIMITS } from "../../domain/schema";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
-import { useTranslation } from "react-i18next";
-import { emptyDraft, planFromDraft } from "../../domain/validation";
-import { startSession } from "../../engine/session";
-import { StorageError, startAndStore } from "../../storage";
-import { primeAudio, requestNotificationPermission } from "../session/alerts";
-import { usePreferences } from "../../app/PreferencesContext";
-import type { Draft, DraftActivity, TransitionMode } from "../../domain/schema";
-import { useStorage } from "../../app/StorageContext";
-import { useDocumentTitle } from "../../app/useDocumentTitle";
-import { Icon } from "../../app/Icon";
-import { formatFocusTotal, formatPlanned, formatTime } from "../format";
-import { useWallClock } from "../../app/useWallClock";
-import { PlanTape } from "./PlanTape";
-import { ActivityEditor } from "./ActivityEditor";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { AiPlanDialog } from '../ai/AiPlanDialog';
+import { accountBackend, deviceBackend } from '../ai/aiPlanner';
+import { useAccount } from '../../app/AccountContext';
+import { LIMITS } from '../../domain/schema';
+import { useNavigate, useSearchParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { emptyDraft, planFromDraft } from '../../domain/validation';
+import { startSession } from '../../engine/session';
+import { StorageError, startAndStore } from '../../storage';
+import { primeAudio, requestNotificationPermission } from '../session/alerts';
+import { usePreferences } from '../../app/PreferencesContext';
+import type { Draft, DraftActivity, TransitionMode } from '../../domain/schema';
+import { useStorage } from '../../app/StorageContext';
+import { useDocumentTitle } from '../../app/useDocumentTitle';
+import { Icon } from '../../app/Icon';
+import { formatFocusTotal, formatPlanned, formatTime } from '../format';
+import { useWallClock } from '../../app/useWallClock';
+import { PlanTape } from './PlanTape';
+import { ActivityEditor } from './ActivityEditor';
 import {
   addStep,
   canAddStep,
@@ -29,51 +30,45 @@ import {
   removeStep,
   replaceStep,
   restoreStep,
-} from "./planModel";
-import { SaveSequenceDialog } from "./SaveSequenceDialog";
+} from './planModel';
+import { SaveSequenceDialog } from './SaveSequenceDialog';
 
 const AUTOSAVE_DELAY_MS = 400;
 
-type SaveState = "saved" | "saving" | "failed";
-type Loaded =
-  | { status: "loading" }
-  | { status: "ready"; draft: Draft; notice: string | null };
+type SaveState = 'saved' | 'saving' | 'failed';
+type Loaded = { status: 'loading' } | { status: 'ready'; draft: Draft; notice: string | null };
 
 const newId = () => crypto.randomUUID();
 
 /** Pick the draft to edit: the most recently changed one, or a new empty draft. */
 function latest(drafts: readonly Draft[]): Draft | null {
-  return drafts.reduce<Draft | null>(
-    (best, d) => (best === null || d.updatedAt > best.updatedAt ? d : best),
-    null,
-  );
+  return drafts.reduce<Draft | null>((best, d) => (best === null || d.updatedAt > best.updatedAt ? d : best), null);
 }
 
 export function PlanningScreen() {
   const { t } = useTranslation();
   const storage = useStorage();
   const [params, setParams] = useSearchParams();
-  const sequenceId = params.get("sequence");
-  const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
+  const sequenceId = params.get('sequence');
+  const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' });
   const [loadFailed, setLoadFailed] = useState(false);
   // True after the first load. Clearing "?sequence" from the address must not load again
   // (that would drop the notice and could replace an edit made meanwhile).
   const loadedOnce = useRef(false);
   // The draft on screen now, for a load that happens while the screen is open.
   const shownDraft = useRef<Draft | null>(null);
-  const [saveState, setSaveState] = useState<SaveState>("saved");
+  const [saveState, setSaveState] = useState<SaveState>('saved');
   // The id of the step being edited, 'new' for the add-step editor (ids are UUIDs, so no clash), or null.
   const [editing, setEditing] = useState<string | null>(null);
   // Where a new step goes: null = at the end, a number = a seam on the tape.
   const [insertAt, setInsertAt] = useState<number | null>(null);
-  const [announcement, setAnnouncement] = useState("");
-  const [undo, setUndo] = useState<{
-    activity: DraftActivity;
-    index: number;
-  } | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const [undo, setUndo] = useState<{ activity: DraftActivity; index: number } | null>(null);
   const [saveOpen, setSaveOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
-  const signedIn = useAccount().status === "signed-in";
+  const account = useAccount();
+  const aiService = account.status === 'signed-in' ? account.service : null;
+  const aiBackend = useMemo(() => (aiService ? accountBackend(aiService) : deviceBackend()), [aiService]);
   const [flash, setFlash] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
@@ -83,19 +78,16 @@ export function PlanningScreen() {
   const dirty = useRef(false);
   // The change that autosave has not written yet, and the store to write it to.
   // Leaving the screen writes it at once, so the last edit is never lost.
-  const pending = useRef<{
-    draft: Draft;
-    write: (d: Draft) => Promise<void>;
-  } | null>(null);
+  const pending = useRef<{ draft: Draft; write: (d: Draft) => Promise<void> } | null>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const modeLabel = useId();
-  useDocumentTitle(t("ui.planning.eyebrow"));
+  useDocumentTitle(t('ui.planning.eyebrow'));
 
   // Load the draft once storage is ready. "?sequence=<id>" opens a saved
   // sequence in a NEW draft, so the earlier draft is kept, not overwritten.
   useEffect(() => {
-    if (storage.status !== "ready") return;
+    if (storage.status !== 'ready') return;
     if (loadedOnce.current && !sequenceId) return;
     let cancelled = false;
     const load = async (): Promise<Loaded> => {
@@ -108,34 +100,19 @@ export function PlanningScreen() {
       // While the screen is open, the plan on screen is the current one.
       const current = shownDraft.current ?? stored ?? emptyDraft(newId(), now);
       if (sequenceId) {
-        const sequence = await storage.store.sequences
-          .get(sequenceId)
-          .catch(() => null);
+        const sequence = await storage.store.sequences.get(sequenceId).catch(() => null);
         if (sequence) {
-          const draft = draftFromSequence(
-            emptyDraft(newId(), now),
-            sequence,
-            now,
-            newId,
-          );
+          const draft = draftFromSequence(emptyDraft(newId(), now), sequence, now, newId);
           await storage.store.drafts.put(draft);
           // An untouched empty draft is replaced, not kept, so empty drafts do not pile up.
-          if (
-            stored &&
-            stored.activities.length === 0 &&
-            stored.title.trim() === ""
-          ) {
+          if (stored && stored.activities.length === 0 && stored.title.trim() === '') {
             await storage.store.drafts.delete(stored.id).catch(() => undefined);
           }
-          return { status: "ready", draft, notice: null };
+          return { status: 'ready', draft, notice: null };
         }
-        return {
-          status: "ready",
-          draft: current,
-          notice: t("ui.planning.sequenceMissing"),
-        };
+        return { status: 'ready', draft: current, notice: t('ui.planning.sequenceMissing') };
       }
-      return { status: "ready", draft: current, notice: null };
+      return { status: 'ready', draft: current, notice: null };
     };
     void load().then(
       (result) => {
@@ -156,24 +133,24 @@ export function PlanningScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storage, sequenceId]);
 
-  const draft = loaded.status === "ready" ? loaded.draft : null;
+  const draft = loaded.status === 'ready' ? loaded.draft : null;
   useEffect(() => {
     shownDraft.current = draft;
   }, [draft]);
 
   // Autosave: a short delay after the last change, then one write.
   useEffect(() => {
-    if (!draft || storage.status !== "ready" || !dirty.current) return;
+    if (!draft || storage.status !== 'ready' || !dirty.current) return;
     const drafts = storage.store.drafts;
     pending.current = { draft, write: (d) => drafts.put(d) };
     const timer = window.setTimeout(() => {
       pending.current = null;
       drafts.put(draft).then(
         () => {
-          setSaveState("saved");
+          setSaveState('saved');
         },
         () => {
-          setSaveState("failed");
+          setSaveState('failed');
         },
       );
     }, AUTOSAVE_DELAY_MS);
@@ -191,13 +168,13 @@ export function PlanningScreen() {
       if (p) void p.write(p.draft).catch(() => undefined);
     };
     const onHide = () => {
-      if (document.visibilityState === "hidden") flush();
+      if (document.visibilityState === 'hidden') flush();
     };
-    window.addEventListener("pagehide", flush);
-    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onHide);
     return () => {
-      window.removeEventListener("pagehide", flush);
-      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onHide);
       flush();
     };
   }, []);
@@ -206,18 +183,18 @@ export function PlanningScreen() {
   // no time limit (WCAG 2.2.1 Timing Adjustable).
   const change = useCallback((next: Draft, keepUndo = false) => {
     dirty.current = true;
-    setSaveState("saving");
+    setSaveState('saving');
     if (!keepUndo) setUndo(null);
-    setLoaded((l) => (l.status === "ready" ? { ...l, draft: next } : l));
+    setLoaded((l) => (l.status === 'ready' ? { ...l, draft: next } : l));
   }, []);
 
-  if (storage.status === "error" || loadFailed) {
+  if (storage.status === 'error' || loadFailed) {
     return (
       <div className="body narrow">
-        <h1 className="h1">{t("ui.planning.title")}</h1>
+        <h1 className="h1">{t('ui.planning.title')}</h1>
         <div className="ban warn" role="alert">
           <Icon name="info" />
-          <p>{t("ui.dashboard.storageError")}</p>
+          <p>{t('ui.dashboard.storageError')}</p>
         </div>
       </div>
     );
@@ -227,14 +204,14 @@ export function PlanningScreen() {
     return (
       <div className="body narrow">
         <p className="muted" role="status">
-          {t("ui.dashboard.loading")}
+          {t('ui.dashboard.loading')}
         </p>
       </div>
     );
   }
 
   const totals = planTotals(draft.activities);
-  const label = (a: DraftActivity) => a.name.trim() || t("ui.planning.unnamed");
+  const label = (a: DraftActivity) => a.name.trim() || t('ui.planning.unnamed');
   const startable = canStart(draft);
   const now = () => Date.now();
 
@@ -243,36 +220,27 @@ export function PlanningScreen() {
       <div className="plan-w">
         <div className="plan-top">
           <div className="stack plan-head">
-            <p className="lab">{t("ui.planning.eyebrow")}</p>
+            <p className="lab">{t('ui.planning.eyebrow')}</p>
             <h1 className="h1" id={titleId}>
-              {t("ui.planning.title")}
+              {t('ui.planning.title')}
             </h1>
-            <p className="lead">{t("ui.planning.lead")}</p>
+            <p className="lead">{t('ui.planning.lead')}</p>
           </div>
           <div className="plan-totals" aria-live="off">
             <div>
-              <span className="pt-v">
-                {formatFocusTotal(totals.plannedSeconds * 1000)}
-              </span>
-              <span className="pt-k">
-                {t("ui.planning.totals", {
-                  count: totals.count,
-                  planned: formatFocusTotal(totals.plannedSeconds * 1000),
-                })}
-              </span>
+              <span className="pt-v">{formatFocusTotal(totals.plannedSeconds * 1000)}</span>
+              <span className="pt-k">{t('ui.planning.totals', { count: totals.count, planned: formatFocusTotal(totals.plannedSeconds * 1000) })}</span>
             </div>
             {totals.plannedSeconds > 0 && (
               <div>
-                <span className="pt-v red">
-                  {formatTime(wallNow + totals.plannedSeconds * 1000, language)}
-                </span>
-                <span className="pt-k">{t("ui.planning.endsIfNow")}</span>
+                <span className="pt-v red">{formatTime(wallNow + totals.plannedSeconds * 1000, language)}</span>
+                <span className="pt-k">{t('ui.planning.endsIfNow')}</span>
               </div>
             )}
           </div>
         </div>
 
-        {loaded.status === "ready" && loaded.notice && (
+        {loaded.status === 'ready' && loaded.notice && (
           <div className="ban warn" role="status">
             <Icon name="info" />
             <p>{loaded.notice}</p>
@@ -281,7 +249,7 @@ export function PlanningScreen() {
 
         <div className="fld">
           <label className="lbl" htmlFor={`${titleId}-name`}>
-            {t("ui.planning.planTitle")}
+            {t('ui.planning.planTitle')}
           </label>
           <input
             id={`${titleId}-name`}
@@ -294,13 +262,11 @@ export function PlanningScreen() {
             }}
           />
           <div className="hint" id={`${titleId}-name-hint`}>
-            {t("ui.planning.planTitleHint")}
+            {t('ui.planning.planTitleHint')}
           </div>
         </div>
 
-        {draft.activities.length === 0 && editing !== "new" && (
-          <p className="empty ghost-block">{t("ui.planning.empty")}</p>
-        )}
+        {draft.activities.length === 0 && editing !== 'new' && <p className="empty ghost-block">{t('ui.planning.empty')}</p>}
 
         {draft.activities.length > 0 && (
           <PlanTape
@@ -312,36 +278,24 @@ export function PlanningScreen() {
             }}
             onResize={(id, seconds) => {
               const a = draft.activities.find((x) => x.id === id);
-              if (a)
-                change(
-                  replaceStep(draft, { ...a, durationSeconds: seconds }, now()),
-                );
+              if (a) change(replaceStep(draft, { ...a, durationSeconds: seconds }, now()));
             }}
             onMove={(id, to) => {
               const a = draft.activities.find((x) => x.id === id);
               change(moveStepTo(draft, id, to, now()));
-              if (a)
-                setAnnouncement(
-                  t("ui.planning.move.moved", {
-                    name: label(a),
-                    position: to + 1,
-                    count: draft.activities.length,
-                  }),
-                );
+              if (a) setAnnouncement(t('ui.planning.move.moved', { name: label(a), position: to + 1, count: draft.activities.length }));
             }}
             onInsert={(index) => {
               if (!canAddStep(draft)) return;
               setInsertAt(index);
-              setEditing("new");
+              setEditing('new');
             }}
           />
         )}
-        {draft.activities.length > 0 && (
-          <p className="small muted plan-hint">{t("ui.planning.tapeHint")}</p>
-        )}
+        {draft.activities.length > 0 && <p className="small muted plan-hint">{t('ui.planning.tapeHint')}</p>}
 
         {draft.activities.length > 0 && (
-          <ol className="alist" aria-label={t("ui.planning.listLabel")}>
+          <ol className="alist" aria-label={t('ui.planning.listLabel')}>
             {draft.activities.map((a, i) =>
               editing === a.id ? (
                 <li key={a.id} className="alist-editor">
@@ -360,48 +314,31 @@ export function PlanningScreen() {
                   />
                 </li>
               ) : (
-                <li
-                  key={a.id}
-                  className={`arow${a.kind === "break" ? " is-break" : ""}`}
-                >
+                <li key={a.id} className={`arow${a.kind === 'break' ? ' is-break' : ''}`}>
                   <span className="num" aria-hidden="true">
-                    {String(i + 1).padStart(2, "0")}
+                    {String(i + 1).padStart(2, '0')}
                   </span>
                   <div className="amain">
                     <div className="aname">{label(a)}</div>
                     <div className="ameta">
-                      <span
-                        className={`badge ${a.kind === "work" ? "b-work" : "b-break"}`}
-                      >
-                        {t(
-                          a.kind === "work"
-                            ? "ui.planning.editor.work"
-                            : "ui.planning.editor.break",
-                        )}
+                      <span className={`badge ${a.kind === 'work' ? 'b-work' : 'b-break'}`}>
+                        {t(a.kind === 'work' ? 'ui.planning.editor.work' : 'ui.planning.editor.break')}
                       </span>
                       {a.note && <span className="anote">{a.note}</span>}
                     </div>
                   </div>
-                  <span className="adur">
-                    {formatPlanned(a.durationSeconds)}
-                  </span>
+                  <span className="adur">{formatPlanned(a.durationSeconds)}</span>
                   <div className="aact">
                     <button
                       type="button"
                       className="ibtn"
-                      aria-label={t("ui.planning.move.up", { name: label(a) })}
+                      aria-label={t('ui.planning.move.up', { name: label(a) })}
                       disabled={i === 0}
                       onClick={() => {
                         const r = moveStep(draft, a.id, -1, now());
                         if (!r) return;
                         change(r.draft);
-                        setAnnouncement(
-                          t("ui.planning.move.moved", {
-                            name: label(a),
-                            position: r.index + 1,
-                            count: draft.activities.length,
-                          }),
-                        );
+                        setAnnouncement(t('ui.planning.move.moved', { name: label(a), position: r.index + 1, count: draft.activities.length }));
                       }}
                     >
                       <Icon name="up" />
@@ -409,21 +346,13 @@ export function PlanningScreen() {
                     <button
                       type="button"
                       className="ibtn"
-                      aria-label={t("ui.planning.move.down", {
-                        name: label(a),
-                      })}
+                      aria-label={t('ui.planning.move.down', { name: label(a) })}
                       disabled={i === draft.activities.length - 1}
                       onClick={() => {
                         const r = moveStep(draft, a.id, 1, now());
                         if (!r) return;
                         change(r.draft);
-                        setAnnouncement(
-                          t("ui.planning.move.moved", {
-                            name: label(a),
-                            position: r.index + 1,
-                            count: draft.activities.length,
-                          }),
-                        );
+                        setAnnouncement(t('ui.planning.move.moved', { name: label(a), position: r.index + 1, count: draft.activities.length }));
                       }}
                     >
                       <Icon name="down" />
@@ -431,7 +360,7 @@ export function PlanningScreen() {
                     <button
                       type="button"
                       className="ibtn"
-                      aria-label={t("ui.planning.edit", { name: label(a) })}
+                      aria-label={t('ui.planning.edit', { name: label(a) })}
                       onClick={() => {
                         setEditing(a.id);
                       }}
@@ -441,15 +370,13 @@ export function PlanningScreen() {
                     <button
                       type="button"
                       className="ibtn"
-                      aria-label={t("ui.planning.delete", { name: label(a) })}
+                      aria-label={t('ui.planning.delete', { name: label(a) })}
                       onClick={() => {
                         const r = removeStep(draft, a.id, now());
                         if (!r.removed) return;
                         change(r.draft, true);
                         setUndo(r.removed);
-                        setAnnouncement(
-                          t("ui.planning.deleted", { name: label(a) }),
-                        );
+                        setAnnouncement(t('ui.planning.deleted', { name: label(a) }));
                         // Keep keyboard focus on a stable control, but do not scroll the page to it.
                         addButtonRef.current?.focus({ preventScroll: true });
                       }}
@@ -467,36 +394,27 @@ export function PlanningScreen() {
           {announcement}
         </div>
 
-        {editing === "new" ? (
+        {editing === 'new' ? (
           <div className="plan-new">
-            <ActivityEditor
-              activity={null}
-              newId={newId}
-              position={(insertAt ?? draft.activities.length) + 1}
-              count={draft.activities.length + 1}
-              onCancel={() => {
-                setEditing(null);
-                setInsertAt(null);
-                addButtonRef.current?.focus();
-              }}
-              onSave={(created) => {
-                const position = insertAt ?? draft.activities.length;
-                change(
-                  insertAt === null
-                    ? addStep(draft, created, now())
-                    : insertStep(draft, created, insertAt, now()),
-                );
-                setEditing(null);
-                setInsertAt(null);
-                setAnnouncement(
-                  t("ui.planning.added", {
-                    name: label(created),
-                    position: position + 1,
-                  }),
-                );
-                addButtonRef.current?.focus();
-              }}
-            />
+          <ActivityEditor
+            activity={null}
+            newId={newId}
+            position={(insertAt ?? draft.activities.length) + 1}
+            count={draft.activities.length + 1}
+            onCancel={() => {
+              setEditing(null);
+              setInsertAt(null);
+              addButtonRef.current?.focus();
+            }}
+            onSave={(created) => {
+              const position = insertAt ?? draft.activities.length;
+              change(insertAt === null ? addStep(draft, created, now()) : insertStep(draft, created, insertAt, now()));
+              setEditing(null);
+              setInsertAt(null);
+              setAnnouncement(t('ui.planning.added', { name: label(created), position: position + 1 }));
+              addButtonRef.current?.focus();
+            }}
+          />
           </div>
         ) : (
           <>
@@ -504,8 +422,8 @@ export function PlanningScreen() {
               <div className="ban warn" role="status">
                 <Icon name="info" />
                 <div>
-                  <p className="h3">{t("ui.planning.full")}</p>
-                  <p className="small">{t("ui.planning.fullBody")}</p>
+                  <p className="h3">{t('ui.planning.full')}</p>
+                  <p className="small">{t('ui.planning.fullBody')}</p>
                 </div>
               </div>
             )}
@@ -516,18 +434,18 @@ export function PlanningScreen() {
               disabled={!canAddStep(draft)}
               onClick={() => {
                 setInsertAt(null);
-                setEditing("new");
+                setEditing('new');
               }}
             >
               <Icon name="plus" />
-              {t("ui.planning.addStep")}
+              {t('ui.planning.addStep')}
             </button>
           </>
         )}
 
         <div className="totals">
           <span>
-            {t("ui.planning.split", {
+            {t('ui.planning.split', {
               focus: formatFocusTotal(totals.focusSeconds * 1000),
               break: formatFocusTotal(totals.breakSeconds * 1000),
             })}
@@ -536,15 +454,10 @@ export function PlanningScreen() {
 
         <div className="card stack">
           <span className="lbl" id={modeLabel}>
-            {t("ui.planning.mode.label")}
+            {t('ui.planning.mode.label')}
           </span>
           <div className="seg" role="group" aria-labelledby={modeLabel}>
-            {(
-              [
-                "manual",
-                "automatic",
-              ] as const satisfies readonly TransitionMode[]
-            ).map((mode) => (
+            {(['manual', 'automatic'] as const satisfies readonly TransitionMode[]).map((mode) => (
               <button
                 key={mode}
                 type="button"
@@ -558,32 +471,29 @@ export function PlanningScreen() {
             ))}
           </div>
           <p className="small muted">
-            <strong>{t("ui.planning.mode.manual")}:</strong>{" "}
-            {t("ui.planning.mode.manualHelp")}
+            <strong>{t('ui.planning.mode.manual')}:</strong> {t('ui.planning.mode.manualHelp')}
           </p>
           <p className="small muted">
-            <strong>{t("ui.planning.mode.automatic")}:</strong>{" "}
-            {t("ui.planning.mode.automaticHelp")}
+            <strong>{t('ui.planning.mode.automatic')}:</strong> {t('ui.planning.mode.automaticHelp')}
           </p>
         </div>
 
         <div className="ai-panel">
-          <p className="lab">{t("ui.planning.ai.label")}</p>
+          <p className="lab">{t('ui.planning.ai.label')}</p>
           <p className="small" id={`${titleId}-ai`}>
-            {t(signedIn ? "ui.planning.ai.intro" : "ui.planning.ai.signIn")}
+            {t('ui.planning.ai.intro')}
           </p>
           <div>
             <button
               type="button"
               className="btn btn-ghost sm"
-              disabled={!signedIn}
               aria-describedby={`${titleId}-ai`}
               onClick={() => {
                 setAiOpen(true);
               }}
             >
               <Icon name="spark" />
-              {t("ui.planning.ai.button")}
+              {t('ui.planning.ai.button')}
             </button>
           </div>
         </div>
@@ -595,18 +505,9 @@ export function PlanningScreen() {
         )}
 
         <div className="row between mstack plan-actions">
-          <span
-            className={`save-st${saveState === "failed" ? " failed" : ""}`}
-            role="status"
-          >
-            <Icon name={saveState === "failed" ? "alert" : "check"} />
-            {t(
-              saveState === "saved"
-                ? "ui.planning.save.status"
-                : saveState === "saving"
-                  ? "ui.planning.save.saving"
-                  : "ui.planning.save.failed",
-            )}
+          <span className={`save-st${saveState === 'failed' ? ' failed' : ''}`} role="status">
+            <Icon name={saveState === 'failed' ? 'alert' : 'check'} />
+            {t(saveState === 'saved' ? 'ui.planning.save.status' : saveState === 'saving' ? 'ui.planning.save.saving' : 'ui.planning.save.failed')}
           </span>
           <div className="row mstack">
             <button
@@ -618,7 +519,7 @@ export function PlanningScreen() {
                 setSaveOpen(true);
               }}
             >
-              {t("ui.planning.saveSequence.button")}
+              {t('ui.planning.saveSequence.button')}
             </button>
             <button
               type="button"
@@ -626,14 +527,13 @@ export function PlanningScreen() {
               disabled={!startable || starting}
               aria-describedby={startable ? undefined : `${titleId}-start`}
               onClick={() => {
-                if (storage.status !== "ready") return;
+                if (storage.status !== 'ready') return;
                 const plan = planFromDraft(draft);
                 if (!plan.ok) return;
                 setStarting(true);
                 setStartError(null);
                 // Ask for notification permission in context (this click). The answer never blocks the start.
-                if (preferences.notifications)
-                  void requestNotificationPermission();
+                if (preferences.notifications) void requestNotificationPermission();
                 // Start audio inside this click, so the end tone can play on iPhone Safari.
                 if (preferences.sound) primeAudio();
                 // Store first, then show: the session screen opens only after the session is stored.
@@ -641,40 +541,33 @@ export function PlanningScreen() {
                   const deviceId = await storage.storage.deviceId(newId);
                   const result = await startAndStore(
                     storage.store.sessions,
-                    startSession(
-                      plan.value,
-                      { sequenceId: draft.sequenceId, deviceId },
-                      { now: Date.now(), newId },
-                    ),
+                    startSession(plan.value, { sequenceId: draft.sequenceId, deviceId }, { now: Date.now(), newId }),
                   );
                   if (!result.ok) throw new Error(result.error);
                 };
                 begin().then(
                   () => {
-                    void navigate("/session");
+                    void navigate('/session');
                   },
                   (error: unknown) => {
                     setStarting(false);
-                    if (
-                      error instanceof StorageError &&
-                      error.code === "active-session-exists"
-                    ) {
-                      void navigate("/session");
+                    if (error instanceof StorageError && error.code === 'active-session-exists') {
+                      void navigate('/session');
                       return;
                     }
-                    setStartError(t("ui.session.commandFailed"));
+                    setStartError(t('ui.session.commandFailed'));
                   },
                 );
               }}
             >
               <Icon name="play" />
-              {t("ui.planning.start")}
+              {t('ui.planning.start')}
             </button>
           </div>
         </div>
         {!startable && (
           <p className="small muted" id={`${titleId}-start`}>
-            {t("ui.planning.startNeedsSteps")}
+            {t('ui.planning.startNeedsSteps')}
           </p>
         )}
         {startError && (
@@ -686,46 +579,33 @@ export function PlanningScreen() {
 
       {undo && (
         <div className="toast" role="status">
-          <span>
-            {t("ui.planning.deleted", { name: label(undo.activity) })}
-          </span>
+          <span>{t('ui.planning.deleted', { name: label(undo.activity) })}</span>
           <button
             type="button"
             className="btn btn-ghost sm"
             onClick={() => {
               change(restoreStep(draft, undo.activity, undo.index, now()));
-              setAnnouncement(
-                t("ui.planning.restored", { name: label(undo.activity) }),
-              );
+              setAnnouncement(t('ui.planning.restored', { name: label(undo.activity) }));
               setUndo(null);
             }}
           >
-            {t("ui.planning.undo")}
+            {t('ui.planning.undo')}
           </button>
         </div>
       )}
 
       {aiOpen && (
         <AiPlanDialog
+          backend={aiBackend}
           hasSteps={draft.activities.length > 0}
           onClose={() => {
             setAiOpen(false);
           }}
           onApply={(plan, mode) => {
-            const base = mode === "replace" ? [] : draft.activities;
-            const activities = [...base, ...plan.activities].slice(
-              0,
-              LIMITS.maxActivities,
-            );
-            change({
-              ...draft,
-              title: draft.title.trim() ? draft.title : plan.title,
-              activities,
-              updatedAt: Date.now(),
-            });
-            setAnnouncement(
-              t("ui.planning.ai.applied", { count: plan.activities.length }),
-            );
+            const base = mode === 'replace' ? [] : draft.activities;
+            const activities = [...base, ...plan.activities].slice(0, LIMITS.maxActivities);
+            change({ ...draft, title: draft.title.trim() ? draft.title : plan.title, activities, updatedAt: Date.now() });
+            setAnnouncement(t('ui.planning.ai.applied', { count: plan.activities.length }));
           }}
         />
       )}

@@ -84,6 +84,8 @@ export async function firestoreRemote(db: Firestore, uid: string, deviceId: stri
           count += snap.size;
         }
       }
+      // The sealed AI key is account data too.
+      await fs.deleteDoc(fs.doc(db, 'users', uid, 'private', 'aiKey'));
       return count;
     },
   };
