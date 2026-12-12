@@ -7,6 +7,7 @@ import { Icon } from '../app/Icon';
 import { appVersion } from '../platform/version';
 import { currentRuntime } from '../platform/runtime';
 import { DataSection } from '../features/backup/DataSection';
+import { SoundsSection } from '../features/sounds/SoundsSection';
 
 const languageOptions: readonly LanguagePreference[] = ['device', 'en', 'it'];
 
@@ -57,6 +58,8 @@ export function SettingsScreen() {
           {t('ui.settings.language.deviceHint', { language: t(`ui.settings.language.${deviceLanguage}`) })}
         </p>
       </section>
+
+      <SoundsSection />
 
       <DataSection />
 

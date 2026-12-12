@@ -1,0 +1,32 @@
+.snd-quick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  justify-content: center;
+}
+.snd-range {
+  accent-color: var(--ink);
+  width: 140px;
+  max-width: 40vw;
+  min-height: 24px;
+}
+.snd-range:disabled {
+  opacity: 0.45;
+}
+.snd-channel {
+  padding-top: var(--space-16);
+}
+.snd-vol {
+  align-items: center;
+  gap: var(--space-12);
+  flex-wrap: wrap;
+}
+.snd-num {
+  min-width: 2.5ch;
+  font-variant-numeric: tabular-nums;
+}
+.chip[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--canvas);
+  border-color: var(--ink);
+}
