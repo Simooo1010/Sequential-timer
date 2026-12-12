@@ -2464,8 +2464,7 @@ textarea.inp {
     transform: translateX(-50%);
   }
   /* Editors open as a bottom sheet on phones (spec: inspector as a bottom sheet). */
-  .alist-editor > .editor,
-  .plan-new > .editor {
+  .plan-sel > .editor {
     position: fixed;
     left: 0;
     right: 0;
