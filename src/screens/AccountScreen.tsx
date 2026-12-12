@@ -9,6 +9,8 @@ import { authErrorKey, checkCredentials, MIN_PASSWORD_LENGTH } from '../account/
 import { copyGuestData, guestDataCounts, markCopyOffered, wasCopyOffered, type GuestDataCounts } from '../account/guestCopy';
 import type { AccountService, AccountUser } from '../account/service';
 import { exportToFile } from '../features/backup/exportData';
+import { SyncSection } from '../sync/SyncSection';
+import { DeleteAccountSection } from '../account/DeleteAccountSection';
 
 type Note = { tone: 'ok' | 'error'; text: string } | null;
 
@@ -18,6 +20,8 @@ export function AccountScreen() {
   const account = useAccount();
   const title = t('ui.account.title');
   useDocumentTitle(title);
+  // Kept here so the message survives the switch to the signed-out view.
+  const [deletedNote, setDeletedNote] = useState<Note>(null);
 
   let content: ReactNode;
   switch (account.status) {
@@ -41,10 +45,23 @@ export function AccountScreen() {
       );
       break;
     case 'signed-out':
-      content = <SignInForm service={account.service} />;
+      content = (
+        <>
+          <NoteBanner note={deletedNote} />
+          <SignInForm service={account.service} />
+        </>
+      );
       break;
     case 'signed-in':
-      content = <SignedInPanel service={account.service} user={account.user} />;
+      content = (
+        <SignedInPanel
+          service={account.service}
+          user={account.user}
+          onDeleted={(kept) => {
+            setDeletedNote({ tone: 'ok', text: t(kept ? 'ui.deleteAccount.doneKept' : 'ui.deleteAccount.done') });
+          }}
+        />
+      );
       break;
   }
 
@@ -218,7 +235,7 @@ function SignInForm({ service }: { service: AccountService }) {
   );
 }
 
-function SignedInPanel({ service, user }: { service: AccountService; user: AccountUser }) {
+function SignedInPanel({ service, user, onDeleted }: { service: AccountService; user: AccountUser; onDeleted: (keptLocalData: boolean) => void }) {
   const { t } = useTranslation();
   const storage = useStorage();
   const id = useId();
@@ -346,6 +363,8 @@ function SignedInPanel({ service, user }: { service: AccountService; user: Accou
         </div>
       </section>
 
+      <SyncSection verified={user.emailVerified} />
+
       {guestHasData && (
         <section className="card stack" aria-labelledby={`${id}-copy`}>
           <h2 className="h2" id={`${id}-copy`}>
@@ -359,6 +378,8 @@ function SignedInPanel({ service, user }: { service: AccountService; user: Accou
           </div>
         </section>
       )}
+
+      <DeleteAccountSection service={service} user={user} onDeleted={onDeleted} />
 
       {offer && guest && (
         <ConfirmDialog

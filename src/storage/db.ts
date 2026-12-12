@@ -68,6 +68,15 @@ interface LastSeenRecord {
   at: number;
 }
 
+/**
+ * Sync bookkeeping of one namespace (step 5d), stored in `meta` under
+ * `sync:<namespace>:<subkey>`. The sync module validates `data` when read.
+ */
+interface SyncMetaRecord {
+  key: `sync:${string}`;
+  data: unknown;
+}
+
 interface TimerDB extends DBSchema {
   sequences: { key: [Namespace, string]; value: StoredRecord<Sequence>; indexes: { byNamespace: Namespace } };
   drafts: { key: [Namespace, string]; value: StoredRecord<Draft>; indexes: { byNamespace: Namespace } };
@@ -76,7 +85,7 @@ interface TimerDB extends DBSchema {
     value: StoredSession;
     indexes: { byNamespace: Namespace; byNamespaceEndedAt: [Namespace, number] };
   };
-  meta: { key: string; value: ActiveSessionPointer | DeviceIdRecord | LastSeenRecord };
+  meta: { key: string; value: ActiveSessionPointer | DeviceIdRecord | LastSeenRecord | SyncMetaRecord };
 }
 
 export type StorageErrorCode =
@@ -368,6 +377,28 @@ class SessionRepository {
   }
 }
 
+/** Local changes that sync applies in one transaction. `null` meta data deletes the entry. */
+export interface SyncOps {
+  putSequences: Sequence[];
+  deleteSequences: string[];
+  putSessions: Session[];
+  deleteSessions: string[];
+  meta: { subkey: string; data: unknown }[];
+  /**
+   * Records whose ops are valid only if the stored record still has this
+   * fingerprint (null: no valid record stored), as read when the decision was
+   * made. On a mismatch, every op for that record (write, delete, and meta
+   * subkeys that end with `:<collection>:<id>`) is skipped; the next pass
+   * decides again. Checked inside the write transaction.
+   */
+  guards?: { collection: 'sequences' | 'sessions'; id: string; fingerprint: string | null }[];
+}
+
+/** Result of `applySync`: the records skipped because they changed after they were read. */
+export interface SyncApplyResult {
+  skipped: { collection: 'sequences' | 'sessions'; id: string }[];
+}
+
 /** What `addRecords` reads: the valid stored records and the IDs of damaged ones. */
 export interface StoredData {
   sequences: Sequence[];
@@ -428,5 +459,103 @@ export class NamespaceStore {
     }
     await tx.done;
     return decision.result;
+  }
+
+  /**
+   * Remove every record of this namespace (sequences, drafts, history, sync
+   * bookkeeping) in one transaction (account deletion). Fails with
+   * `session-is-active` while this namespace has the active session.
+   */
+  async deleteAll(): Promise<void> {
+    const tx = this.db.transaction(['sequences', 'drafts', 'sessions', 'meta'], 'readwrite');
+    handled(tx);
+    const meta = tx.objectStore('meta');
+    const pointer = await meta.get('activeSession');
+    if (pointer?.key === 'activeSession' && pointer.namespace === this.ns) {
+      tx.abort();
+      await tx.done.catch(() => undefined);
+      throw new StorageError('session-is-active');
+    }
+    for (const name of ['sequences', 'drafts', 'sessions'] as const) {
+      const store = tx.objectStore(name);
+      const keys = await store.index('byNamespace').getAllKeys(this.ns);
+      for (const key of keys) await store.delete(key);
+    }
+    const start = this.syncKey('');
+    for (const key of await meta.getAllKeys(IDBKeyRange.bound(start, `${start}\uffff`))) await meta.delete(key);
+    const lastSeen = await meta.get('lastSeen');
+    if (lastSeen?.key === 'lastSeen' && lastSeen.namespace === this.ns) await meta.delete('lastSeen');
+    await tx.done;
+  }
+
+  private syncKey(subkey: string): `sync:${string}` {
+    return `sync:${this.ns}:${subkey}`;
+  }
+
+  /** All sync entries of this namespace whose subkey starts with `prefix`. */
+  async readSyncMeta(prefix: string): Promise<{ subkey: string; data: unknown }[]> {
+    const start = this.syncKey(prefix);
+    const records = await this.db.getAll('meta', IDBKeyRange.bound(start, `${start}\uffff`));
+    const head = this.syncKey('');
+    return records.map((r) => ({ subkey: r.key.slice(head.length), data: (r as SyncMetaRecord).data }));
+  }
+
+  /**
+   * Apply remote changes and sync bookkeeping in one transaction (all or
+   * nothing). Only finished sessions can be written or deleted; the active
+   * session is never touched.
+   */
+  async applySync(ops: SyncOps, fingerprint: (value: Sequence | Session) => string = () => ''): Promise<SyncApplyResult> {
+    const tx = this.db.transaction(['sequences', 'sessions', 'meta'], 'readwrite');
+    handled(tx);
+    const sequences = tx.objectStore('sequences');
+    const sessions = tx.objectStore('sessions');
+    const meta = tx.objectStore('meta');
+    const result: SyncApplyResult = { skipped: [] };
+    try {
+      // Guards: drop every op for a record that changed since it was read.
+      const stale = { sequences: new Set<string>(), sessions: new Set<string>() };
+      for (const g of ops.guards ?? []) {
+        const stored = g.collection === 'sequences' ? await sequences.get([this.ns, g.id]) : await sessions.get([this.ns, g.id]);
+        const parsed = stored ? (g.collection === 'sequences' ? sequenceSchema : sessionSchema).safeParse(stored.value) : null;
+        const now = parsed?.success ? fingerprint(parsed.data) : stored ? '#damaged' : null;
+        if (now !== g.fingerprint) {
+          stale[g.collection].add(g.id);
+          result.skipped.push({ collection: g.collection, id: g.id });
+        }
+      }
+      const keep = (c: 'sequences' | 'sessions', id: string) => !stale[c].has(id);
+      const metaKeep = (subkey: string) => {
+        const m = /:(sequences|sessions):([^:]+)$/.exec(subkey);
+        return !m || keep(m[1] as 'sequences' | 'sessions', m[2] ?? '');
+      };
+      const pointer = await meta.get('activeSession');
+      const activeId = pointer?.key === 'activeSession' && pointer.namespace === this.ns ? pointer.sessionId : null;
+      for (const seq of ops.putSequences.filter((q) => keep('sequences', q.id))) {
+        const parsed = parseOrThrow(sequenceSchema, seq);
+        await sequences.put({ namespace: this.ns, id: parsed.id, value: parsed });
+      }
+      for (const id of ops.deleteSequences.filter((i) => keep('sequences', i))) await sequences.delete([this.ns, id]);
+      for (const session of ops.putSessions.filter((q) => keep('sessions', q.id))) {
+        const parsed = parseOrThrow(sessionSchema, session);
+        if (isActive(parsed.state) || parsed.endedAt === null || parsed.id === activeId) throw new StorageError('invalid-record');
+        await sessions.put({ namespace: this.ns, id: parsed.id, value: parsed, rev: 0, endedAt: parsed.endedAt });
+      }
+      for (const id of ops.deleteSessions.filter((i) => keep('sessions', i))) {
+        if (id === activeId) throw new StorageError('session-is-active');
+        await sessions.delete([this.ns, id]);
+      }
+      for (const entry of ops.meta.filter((e) => metaKeep(e.subkey))) {
+        const key = this.syncKey(entry.subkey);
+        if (entry.data === null) await meta.delete(key);
+        else await meta.put({ key, data: entry.data });
+      }
+    } catch (error) {
+      tx.abort();
+      await tx.done.catch(() => undefined);
+      throw error;
+    }
+    await tx.done;
+    return result;
   }
 }

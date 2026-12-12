@@ -156,6 +156,42 @@ describe('planImport', () => {
   });
 });
 
+describe('planImport review fixes (#33)', () => {
+  it('importing the same conflicting file twice adds the copy only once', () => {
+    const stored = sequence();
+    const edited = sequence({ title: 'Edited elsewhere' });
+    const first = planImport(backupWith([edited], []), { sequences: [stored], sessions: [], invalidIds: new Set() }, idFactory(7000));
+    expect(first.sequenceCounts.copies).toBe(1);
+    const copy = first.sequences[0];
+    if (!copy) throw new Error('no copy');
+    const second = planImport(backupWith([edited], []), { sequences: [stored, copy], sessions: [], invalidIds: new Set() }, idFactory(7100));
+    expect(second.sequences).toEqual([]);
+    expect(second.sequenceCounts).toEqual({ added: 0, duplicates: 1, copies: 0 });
+  });
+
+  it('drops a link to a sequence that exists neither in the file nor here', () => {
+    const plan = planImport(backupWith([], [finishedSession(3, testId(4242))]), noExisting, idFactory(7000));
+    expect(plan.sessions[0]?.sequenceId).toBeNull();
+    const kept = planImport(backupWith([], [finishedSession(3, sequence().id)]), { ...noExisting, sequences: [sequence()] }, idFactory(7000));
+    expect(kept.sessions[0]?.sequenceId).toBe(sequence().id);
+  });
+});
+
+describe('planImport review fix (#37 nit 6)', () => {
+  it('sessions linked to a conflicting sequence that is already here as a copy point to that copy', () => {
+    const original = sequence(); // stored under the backup's ID, but different content
+    const edited = sequence({ title: 'Edited elsewhere' });
+    const earlierCopy = { ...edited, id: testId(77) }; // made by an earlier import of the same file
+    const plan = planImport(
+      backupWith([edited], [finishedSession(4, edited.id)]),
+      { sequences: [original, earlierCopy], sessions: [], invalidIds: new Set() },
+      idFactory(7000),
+    );
+    expect(plan.sequenceCounts.duplicates).toBe(1);
+    expect(plan.sessions[0]?.sequenceId).toBe(testId(77));
+  });
+});
+
 describe('NamespaceStore.addRecords (atomic import)', () => {
   const opened: Storage[] = [];
   let n = 0;

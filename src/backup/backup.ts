@@ -162,6 +162,11 @@ export interface ImportPlan {
 export function planImport(backup: Backup, existing: ExistingData, newId: () => string): ImportPlan {
   const storedSequences = new Map(existing.sequences.map((s) => [s.id, canonicalJson(s)]));
   const storedSessions = new Map(existing.sessions.map((s) => [s.id, canonicalJson(s)]));
+  // Content without the ID: a copy made by an earlier import of the same file counts as a duplicate.
+  const withoutId = (r: object) => canonicalJson({ ...r, id: '' });
+  // Content without the ID → the ID of the stored sequence with that content.
+  const sequenceContents = new Map(existing.sequences.map((q) => [withoutId(q), q.id]));
+  const sessionContents = new Set(existing.sessions.map(withoutId));
   const taken = new Set<string>([...storedSequences.keys(), ...storedSessions.keys(), ...existing.invalidIds]);
   const freshId = () => {
     let id = newId();
@@ -186,6 +191,11 @@ export function planImport(backup: Backup, existing: ExistingData, newId: () => 
       plan.sequenceCounts.added++;
     } else if (stored === canonicalJson(seq)) {
       plan.sequenceCounts.duplicates++;
+    } else if (sequenceContents.has(withoutId(seq))) {
+      // Already here under another ID: link history sessions to that copy.
+      const existingId = sequenceContents.get(withoutId(seq));
+      if (existingId !== undefined) sequenceIdMap.set(seq.id, existingId);
+      plan.sequenceCounts.duplicates++;
     } else {
       const id = freshId();
       sequenceIdMap.set(seq.id, id);
@@ -195,13 +205,16 @@ export function planImport(backup: Backup, existing: ExistingData, newId: () => 
     }
   }
 
+  // A history session keeps its link only to a sequence that exists after the import.
+  const knownSequences = new Set([...storedSequences.keys(), ...plan.sequences.map((q) => q.id)]);
   for (const session of backup.history) {
     const stored = storedSessions.get(session.id);
-    const linked = session.sequenceId === null ? null : (sequenceIdMap.get(session.sequenceId) ?? session.sequenceId);
+    const target = session.sequenceId === null ? null : (sequenceIdMap.get(session.sequenceId) ?? session.sequenceId);
+    const linked = target !== null && knownSequences.has(target) ? target : null;
     if (stored === undefined && !existing.invalidIds.has(session.id)) {
       plan.sessions.push({ ...session, sequenceId: linked });
       plan.sessionCounts.added++;
-    } else if (stored === canonicalJson(session)) {
+    } else if (stored === canonicalJson(session) || sessionContents.has(withoutId({ ...session, sequenceId: linked }))) {
       plan.sessionCounts.duplicates++;
     } else {
       plan.sessions.push({ ...session, id: freshId(), sequenceId: linked });
