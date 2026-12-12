@@ -231,7 +231,7 @@ export const uiEn = {
     pause: 'Pause',
     resume: 'Resume',
     skip: 'Skip',
-    completeEarly: 'Done early',
+    completeEarly: 'Completed early',
     back: 'Back',
     end: 'End session',
     startNext: 'Start next',
