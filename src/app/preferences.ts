@@ -7,17 +7,40 @@ import { z } from 'zod';
  */
 export const PREFERENCES_KEY = 'sequential-timer.preferences.v1';
 
+/** Which time details the Focus screen shows. Remaining time of the activity is always shown. */
+export const focusInfoSchema = z.object({
+  elapsed: z.boolean(),
+  currentTime: z.boolean(),
+  activityEnd: z.boolean(),
+  sessionEnd: z.boolean(),
+  sessionLeft: z.boolean(),
+  progress: z.boolean(),
+});
+
+export type FocusInfo = z.infer<typeof focusInfoSchema>;
+
+/** Defaults equal what the Focus screen showed before this setting existed. */
+export const defaultFocusInfo: FocusInfo = {
+  elapsed: true,
+  currentTime: false,
+  activityEnd: false,
+  sessionEnd: true,
+  sessionLeft: false,
+  progress: true,
+};
+
 export const preferencesSchema = z.object({
   language: z.enum(['device', 'en', 'it']),
   sound: z.boolean(),
   notifications: z.boolean(),
+  focusInfo: focusInfoSchema.catch(defaultFocusInfo).default(defaultFocusInfo),
 });
 
 export type Preferences = z.infer<typeof preferencesSchema>;
 export type LanguagePreference = Preferences['language'];
 
 /** Sound and notifications default on (SPEC 5.1); permission is asked in context later. */
-export const defaultPreferences: Preferences = { language: 'device', sound: true, notifications: true };
+export const defaultPreferences: Preferences = { language: 'device', sound: true, notifications: true, focusInfo: defaultFocusInfo };
 
 export interface KeyValueStore {
   getItem(key: string): string | null;
