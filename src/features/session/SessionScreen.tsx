@@ -21,6 +21,8 @@ import { usePreferences } from '../../app/PreferencesContext';
 import { currentRuntime } from '../../platform/runtime';
 import { enterCompact } from '../../platform/compactWindow';
 import { Tape } from '../tape/Tape';
+import { SoundQuick } from '../sounds/SoundQuick';
+import { useSessionSound } from '../sounds/useSessionSound';
 import { elapsedFraction, finishedBlocks, sessionBlocks, sessionRemainingMs } from '../tape/tapeModel';
 
 export function SessionScreen() {
@@ -36,6 +38,7 @@ export function SessionScreen() {
   const [upcomingOpen, setUpcomingOpen] = useState(false);
   const history = useHistory();
   useDocumentTitle(t('ui.session.title'));
+  useSessionSound(view);
 
   if (state.status === 'loading') {
     return (
@@ -320,6 +323,7 @@ function FocusView({ view, onPause, onResume, onSkip, onComplete, onBack, onEnd,
         </div>
         <Progress view={view} />
       </div>
+      <SoundQuick kind={view.current.kind} />
       <SmartAdd activity={view.current} history={history} session={view.session} onAdd={onAdd} />
       {view.current.note && <p className="quiet">{view.current.note}</p>}
       {confirmEnd && (

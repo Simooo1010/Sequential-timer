@@ -9,6 +9,7 @@ import { Icon } from '../app/Icon';
 import { appVersion } from '../platform/version';
 import { currentRuntime } from '../platform/runtime';
 import { DataSection } from '../features/backup/DataSection';
+import { SoundsSection } from '../features/sounds/SoundsSection';
 
 const focusInfoKeys: readonly (keyof FocusInfo)[] = ['elapsed', 'currentTime', 'activityEnd', 'sessionEnd', 'sessionLeft', 'progress'];
 
@@ -63,6 +64,8 @@ export function SettingsScreen() {
           {t('ui.settings.language.deviceHint', { language: t(`ui.settings.language.${deviceLanguage}`) })}
         </p>
       </section>
+
+      <SoundsSection />
 
       <DataSection />
 
