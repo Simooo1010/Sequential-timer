@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIREBASE_PROJECT_ID, firebaseMode } from '../../src/account/config';
-import { authErrorKey, checkCredentials } from '../../src/account/errors';
+import { authErrorKey, checkCredentials, prefersRedirect, shouldFallbackToRedirect } from '../../src/account/errors';
 import { GUEST_COPY_OFFERED_KEY, markCopyOffered, wasCopyOffered } from '../../src/account/guestCopy';
 import type { KeyValueStore } from '../../src/app/preferences';
 
@@ -76,5 +76,29 @@ describe('guest copy offer flag', () => {
     expect(() => {
       markCopyOffered(failing, 'u1');
     }).not.toThrow();
+  });
+});
+
+describe('Google sign-in errors', () => {
+  it('maps the Google specific codes', () => {
+    expect(authErrorKey({ code: 'auth/account-exists-with-different-credential' })).toBe('account-exists');
+    expect(authErrorKey({ code: 'auth/credential-already-in-use' })).toBe('google-in-use');
+    expect(authErrorKey({ code: 'auth/operation-not-allowed' })).toBe('google-unavailable');
+    expect(authErrorKey({ code: 'auth/unauthorized-domain' })).toBe('google-unavailable');
+    expect(authErrorKey({ code: 'auth/popup-closed-by-user' })).toBe('cancelled');
+    expect(authErrorKey({ code: 'auth/cancelled-popup-request' })).toBe('cancelled');
+  });
+
+  it('falls back to a redirect only when the popup cannot work', () => {
+    expect(shouldFallbackToRedirect({ code: 'auth/popup-blocked' })).toBe(true);
+    expect(shouldFallbackToRedirect({ code: 'auth/operation-not-supported-in-this-environment' })).toBe(true);
+    expect(shouldFallbackToRedirect({ code: 'auth/popup-closed-by-user' })).toBe(false);
+    expect(shouldFallbackToRedirect(new Error('x'))).toBe(false);
+  });
+
+  it('uses the redirect flow on phones', () => {
+    expect(prefersRedirect('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)')).toBe(true);
+    expect(prefersRedirect('Mozilla/5.0 (Linux; Android 14) Mobile Safari/537.36')).toBe(true);
+    expect(prefersRedirect('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120')).toBe(false);
   });
 });

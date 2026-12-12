@@ -155,3 +155,8 @@ test('signing in is refused while a session is in progress', async ({ page }) =>
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('alert')).toContainText('A session is in progress');
 });
+
+test('the sign-in screen offers Continue with Google (button only, no real login)', async ({ page }) => {
+  await page.goto('/#/account');
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+});

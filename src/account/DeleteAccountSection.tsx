@@ -67,7 +67,7 @@ function DeleteDialog({ service, user, onClose, onDeleted }: { service: AccountS
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
 
-  const confirmed = typed.trim().toLowerCase() === user.email.toLowerCase() && password !== '';
+  const confirmed = typed.trim().toLowerCase() === user.email.toLowerCase() && (!user.hasPassword || password !== '');
 
   const submit = async () => {
     if (storage.status !== 'ready' || !confirmed) return;
@@ -79,7 +79,7 @@ function DeleteDialog({ service, user, onClose, onDeleted }: { service: AccountS
         return;
       }
       try {
-        await service.reauthenticate(password);
+        await service.reauthenticate(user.hasPassword ? password : null);
       } catch (e) {
         setError(t(`ui.account.error.${authErrorKey(e)}`, { min: 8 }));
         return;
@@ -183,21 +183,23 @@ function DeleteDialog({ service, user, onClose, onDeleted }: { service: AccountS
             }}
           />
         </div>
-        <div className="fld">
-          <label className="lbl" htmlFor={`${id}-pw`}>
-            {t('ui.deleteAccount.password')}
-          </label>
-          <input
-            id={`${id}-pw`}
-            className="inp"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-            }}
-          />
-        </div>
+        {user.hasPassword && (
+          <div className="fld">
+            <label className="lbl" htmlFor={`${id}-pw`}>
+              {t('ui.deleteAccount.password')}
+            </label>
+            <input
+              id={`${id}-pw`}
+              className="inp"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+              }}
+            />
+          </div>
+        )}
         <div className="fld">
           <label className="lbl" htmlFor={`${id}-email`}>
             {t('ui.deleteAccount.typeEmail', { email: user.email })}
