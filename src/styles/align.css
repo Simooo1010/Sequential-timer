@@ -18,7 +18,7 @@
   content: '/ ';
 }
 .ah-ctl {
-  order: 3;
+  order: 2;
   margin-left: auto;
   display: flex;
   align-items: center;
@@ -65,12 +65,15 @@
   }
 }
 @media (min-width: 768px) {
-  /* The design's Focus bar has no page tabs: the stage is the whole screen. */
+  /* Page tabs stay reachable on Focus, after the session controls. */
   .ah-session .tabs {
-    display: none;
+    order: 3;
+  }
+  .ah-session .ah-ctl {
+    order: 2;
   }
   .ah-session .ah-title {
-    margin-right: auto;
+    order: 2;
   }
 }
 @media (max-width: 767px) {
@@ -104,7 +107,16 @@
   padding: 0 40px;
 }
 .fv-tape .stage-label {
-  display: none;
+  /* The design has no label on the stage; the kind is in the context row above. Kept for screen readers. */
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .fv-tape .stage .title {
   max-width: none;
