@@ -6,8 +6,9 @@ import { LIMITS } from '../../domain/schema';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { emptyDraft, planFromDraft } from '../../domain/validation';
-import { startSession } from '../../engine/session';
-import { StorageError, startAndStore } from '../../storage';
+import { endEarly, startSession } from '../../engine/session';
+import { StorageError, commitResult, startAndStore, type VersionedSession } from '../../storage';
+import { ReplaceSessionDialog } from './ReplaceSessionDialog';
 import { primeAudio, requestNotificationPermission } from '../session/alerts';
 import { usePreferences } from '../../app/PreferencesContext';
 import type { Draft, DraftActivity, TransitionMode } from '../../domain/schema';
@@ -72,6 +73,9 @@ export function PlanningScreen() {
   const [flash, setFlash] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
+  // A running session found at Start: ask before replacing it.
+  const [replace, setReplace] = useState<VersionedSession | null>(null);
+  const replaceConfirmed = useRef(false);
   const navigate = useNavigate();
   const { preferences, language } = usePreferences();
   const wallNow = useWallClock();
@@ -214,6 +218,57 @@ export function PlanningScreen() {
   const label = (a: DraftActivity) => a.name.trim() || t('ui.planning.unnamed');
   const startable = canStart(draft);
   const now = () => Date.now();
+
+  const startNow = () => {
+    if (storage.status !== 'ready') return;
+    const plan = planFromDraft(draft);
+    if (!plan.ok) return;
+    setStarting(true);
+    setStartError(null);
+    // Ask for notification permission in context (this click). The answer never blocks the start.
+    if (preferences.notifications) void requestNotificationPermission();
+    // Start audio inside this click, so the end tone can play on iPhone Safari.
+    if (preferences.sound) primeAudio();
+    // Store first, then show: the session screen opens only after the session is stored.
+    const begin = async () => {
+      // A session is already running: ask before replacing it (the user may go back to it).
+      const running = await storage.store.sessions.getActive();
+      if (running && !replaceConfirmed.current) {
+        setReplace(running);
+        return false;
+      }
+      if (running) {
+        const ended = await commitResult(storage.store.sessions, running, endEarly(running.session, { now: Date.now(), newId }));
+        if (!ended.ok) throw new Error(ended.error);
+      }
+      const deviceId = await storage.storage.deviceId(newId);
+      const result = await startAndStore(
+        storage.store.sessions,
+        startSession(plan.value, { sequenceId: draft.sequenceId, deviceId }, { now: Date.now(), newId }),
+      );
+      if (!result.ok) throw new Error(result.error);
+      return true;
+    };
+    begin().then(
+      (started) => {
+        if (!started) {
+          setStarting(false);
+          return;
+        }
+        replaceConfirmed.current = false;
+        void navigate('/session');
+      },
+      (error: unknown) => {
+        setStarting(false);
+        if (error instanceof StorageError && error.code === 'active-session-exists') {
+          void navigate('/session');
+          return;
+        }
+        setStartError(t('ui.session.commandFailed'));
+      },
+    );
+  };
+
 
   return (
     <div className="body center">
@@ -527,37 +582,8 @@ export function PlanningScreen() {
               disabled={!startable || starting}
               aria-describedby={startable ? undefined : `${titleId}-start`}
               onClick={() => {
-                if (storage.status !== 'ready') return;
-                const plan = planFromDraft(draft);
-                if (!plan.ok) return;
-                setStarting(true);
-                setStartError(null);
-                // Ask for notification permission in context (this click). The answer never blocks the start.
-                if (preferences.notifications) void requestNotificationPermission();
-                // Start audio inside this click, so the end tone can play on iPhone Safari.
-                if (preferences.sound) primeAudio();
-                // Store first, then show: the session screen opens only after the session is stored.
-                const begin = async () => {
-                  const deviceId = await storage.storage.deviceId(newId);
-                  const result = await startAndStore(
-                    storage.store.sessions,
-                    startSession(plan.value, { sequenceId: draft.sequenceId, deviceId }, { now: Date.now(), newId }),
-                  );
-                  if (!result.ok) throw new Error(result.error);
-                };
-                begin().then(
-                  () => {
-                    void navigate('/session');
-                  },
-                  (error: unknown) => {
-                    setStarting(false);
-                    if (error instanceof StorageError && error.code === 'active-session-exists') {
-                      void navigate('/session');
-                      return;
-                    }
-                    setStartError(t('ui.session.commandFailed'));
-                  },
-                );
+                replaceConfirmed.current = false;
+                startNow();
               }}
             >
               <Icon name="play" />
@@ -592,6 +618,24 @@ export function PlanningScreen() {
             {t('ui.planning.undo')}
           </button>
         </div>
+      )}
+
+      {replace && (
+        <ReplaceSessionDialog
+          name={replace.session.plan.activities[replace.session.currentIndex]?.name ?? ''}
+          onKeep={() => {
+            setReplace(null);
+            void navigate('/session');
+          }}
+          onConfirm={() => {
+            setReplace(null);
+            replaceConfirmed.current = true;
+            startNow();
+          }}
+          onCancel={() => {
+            setReplace(null);
+          }}
+        />
       )}
 
       {aiOpen && (

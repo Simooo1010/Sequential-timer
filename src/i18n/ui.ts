@@ -86,6 +86,11 @@ export const uiEn = {
       untitled: 'Untitled session',
     },
   },
+  mini: {
+    region: 'Running session',
+    open: 'Back to {{name}} (focus screen)',
+    waiting: 'Needs your choice',
+  },
   planning: {
     eyebrow: 'New session',
     title: 'Make a little plan.',
@@ -195,6 +200,12 @@ export const uiEn = {
     },
     start: 'Start session',
     startNeedsSteps: 'Add 1 or more complete steps to start.',
+    replace: {
+      title: 'A session is already running',
+      body: '“{{name}}” is still running. Start the new session? The running one will end early and be saved to History.',
+      confirm: 'End it and start the new one',
+      keep: 'Keep the running session',
+    },
     sequenceMissing: 'The saved sequence was not found. Your current plan is unchanged.',
   },
   session: {
@@ -707,6 +718,11 @@ export const uiIt: Widen<typeof uiEn> = {
       untitled: 'Sessione senza titolo',
     },
   },
+  mini: {
+    region: 'Sessione in corso',
+    open: 'Torna a {{name}} (schermata Focus)',
+    waiting: 'Serve una tua scelta',
+  },
   planning: {
     eyebrow: 'Nuova sessione',
     title: 'Prepara un piccolo piano.',
@@ -816,6 +832,12 @@ export const uiIt: Widen<typeof uiEn> = {
     },
     start: 'Avvia sessione',
     startNeedsSteps: 'Aggiungi 1 o più passi completi per iniziare.',
+    replace: {
+      title: 'C’è già una sessione in corso',
+      body: '“{{name}}” è ancora in corso. Avviare la nuova sessione? Quella in corso terminerà in anticipo e sarà salvata nella Cronologia.',
+      confirm: 'Termina e avvia la nuova',
+      keep: 'Mantieni la sessione in corso',
+    },
     sequenceMissing: 'La sequenza salvata non è stata trovata. Il piano attuale non è cambiato.',
   },
   session: {
