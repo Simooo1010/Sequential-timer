@@ -198,3 +198,41 @@ export function accountBackend(port: AccountKeyPort, fetchImpl: typeof fetch = f
     },
   };
 }
+
+/**
+ * Signed in: use the account key. If the server is not set up for sealing
+ * (no AI_KEY_SECRET), fall back to a key on this device so AI still works.
+ */
+export function signedInBackend(account: AiBackend, device: AiBackend): AiBackend {
+  let kind: AiBackend['kind'] = 'account';
+  const pick = async () => {
+    if (kind === 'device') return device;
+    if (await account.hasKey().catch(() => false)) return account;
+    if (await device.hasKey()) kind = 'device';
+    return kind === 'device' ? device : account;
+  };
+  return {
+    get kind() {
+      return kind;
+    },
+    hasKey: async () => (await pick()).hasKey(),
+    async saveKey(key) {
+      if (kind === 'account') {
+        try {
+          await account.saveKey(key);
+          return;
+        } catch (e) {
+          if (!(e instanceof AiError && e.code === 'server')) throw e;
+          kind = 'device';
+        }
+      }
+      await device.saveKey(key);
+    },
+    async removeKey() {
+      await device.removeKey();
+      await account.removeKey().catch(() => undefined);
+      kind = 'account';
+    },
+    generate: async (description, newId) => (await pick()).generate(description, newId),
+  };
+}
