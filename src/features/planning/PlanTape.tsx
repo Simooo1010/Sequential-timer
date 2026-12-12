@@ -139,7 +139,6 @@ export function PlanTape({
                 type="button"
                 className={`pblock${brk ? ' pblock-break' : ''}${selected ? ' pblock-sel' : ''}`}
                 aria-pressed={selected}
-                aria-label={t('ui.planning.blockLabel', { position: i + 1, name: label(a), duration: formatPlanned(seconds) })}
                 onPointerDown={(e) => { begin(e, a, 'move'); }}
                 onPointerMove={move}
                 onPointerUp={end}
@@ -161,6 +160,9 @@ export function PlanTape({
                     <span className="pb-unit">{unit}</span>
                   </span>
                   <span className="pb-name">{label(a)}</span>
+                </span>
+                <span className="sr-only">
+                  {t('ui.planning.blockLabel', { position: i + 1, name: label(a), duration: formatPlanned(seconds) })}
                 </span>
               </button>
               <span
