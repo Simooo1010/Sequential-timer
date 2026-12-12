@@ -18,7 +18,7 @@ const rows = (page: Page) => page.getByRole('list', { name: 'Activities in this 
 test('add steps with validation, totals and the transition mode; the draft survives a reload', async ({ page }) => {
   await page.goto('/#/plan');
   await expect(page.getByRole('heading', { level: 1, name: 'Make a little plan.' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Plan with AI' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Plan with AI' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Start session' })).toBeDisabled();
 
   // Validation: empty name and zero duration show text errors.
