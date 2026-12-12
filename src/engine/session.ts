@@ -91,8 +91,8 @@ function openVisit(s: Session, activity: Activity, allottedMs: number, at: numbe
   s.waitReason = null;
 }
 
-function closeVisit(v: Visit, at: number, outcome: NonNullable<Visit['outcome']>): void {
-  v.elapsedMs = outcome === 'completed' ? v.allottedMs : Math.min(v.allottedMs, visitElapsedMs(v, at));
+function closeVisit(v: Visit, at: number, outcome: NonNullable<Visit['outcome']>, early = false): void {
+  v.elapsedMs = outcome === 'completed' && !early ? v.allottedMs : Math.min(v.allottedMs, visitElapsedMs(v, at));
   v.runStartedAt = null;
   // If the clock moved backward, an end time is never earlier than the start.
   v.endedAt = Math.max(at, v.startedAt);
@@ -252,6 +252,19 @@ export function skip(session: Session, ctx: EngineContext): EngineResult {
   if ((s.state !== 'running' && s.state !== 'paused') || !v) return fail('invalid-state');
   closeVisit(v, ctx.now, 'skipped');
   afterActivity(s, ctx.now, 'skipped', ctx);
+  return finish(s, ctx.now);
+}
+
+/**
+ * Mark the current visit as completed early: it counts as completed, with the
+ * actual time spent (not the planned time). Then it moves on like a finish.
+ */
+export function completeEarly(session: Session, ctx: EngineContext): EngineResult {
+  const s = prepare(session, ctx);
+  const v = currentVisit(s);
+  if ((s.state !== 'running' && s.state !== 'paused') || !v) return fail('invalid-state');
+  closeVisit(v, ctx.now, 'completed', true);
+  afterActivity(s, ctx.now, 'finished', ctx);
   return finish(s, ctx.now);
 }
 

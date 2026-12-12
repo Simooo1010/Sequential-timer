@@ -1,6 +1,6 @@
 /** Desktop keyboard shortcuts: pure decision logic (no DOM access), so it can be unit tested. */
 
-export type ShortcutAction = 'toggle-pause' | 'back' | 'skip' | 'new-session' | 'close';
+export type ShortcutAction = 'toggle-pause' | 'back' | 'skip' | 'complete' | 'new-session' | 'close';
 
 export interface KeyInfo {
   key: string;
@@ -37,6 +37,12 @@ export function shortcutFor(k: KeyInfo): ShortcutAction | null {
       const t = k.target;
       if (t && (ACTIVATABLE_TAGS.has(t.tagName.toUpperCase()) || (t.role !== null && ACTIVATABLE_ROLES.has(t.role)))) return null;
       return 'toggle-pause';
+    }
+    case 'Enter': {
+      if (k.repeat) return null;
+      const t = k.target;
+      if (t && (ACTIVATABLE_TAGS.has(t.tagName.toUpperCase()) || (t.role !== null && ACTIVATABLE_ROLES.has(t.role)))) return null;
+      return 'complete';
     }
     case 'ArrowLeft':
       return k.repeat ? null : 'back';

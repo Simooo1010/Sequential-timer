@@ -277,3 +277,16 @@ for (const width of [1300, 900, 390]) {
     expect(fits).toBe(true);
   });
 }
+
+test('Done early marks the activity completed (not skipped) and moves on; Enter does the same', async ({ page }) => {
+  await page.clock.install();
+  await startPlan(page, [['Write', '1', '0'], ['Edit', '1', '0'], ['Read', '1', '0']], 'Automatic');
+  await page.clock.runFor(10_000);
+  await page.getByRole('button', { name: 'Done early' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit' })).toBeVisible();
+  await page.locator('body').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Read' })).toBeVisible();
+  await page.getByRole('button', { name: 'Done early' }).click();
+  await expect(page.getByText('Skipped')).toHaveCount(0);
+});

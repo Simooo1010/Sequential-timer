@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Activity, Session } from '../../domain/schema';
 import { useStorage } from '../../app/StorageContext';
 import { suggestAddMinutes } from './smartAdd';
-import { addTime, back, endEarly, pause, restart, resume, skip, startNext } from '../../engine/session';
+import { addTime, back, completeEarly, endEarly, pause, restart, resume, skip, startNext } from '../../engine/session';
 import { countdownSeconds, type SessionView } from '../../engine/view';
 import { useDocumentTitle } from '../../app/useDocumentTitle';
 import { useWallClock } from '../../app/useWallClock';
@@ -133,6 +133,7 @@ export function SessionScreen() {
         onPause={() => { run(pause); }}
         onResume={() => { run(resume); }}
         onSkip={() => { run(skip); }}
+        onComplete={() => { run(completeEarly); }}
         onBack={() => { run((s, c) => back(s, c)); }}
         onEnd={() => { run(endEarly); }}
         onAdd={(seconds) => { run((s, c) => addTime(s, seconds, c)); }}
@@ -246,7 +247,7 @@ function sessionTitle(view: SessionView, fallback: string): string {
   return view.session.plan.title || fallback;
 }
 
-function FocusView({ view, onPause, onResume, onSkip, onBack, onEnd, onAdd, history }: { view: SessionView; onPause: () => void; onResume: () => void; onSkip: () => void; onBack: () => void; onEnd: () => void; onAdd: (seconds: number) => void; history: readonly Session[] }) {
+function FocusView({ view, onPause, onResume, onSkip, onComplete, onBack, onEnd, onAdd, history }: { view: SessionView; onPause: () => void; onResume: () => void; onSkip: () => void; onComplete: () => void; onBack: () => void; onEnd: () => void; onAdd: (seconds: number) => void; history: readonly Session[] }) {
   const { t } = useTranslation();
   const { language } = usePreferences();
   // Refreshed every second, like the countdown it is added to, so the end time does not drift.
@@ -257,6 +258,7 @@ function FocusView({ view, onPause, onResume, onSkip, onBack, onEnd, onAdd, hist
     'toggle-pause': view.paused ? onResume : onPause,
     back: view.session.currentIndex === 0 ? undefined : onBack,
     skip: onSkip,
+    complete: onComplete,
   });
   const leftMs = sessionRemainingMs(view.session, view.remainingMs);
   const kind = t(view.current.kind === 'work' ? 'ui.session.work' : 'ui.session.break');
@@ -289,6 +291,9 @@ function FocusView({ view, onPause, onResume, onSkip, onBack, onEnd, onAdd, hist
             )}
             <button type="button" className="ibtn ibtn-o ibtn-lg" aria-label={t('ui.session.skip')} onClick={onSkip}>
               <Icon name="skip" />
+            </button>
+            <button type="button" className="ibtn ibtn-o ibtn-lg" aria-label={t('ui.session.completeEarly')} title={t('ui.session.completeEarly')} onClick={onComplete}>
+              <Icon name="check" />
             </button>
             <button type="button" className="btn btn-link" onClick={() => { setConfirmEnd(true); }}>
               {t('ui.session.end')}
