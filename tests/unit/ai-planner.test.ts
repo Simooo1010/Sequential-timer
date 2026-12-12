@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AiError, generatePlan, loadKey, parsePlan, removeKey, saveKey, type KeyStore } from './aiPlanner';
+import { AiError, generatePlan, loadKey, parsePlan, removeKey, saveKey, type KeyStore } from '../../src/features/ai/aiPlanner';
 
 let n = 0;
 const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
@@ -70,7 +70,7 @@ describe('key store', () => {
 
 describe('accountBackend', () => {
   it('seals through the server, stores only the sealed form and maps errors', async () => {
-    const { accountBackend } = await import('./aiPlanner');
+    const { accountBackend } = await import('../../src/features/ai/aiPlanner');
     let stored: string | null = null;
     const port = {
       idToken: () => Promise.resolve('tok'),
@@ -96,8 +96,27 @@ describe('accountBackend', () => {
 
 describe('aiRequest', () => {
   it('keeps the activity limit in step with the schema', async () => {
-    const { MAX_ACTIVITIES } = await import('./aiRequest');
-    const { LIMITS } = await import('../../domain/schema');
+    const { MAX_ACTIVITIES } = await import('../../src/features/ai/aiRequest');
+    const { LIMITS } = await import('../../src/domain/schema');
     expect(MAX_ACTIVITIES).toBe(LIMITS.maxActivities);
+  });
+});
+
+describe('signedInBackend', () => {
+  it('falls back to the device key when the server is not configured', async () => {
+    const { signedInBackend, deviceBackend, AiError: E } = await import('../../src/features/ai/aiPlanner');
+    const m = new Map<string, string>();
+    const store: KeyStore = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
+    const account = {
+      kind: 'account' as const,
+      hasKey: () => Promise.resolve(false),
+      saveKey: () => Promise.reject(new E('server')),
+      removeKey: () => Promise.resolve(),
+      generate: () => Promise.reject(new E('server')),
+    };
+    const b = signedInBackend(account, deviceBackend(store));
+    await b.saveKey('gsk_device');
+    expect(b.kind).toBe('device');
+    expect(await b.hasKey()).toBe(true);
   });
 });

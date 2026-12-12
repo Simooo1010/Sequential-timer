@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AiPlanDialog } from '../ai/AiPlanDialog';
-import { accountBackend, deviceBackend } from '../ai/aiPlanner';
+import { accountBackend, deviceBackend, signedInBackend } from '../ai/aiPlanner';
 import { useAccount } from '../../app/AccountContext';
 import { LIMITS } from '../../domain/schema';
 import { useNavigate, useSearchParams } from 'react-router';
@@ -68,7 +68,7 @@ export function PlanningScreen() {
   const [aiOpen, setAiOpen] = useState(false);
   const account = useAccount();
   const aiService = account.status === 'signed-in' ? account.service : null;
-  const aiBackend = useMemo(() => (aiService ? accountBackend(aiService) : deviceBackend()), [aiService]);
+  const aiBackend = useMemo(() => (aiService ? signedInBackend(accountBackend(aiService), deviceBackend()) : deviceBackend()), [aiService]);
   const [flash, setFlash] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);

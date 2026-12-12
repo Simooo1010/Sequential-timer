@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decryptKey, encryptKey, handlePlan, handleSealKey, verifyIdToken, type ServerEnv } from './aiServer';
+import { decryptKey, encryptKey, handlePlan, handleSealKey, verifyIdToken, type ServerEnv } from '../../src/server/aiServer';
 
 const SECRET = 'x'.repeat(40);
 const PROJECT = 'demo-project';
