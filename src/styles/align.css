@@ -28,6 +28,9 @@
 .wm {
   order: 1;
 }
+.tabs {
+  order: 2;
+}
 .ah-r {
   order: 4;
 }
@@ -220,4 +223,108 @@
   .fv-tape .stage {
     min-height: 360px;
   }
+}
+
+/* ---------- Plan screen: one composition (design board "02 Plan") ---------- */
+.body.center:has(> .plan-w) {
+  max-width: none;
+  align-items: stretch;
+  padding: 28px 40px 32px;
+}
+.plan-w {
+  max-width: none;
+  gap: 24px;
+}
+.plan-top {
+  align-items: flex-end;
+}
+.plan-head {
+  gap: 0;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.plan-head > .lab {
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+/* The design's headline is the session name: the field is the big title. */
+.plan-h1,
+.plan-w .lead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.plan-name {
+  width: 100%;
+}
+.plan-w .inp.inp-title {
+  width: 100%;
+  font-size: clamp(36px, 5vw, 72px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  height: auto;
+}
+.plan-w .inp.inp-title::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+.plan-w .inp.inp-title:focus-visible {
+  outline-offset: 6px;
+}
+.plan-mid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+.plan-sel {
+  flex: 3 1 520px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 24px;
+  border: 2px solid var(--ink);
+  border-radius: 22px;
+  background: var(--surface);
+}
+.plan-sel > .editor {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+.plan-sel-empty {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.plan-mid > .ai-panel {
+  flex: 2 1 340px;
+  min-width: 0;
+  box-sizing: border-box;
+  border-radius: 22px;
+}
+.plan-w .alist {
+  margin-top: 4px;
+}
+@media (max-width: 767px) {
+  .body.center:has(> .plan-w) {
+    padding: var(--space-16) var(--gutter-mobile) 32px;
+  }
+  .plan-sel {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+}
+
+.plan-mid > .ai-panel .small {
+  font-size: 20px;
+  line-height: 1.35;
+  font-weight: 500;
 }
