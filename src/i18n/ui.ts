@@ -237,6 +237,7 @@ export const uiEn = {
   session: {
     title: 'Session',
     untitled: 'Untitled session',
+    alertsNote: 'Keep this screen open: with the phone locked or the browser in the background, alerts may not sound.',
     upcoming: {
       open: 'Edit upcoming activities',
       title: 'Upcoming activities',
@@ -918,6 +919,7 @@ export const uiIt: Widen<typeof uiEn> = {
   session: {
     title: 'Sessione',
     untitled: 'Sessione senza titolo',
+    alertsNote: 'Tieni aperta questa schermata: con il telefono bloccato o il browser in background, gli avvisi potrebbero non suonare.',
     upcoming: {
       open: 'Modifica le prossime attività',
       title: 'Prossime attività',

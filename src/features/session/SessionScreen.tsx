@@ -24,6 +24,7 @@ import { currentRuntime } from '../../platform/runtime';
 import { enterCompact } from '../../platform/compactWindow';
 import { Tape } from '../tape/Tape';
 import { SoundQuick } from '../sounds/SoundQuick';
+import { useWakeLock } from './useWakeLock';
 import { useSessionSound } from '../sounds/useSessionSound';
 import { elapsedFraction, finishedBlocks, sessionBlocks, sessionRemainingMs, type TapeBlockData } from '../tape/tapeModel';
 
@@ -41,6 +42,7 @@ export function SessionScreen() {
   const history = useHistory();
   useDocumentTitle(t('ui.session.title'));
   useSessionSound(view);
+  useWakeLock(view !== null && (view.session.state === 'running' || view.session.state === 'waiting'));
 
   if (state.status === 'loading') {
     return (
@@ -296,6 +298,9 @@ function FocusView({ view, onPause, onResume, onSkip, onComplete, onBack, onEnd,
           </>,
           slot,
         )}
+      <p className="small muted" style={{ margin: 0 }}>
+        {t('ui.session.alertsNote')}
+      </p>
       {(info.progress || info.sessionEnd) && (
         <div className="fv-ctx">
           {info.progress && (
