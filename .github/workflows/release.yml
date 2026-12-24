@@ -5,6 +5,9 @@ name: Windows release (draft)
 # The draft is never published by this workflow: publishing is a manual step by the owner.
 # Free GitHub Actions minutes only. No secrets other than the built-in GITHUB_TOKEN.
 on:
+  # Temporary: lets the first draft build run from this branch before the file exists on main.
+  push:
+    branches: [claude/project-thread-ibvldf]
   workflow_dispatch:
     inputs:
       tag:
@@ -30,7 +33,7 @@ jobs:
         shell: pwsh
         run: |
           $v = (Get-Content package.json | ConvertFrom-Json).version
-          if ("v$v" -ne "${{ inputs.tag }}") { throw "Tag ${{ inputs.tag }} does not match package.json version $v" }
+          if ("v$v" -ne "${{ inputs.tag || 'v0.1.0' }}") { throw "Tag ${{ inputs.tag || 'v0.1.0' }} does not match package.json version $v" }
       - name: Build the NSIS installer
         run: npx tauri build --ci --bundles nsis
       - name: Stable file name and checksum
@@ -76,9 +79,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "${{ inputs.tag }}" 2>$null
+          gh release view "${{ inputs.tag || 'v0.1.0' }}" 2>$null
           if ($LASTEXITCODE -ne 0) {
-            gh release create "${{ inputs.tag }}" --draft --title "Sequential Timer ${{ inputs.tag }} for Windows" --notes "Unsigned Windows installer. Windows SmartScreen may warn: choose More info, then Run anyway. Verify with SHA256SUMS.txt (SHA-256: $env:SHA256)." dist-release/Sequential-timer-setup.exe dist-release/SHA256SUMS.txt
+            gh release create "${{ inputs.tag || 'v0.1.0' }}" --draft --title "Sequential Timer ${{ inputs.tag || 'v0.1.0' }} for Windows" --notes "Unsigned Windows installer. Windows SmartScreen may warn: choose More info, then Run anyway. Verify with SHA256SUMS.txt (SHA-256: $env:SHA256)." dist-release/Sequential-timer-setup.exe dist-release/SHA256SUMS.txt
           } else {
-            gh release upload "${{ inputs.tag }}" dist-release/Sequential-timer-setup.exe dist-release/SHA256SUMS.txt --clobber
+            gh release upload "${{ inputs.tag || 'v0.1.0' }}" dist-release/Sequential-timer-setup.exe dist-release/SHA256SUMS.txt --clobber
           }
