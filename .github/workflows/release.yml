@@ -5,9 +5,6 @@ name: Windows release (draft)
 # The draft is never published by this workflow: publishing is a manual step by the owner.
 # Free GitHub Actions minutes only. No secrets other than the built-in GITHUB_TOKEN.
 on:
-  # Temporary: lets the first draft build run from this branch before the file exists on main.
-  push:
-    branches: [claude/project-thread-ibvldf]
   workflow_dispatch:
     inputs:
       tag:
@@ -34,32 +31,56 @@ jobs:
         run: |
           $v = (Get-Content package.json | ConvertFrom-Json).version
           if ("v$v" -ne "${{ inputs.tag || 'v0.1.0' }}") { throw "Tag ${{ inputs.tag || 'v0.1.0' }} does not match package.json version $v" }
-      - name: Build the NSIS installer
+      # Test build: same app, but the window opens a WebView2 debugging port so the test can drive it.
+      # This installer is only used for the test and is never uploaded.
+      - name: Build the test installer (debug port)
+        shell: pwsh
+        run: |
+          $c = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          $w = $c.app.windows[0]
+          $w | Add-Member -NotePropertyName additionalBrowserArgs -NotePropertyValue '--remote-debugging-port=9222 --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection'
+          @{ app = @{ windows = @($w) } } | ConvertTo-Json -Depth 10 | Out-File -Encoding utf8 e2e.conf.json
+          npx tauri build --ci --bundles nsis --config e2e.conf.json
+          New-Item -ItemType Directory -Force e2e | Out-Null
+          Copy-Item (Get-ChildItem src-tauri/target/release/bundle/nsis -Filter *-setup.exe | Select-Object -First 1).FullName e2e/test-setup.exe
+      - name: Install test build, run the smoke test, uninstall
+        shell: pwsh
+        run: |
+          Start-Process e2e/test-setup.exe -ArgumentList '/S' -Wait
+          $dir = Get-ChildItem "$env:LOCALAPPDATA" -Directory | Where-Object { $_.Name -like 'Step*Clock*' } | Select-Object -First 1
+          $exe = Get-ChildItem $dir.FullName -Filter *.exe | Where-Object { $_.Name -notlike 'uninstall*' } | Select-Object -First 1
+          node tests/desktop/smoke.mjs $exe.FullName
+          if ($LASTEXITCODE -ne 0) { throw "Smoke test failed" }
+          Start-Process (Join-Path $dir.FullName 'uninstall.exe') -ArgumentList '/S' -Wait
+          Start-Sleep 5
+          if (Test-Path $exe.FullName) { throw "Test build still installed after uninstall" }
+          Remove-Item "$env:LOCALAPPDATA\com.simooo1010.stepclock" -Recurse -Force -ErrorAction SilentlyContinue
+      - name: Build the shipping NSIS installer
         run: npx tauri build --ci --bundles nsis
       - name: Stable file name and checksum
         shell: pwsh
         run: |
           $src = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter *-setup.exe | Select-Object -First 1
           New-Item -ItemType Directory -Force dist-release | Out-Null
-          Copy-Item $src.FullName dist-release/Sequential-timer-setup.exe
-          $h = (Get-FileHash dist-release/Sequential-timer-setup.exe -Algorithm SHA256).Hash.ToLower()
-          "$h  Sequential-timer-setup.exe" | Out-File -Encoding ascii dist-release/SHA256SUMS.txt
+          Copy-Item $src.FullName dist-release/Step-Clock-setup.exe
+          $h = (Get-FileHash dist-release/Step-Clock-setup.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  Step-Clock-setup.exe" | Out-File -Encoding ascii dist-release/SHA256SUMS.txt
           Get-Content dist-release/SHA256SUMS.txt
           "SHA256=$h" >> $env:GITHUB_ENV
       - name: Silent install
         shell: pwsh
         run: |
-          $p = Start-Process dist-release/Sequential-timer-setup.exe -ArgumentList '/S' -Wait -PassThru
+          $p = Start-Process dist-release/Step-Clock-setup.exe -ArgumentList '/S' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Installer exit code $($p.ExitCode)" }
-          $dir = Get-ChildItem "$env:LOCALAPPDATA" -Directory | Where-Object { $_.Name -like 'Sequential*timer*' } | Select-Object -First 1
+          $dir = Get-ChildItem "$env:LOCALAPPDATA" -Directory | Where-Object { $_.Name -like 'Step*Clock*' } | Select-Object -First 1
           if (-not $dir) { throw "Install folder not found" }
           Get-ChildItem $dir.FullName | Select-Object Name, Length
           $exe = Get-ChildItem $dir.FullName -Filter *.exe | Where-Object { $_.Name -notlike 'uninstall*' } | Select-Object -First 1
           if (-not $exe) { throw "Installed exe not found" }
           $exe.FullName
           "INSTALLED_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
-      - name: Smoke test the installed app (window, runtime, running session)
-        run: node tests/desktop/smoke.mjs "$env:INSTALLED_EXE"
+      - name: Shipping installer starts and shows a window
+        run: node tests/desktop/smoke.mjs "$env:INSTALLED_EXE" --window-only
       - name: Silent uninstall
         shell: pwsh
         run: |
@@ -81,7 +102,7 @@ jobs:
         run: |
           gh release view "${{ inputs.tag || 'v0.1.0' }}" 2>$null
           if ($LASTEXITCODE -ne 0) {
-            gh release create "${{ inputs.tag || 'v0.1.0' }}" --draft --title "Sequential Timer ${{ inputs.tag || 'v0.1.0' }} for Windows" --notes "Unsigned Windows installer. Windows SmartScreen may warn: choose More info, then Run anyway. Verify with SHA256SUMS.txt (SHA-256: $env:SHA256)." dist-release/Sequential-timer-setup.exe dist-release/SHA256SUMS.txt
+            gh release create "${{ inputs.tag || 'v0.1.0' }}" --draft --title "Step Clock ${{ inputs.tag || 'v0.1.0' }} for Windows" --notes "Unsigned Windows installer. Windows SmartScreen may warn: choose More info, then Run anyway. Verify with SHA256SUMS.txt (SHA-256: $env:SHA256)." dist-release/Step-Clock-setup.exe dist-release/SHA256SUMS.txt
           } else {
-            gh release upload "${{ inputs.tag || 'v0.1.0' }}" dist-release/Sequential-timer-setup.exe dist-release/SHA256SUMS.txt --clobber
+            gh release upload "${{ inputs.tag || 'v0.1.0' }}" dist-release/Step-Clock-setup.exe dist-release/SHA256SUMS.txt --clobber
           }
