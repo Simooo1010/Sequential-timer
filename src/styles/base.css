@@ -2643,3 +2643,19 @@ textarea.inp {
 .app:has(.mini) main {
   padding-bottom: 110px;
 }
+
+/* Phones: a narrow break block must not wrap its label one letter per line, and the
+   floating navigation pill must not cover the tape or the controls. */
+.tb-word {
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 100%;
+}
+.tb {
+  min-width: 0;
+}
+@media (max-width: 767px) {
+  .fv {
+    padding-bottom: 88px;
+  }
+}
