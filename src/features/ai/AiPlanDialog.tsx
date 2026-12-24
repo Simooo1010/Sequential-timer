@@ -183,6 +183,7 @@ export function AiPlanDialog({
               />
               <div className="hint">{t('ui.planning.ai.modelHint')}</div>
             </div>
+            {info.id === 'gemini' && backend.kind === 'device' && <p className="small muted">{t('ui.planning.ai.geminiBrowserNote')}</p>}
           </>
         )}
 
