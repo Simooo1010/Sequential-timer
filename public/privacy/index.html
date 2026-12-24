@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Privacy · Sequential timer</title>
+<link rel="stylesheet" href="/legal.css">
+</head>
+<body><main>
+<nav><a href="/">Sequential timer</a><a href="#it">Italiano</a><a href="#en">English</a><a href="/terms/">Termini / Terms</a></nav>
+
+<section id="it" lang="it">
+<h1>Informativa sulla privacy</h1>
+<p class="draft"><strong>BOZZA da revisionare.</strong> Questo testo descrive cosa fa il codice oggi. Non è consulenza legale: va verificato da un professionista prima del lancio pubblico. Ultimo aggiornamento: 24 dicembre 2026.</p>
+
+<h2>Chi è il titolare</h2>
+<p>Titolare del trattamento: Simone di Raimondo. Contatto per la privacy: <a href="mailto:s01237586@gmail.com">s01237586@gmail.com</a>.</p>
+
+<h2>Due modi di usare l'app</h2>
+<p><strong>Senza account (ospite).</strong> I tuoi piani e la cronologia restano solo su questo dispositivo, nel database del browser (IndexedDB). Non li riceviamo.</p>
+<p><strong>Con account.</strong> Se crei un account, i tuoi piani e le tue sessioni vengono copiati nel cloud per sincronizzarli tra i dispositivi.</p>
+
+<h2>Quali dati trattiamo</h2>
+<table>
+<tr><th>Dato</th><th>Perché</th><th>Dove</th></tr>
+<tr><td>Email e password (la password è conservata solo come hash da Firebase Authentication). Con "Continua con Google": email e identificativo Google.</td><td>Accesso all'account, verifica email, recupero password.</td><td>Google Firebase Authentication</td></tr>
+<tr><td>Piani (sequenze) e sessioni completate, con un identificativo casuale del dispositivo.</td><td>Sincronizzazione tra dispositivi.</td><td>Google Cloud Firestore, sotto il tuo identificativo utente. Solo tu puoi leggerli (regole di sicurezza).</td></tr>
+<tr><td>Chiave Groq (facoltativa), cifrata dal nostro server con AES-256-GCM e legata al tuo utente.</td><td>Funzione AI.</td><td>Firestore (solo testo cifrato). Senza account resta in chiaro nel browser di questo dispositivo.</td></tr>
+<tr><td>Testo che scrivi nel pannello AI.</td><td>Generare un piano. Viene inviato solo quando premi il pulsante.</td><td>Passa dal nostro server a Groq con la tua chiave. Non lo salviamo.</td></tr>
+<tr><td>Dati tecnici di richiesta (indirizzo IP, browser, data).</td><td>Funzionamento e sicurezza dell'hosting.</td><td>Vercel (log del server).</td></tr>
+</table>
+
+<h2>Cookie e archiviazione nel browser</h2>
+<p>L'app non usa cookie di profilazione né pubblicità e, oggi, non misura le visite. Usa solo archiviazione tecnica, necessaria al servizio richiesto: IndexedDB (i tuoi dati), localStorage (preferenze come lingua, tema, suoni e la chiave AI in modalità ospite), sessionStorage (posizione della mini finestra) e l'archiviazione di Firebase Authentication per restare connesso. Per questo non mostriamo un banner di consenso. Se in futuro aggiungeremo strumenti di misura, questa pagina sarà aggiornata.</p>
+
+<h2>Fornitori (responsabili del trattamento)</h2>
+<p>Google (Firebase Authentication, Firestore, accesso con Google), Vercel (hosting e funzioni) e Groq (solo se usi la funzione AI, con la tua chiave). Le funzioni del nostro server girano nella regione Vercel di Washington D.C. (Stati Uniti, iad1). Quindi i dati possono essere trattati fuori dallo Spazio Economico Europeo. I fornitori dichiarano di usare i meccanismi di trasferimento previsti dal GDPR. Il database Firestore è ospitato da Google in una località scelta nel progetto Firebase; ogni fornitore tratta i dati secondo i propri accordi sul trattamento dei dati.</p>
+
+<h2>Base giuridica e conservazione</h2>
+<p>Esecuzione del servizio che chiedi (account e sincronizzazione) e legittimo interesse alla sicurezza. I dati dell'account restano finché non lo elimini. I log tecnici di Vercel sono conservati per il periodo breve previsto dal piano di hosting, senza uso per profilazione.</p>
+
+<h2>I tuoi diritti</h2>
+<p>Puoi esportare i tuoi dati (backup) e cancellare l'account dall'app: la cancellazione elimina i record nel cloud, la chiave AI cifrata e l'identità di accesso. Puoi inoltre chiedere accesso, rettifica, limitazione, opposizione e reclamo al Garante per la protezione dei dati personali scrivendo a <a href="mailto:s01237586@gmail.com">s01237586@gmail.com</a>.</p>
+
+<h2>Minori</h2>
+<p>Per creare un account serve avere almeno 14 anni, o l'età più alta richiesta dal tuo paese (alcuni paesi europei chiedono 15 o 16 anni). Sotto questa età usa l'app solo senza account (come ospite) o con il consenso di un genitore.</p>
+</section>
+
+<hr>
+
+<section id="en" lang="en">
+<h1>Privacy notice</h1>
+<p class="draft"><strong>DRAFT for review.</strong> This text describes what the code does today. It is not legal advice and must be checked by a professional before a public launch. Last updated: 24 December 2026.</p>
+
+<h2>Who is responsible</h2>
+<p>Data controller: Simone di Raimondo. Privacy contact: <a href="mailto:s01237586@gmail.com">s01237586@gmail.com</a>.</p>
+
+<h2>Two ways to use the app</h2>
+<p><strong>Without an account (guest).</strong> Your plans and history stay only on this device, in the browser database (IndexedDB). We do not receive them.</p>
+<p><strong>With an account.</strong> If you create an account, your plans and sessions are copied to the cloud to sync across devices.</p>
+
+<h2>What data we process</h2>
+<table>
+<tr><th>Data</th><th>Why</th><th>Where</th></tr>
+<tr><td>Email and password (the password is kept only as a hash by Firebase Authentication). With "Continue with Google": email and Google identifier.</td><td>Sign-in, email verification, password reset.</td><td>Google Firebase Authentication</td></tr>
+<tr><td>Plans (sequences) and finished sessions, with a random device identifier.</td><td>Sync between devices.</td><td>Google Cloud Firestore, under your user ID. Only you can read them (security rules).</td></tr>
+<tr><td>Groq key (optional), encrypted by our server with AES-256-GCM and bound to your user.</td><td>AI feature.</td><td>Firestore (ciphertext only). Without an account it stays in plain text in this device's browser.</td></tr>
+<tr><td>Text you type in the AI panel.</td><td>To generate a plan. Sent only when you press the button.</td><td>Goes through our server to Groq with your key. We do not store it.</td></tr>
+<tr><td>Technical request data (IP address, browser, time).</td><td>Hosting operation and security.</td><td>Vercel (server logs).</td></tr>
+</table>
+
+<h2>Cookies and browser storage</h2>
+<p>The app uses no profiling or advertising cookies and, today, does not measure visits. It uses only technical storage that is needed for the service you asked for: IndexedDB (your data), localStorage (preferences such as language, theme, sounds, and the AI key in guest mode), sessionStorage (mini window position) and Firebase Authentication storage to keep you signed in. For this reason we show no consent banner. If we add measurement tools later, this page will be updated.</p>
+
+<h2>Providers (processors)</h2>
+<p>Google (Firebase Authentication, Firestore, Google sign-in), Vercel (hosting and functions) and Groq (only if you use the AI feature, with your key). Our server functions run in the Vercel region of Washington D.C. (United States, iad1). So data may be processed outside the European Economic Area. The providers state that they rely on GDPR transfer mechanisms. The Firestore database is hosted by Google in a location chosen in the Firebase project; each provider processes data under its own data processing terms.</p>
+
+<h2>Legal basis and retention</h2>
+<p>Performance of the service you request (account and sync) and legitimate interest in security. Account data is kept until you delete the account. Vercel technical logs are kept for the short period set by the hosting plan, and are not used for profiling.</p>
+
+<h2>Your rights</h2>
+<p>You can export your data (backup) and delete your account in the app: deletion removes the cloud records, the encrypted AI key and the sign-in identity. You may also ask for access, rectification, restriction, objection, and lodge a complaint with your data protection authority, by writing to <a href="mailto:s01237586@gmail.com">s01237586@gmail.com</a>.</p>
+
+<h2>Children</h2>
+<p>To create an account you must be at least 14, or the higher age your country requires (some European countries set 15 or 16). Below that age, use the app only without an account (as a guest) or with a parent's consent.</p>
+</section>
+</main></body></html>

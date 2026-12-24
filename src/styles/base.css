@@ -2464,8 +2464,7 @@ textarea.inp {
     transform: translateX(-50%);
   }
   /* Editors open as a bottom sheet on phones (spec: inspector as a bottom sheet). */
-  .alist-editor > .editor,
-  .plan-new > .editor {
+  .plan-sel > .editor {
     position: fixed;
     left: 0;
     right: 0;
@@ -2642,4 +2641,20 @@ textarea.inp {
 /* Keep room under the page content so the mini player never covers the last controls. */
 .app:has(.mini) main {
   padding-bottom: 110px;
+}
+
+/* Phones: a narrow break block must not wrap its label one letter per line, and the
+   floating navigation pill must not cover the tape or the controls. */
+.tb-word {
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 100%;
+}
+.tb {
+  min-width: 0;
+}
+@media (max-width: 767px) {
+  .fv {
+    padding-bottom: 88px;
+  }
 }

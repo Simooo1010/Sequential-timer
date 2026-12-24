@@ -32,6 +32,7 @@ import {
   replaceStep,
   restoreStep,
 } from './planModel';
+import { ShareButton } from '../starter/ShareButton';
 import { SaveSequenceDialog } from './SaveSequenceDialog';
 
 const AUTOSAVE_DELAY_MS = 400;
@@ -270,16 +271,38 @@ export function PlanningScreen() {
   };
 
 
+  const selectedIndex = editing && editing !== 'new' ? draft.activities.findIndex((x) => x.id === editing) : -1;
+  const selectedStep = selectedIndex >= 0 ? draft.activities[selectedIndex] : undefined;
+
   return (
     <div className="body center">
       <div className="plan-w">
         <div className="plan-top">
           <div className="stack plan-head">
             <p className="lab">{t('ui.planning.eyebrow')}</p>
-            <h1 className="h1" id={titleId}>
+            <h1 className="h1 plan-h1" id={titleId}>
               {t('ui.planning.title')}
             </h1>
-            <p className="lead">{t('ui.planning.lead')}</p>
+            <div className="fld plan-name">
+              <label className="lbl visually-hidden" htmlFor={`${titleId}-name`}>
+                {t('ui.planning.planTitle')}
+              </label>
+              <input
+                id={`${titleId}-name`}
+                className="inp inp-title"
+                value={draft.title}
+                maxLength={120}
+                placeholder={t('ui.planning.planTitlePlaceholder')}
+                aria-describedby={`${titleId}-name-hint`}
+                onChange={(e) => {
+                  change({ ...draft, title: e.target.value, updatedAt: now() });
+                }}
+              />
+              <div className="hint visually-hidden" id={`${titleId}-name-hint`}>
+                {t('ui.planning.planTitleHint')}
+              </div>
+            </div>
+            <p className="lead visually-hidden">{t('ui.planning.lead')}</p>
           </div>
           <div className="plan-totals" aria-live="off">
             <div>
@@ -301,25 +324,6 @@ export function PlanningScreen() {
             <p>{loaded.notice}</p>
           </div>
         )}
-
-        <div className="fld">
-          <label className="lbl" htmlFor={`${titleId}-name`}>
-            {t('ui.planning.planTitle')}
-          </label>
-          <input
-            id={`${titleId}-name`}
-            className="inp inp-title"
-            value={draft.title}
-            maxLength={120}
-            aria-describedby={`${titleId}-name-hint`}
-            onChange={(e) => {
-              change({ ...draft, title: e.target.value, updatedAt: now() });
-            }}
-          />
-          <div className="hint" id={`${titleId}-name-hint`}>
-            {t('ui.planning.planTitleHint')}
-          </div>
-        </div>
 
         {draft.activities.length === 0 && editing !== 'new' && <p className="empty ghost-block">{t('ui.planning.empty')}</p>}
 
@@ -349,26 +353,72 @@ export function PlanningScreen() {
         )}
         {draft.activities.length > 0 && <p className="small muted plan-hint">{t('ui.planning.tapeHint')}</p>}
 
+        <div className="plan-mid">
+          <section className="plan-sel" aria-label={t('ui.planning.selected')}>
+            {editing === 'new' ? (
+              <ActivityEditor
+                activity={null}
+                newId={newId}
+                position={(insertAt ?? draft.activities.length) + 1}
+                count={draft.activities.length + 1}
+                onCancel={() => {
+                  setEditing(null);
+                  setInsertAt(null);
+                  addButtonRef.current?.focus();
+                }}
+                onSave={(created) => {
+                  const position = insertAt ?? draft.activities.length;
+                  change(insertAt === null ? addStep(draft, created, now()) : insertStep(draft, created, insertAt, now()));
+                  setEditing(null);
+                  setInsertAt(null);
+                  setAnnouncement(t('ui.planning.added', { name: label(created), position: position + 1 }));
+                  addButtonRef.current?.focus();
+                }}
+              />
+            ) : selectedStep ? (
+              <ActivityEditor
+                key={selectedStep.id}
+                activity={selectedStep}
+                newId={newId}
+                position={selectedIndex + 1}
+                count={draft.activities.length}
+                onCancel={() => {
+                  setEditing(null);
+                }}
+                onSave={(updated) => {
+                  change(replaceStep(draft, updated, now()));
+                  setEditing(null);
+                }}
+              />
+            ) : (
+              <p className="plan-sel-empty">{t('ui.planning.selectHint')}</p>
+            )}
+          </section>
+        <div className="ai-panel">
+          <p className="lab">{t('ui.planning.ai.label')}</p>
+          <p className="small" id={`${titleId}-ai`}>
+            {t('ui.planning.ai.intro')}
+          </p>
+          <div>
+            <button
+              type="button"
+              className="btn btn-ghost sm"
+              aria-describedby={`${titleId}-ai`}
+              onClick={() => {
+                setAiOpen(true);
+              }}
+            >
+              <Icon name="spark" />
+              {t('ui.planning.ai.button')}
+            </button>
+          </div>
+        </div>
+
+        </div>
+
         {draft.activities.length > 0 && (
           <ol className="alist" aria-label={t('ui.planning.listLabel')}>
-            {draft.activities.map((a, i) =>
-              editing === a.id ? (
-                <li key={a.id} className="alist-editor">
-                  <ActivityEditor
-                    activity={a}
-                    newId={newId}
-                    position={i + 1}
-                    count={draft.activities.length}
-                    onCancel={() => {
-                      setEditing(null);
-                    }}
-                    onSave={(updated) => {
-                      change(replaceStep(draft, updated, now()));
-                      setEditing(null);
-                    }}
-                  />
-                </li>
-              ) : (
+            {draft.activities.map((a, i) => (
                 <li key={a.id} className={`arow${a.kind === 'break' ? ' is-break' : ''}`}>
                   <span className="num" aria-hidden="true">
                     {String(i + 1).padStart(2, '0')}
@@ -440,8 +490,7 @@ export function PlanningScreen() {
                     </button>
                   </div>
                 </li>
-              ),
-            )}
+            ))}
           </ol>
         )}
 
@@ -449,54 +498,30 @@ export function PlanningScreen() {
           {announcement}
         </div>
 
-        {editing === 'new' ? (
-          <div className="plan-new">
-          <ActivityEditor
-            activity={null}
-            newId={newId}
-            position={(insertAt ?? draft.activities.length) + 1}
-            count={draft.activities.length + 1}
-            onCancel={() => {
-              setEditing(null);
-              setInsertAt(null);
-              addButtonRef.current?.focus();
-            }}
-            onSave={(created) => {
-              const position = insertAt ?? draft.activities.length;
-              change(insertAt === null ? addStep(draft, created, now()) : insertStep(draft, created, insertAt, now()));
-              setEditing(null);
-              setInsertAt(null);
-              setAnnouncement(t('ui.planning.added', { name: label(created), position: position + 1 }));
-              addButtonRef.current?.focus();
-            }}
-          />
-          </div>
-        ) : (
-          <>
-            {!canAddStep(draft) && (
-              <div className="ban warn" role="status">
-                <Icon name="info" />
-                <div>
-                  <p className="h3">{t('ui.planning.full')}</p>
-                  <p className="small">{t('ui.planning.fullBody')}</p>
-                </div>
+        <div className="plan-add">
+          {!canAddStep(draft) && (
+            <div className="ban warn" role="status">
+              <Icon name="info" />
+              <div>
+                <p className="h3">{t('ui.planning.full')}</p>
+                <p className="small">{t('ui.planning.fullBody')}</p>
               </div>
-            )}
-            <button
-              ref={addButtonRef}
-              type="button"
-              className="btn btn-ghost block"
-              disabled={!canAddStep(draft)}
-              onClick={() => {
-                setInsertAt(null);
-                setEditing('new');
-              }}
-            >
-              <Icon name="plus" />
-              {t('ui.planning.addStep')}
-            </button>
-          </>
-        )}
+            </div>
+          )}
+          <button
+            ref={addButtonRef}
+            type="button"
+            className="btn btn-ghost block"
+            disabled={!canAddStep(draft) || editing === 'new'}
+            onClick={() => {
+              setInsertAt(null);
+              setEditing('new');
+            }}
+          >
+            <Icon name="plus" />
+            {t('ui.planning.addStep')}
+          </button>
+        </div>
 
         <div className="totals">
           <span>
@@ -533,26 +558,6 @@ export function PlanningScreen() {
           </p>
         </div>
 
-        <div className="ai-panel">
-          <p className="lab">{t('ui.planning.ai.label')}</p>
-          <p className="small" id={`${titleId}-ai`}>
-            {t('ui.planning.ai.intro')}
-          </p>
-          <div>
-            <button
-              type="button"
-              className="btn btn-ghost sm"
-              aria-describedby={`${titleId}-ai`}
-              onClick={() => {
-                setAiOpen(true);
-              }}
-            >
-              <Icon name="spark" />
-              {t('ui.planning.ai.button')}
-            </button>
-          </div>
-        </div>
-
         {flash && (
           <p className="small" role="status">
             {flash}
@@ -576,6 +581,7 @@ export function PlanningScreen() {
             >
               {t('ui.planning.saveSequence.button')}
             </button>
+            <ShareButton draft={draft} disabled={!startable} />
             <button
               type="button"
               className="btn btn-primary"

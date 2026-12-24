@@ -1,0 +1,87 @@
+name: Windows release (draft)
+
+# Builds the UNSIGNED Windows installer, proves that it installs, starts and runs a session
+# on a clean Windows runner, then attaches it to a DRAFT GitHub Release.
+# The draft is never published by this workflow: publishing is a manual step by the owner.
+# Free GitHub Actions minutes only. No secrets other than the built-in GITHUB_TOKEN.
+on:
+  # Temporary: lets the first draft build run from this branch before the file exists on main.
+  push:
+    branches: [claude/project-thread-ibvldf]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to create as a draft (for example v0.1.0). Must match package.json version.
+        required: true
+        default: v0.1.0
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Check the tag matches package.json
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          if ("v$v" -ne "${{ inputs.tag || 'v0.1.0' }}") { throw "Tag ${{ inputs.tag || 'v0.1.0' }} does not match package.json version $v" }
+      - name: Build the NSIS installer
+        run: npx tauri build --ci --bundles nsis
+      - name: Stable file name and checksum
+        shell: pwsh
+        run: |
+          $src = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter *-setup.exe | Select-Object -First 1
+          New-Item -ItemType Directory -Force dist-release | Out-Null
+          Copy-Item $src.FullName dist-release/Sequential-timer-setup.exe
+          $h = (Get-FileHash dist-release/Sequential-timer-setup.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  Sequential-timer-setup.exe" | Out-File -Encoding ascii dist-release/SHA256SUMS.txt
+          Get-Content dist-release/SHA256SUMS.txt
+          "SHA256=$h" >> $env:GITHUB_ENV
+      - name: Silent install
+        shell: pwsh
+        run: |
+          $p = Start-Process dist-release/Sequential-timer-setup.exe -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer exit code $($p.ExitCode)" }
+          $dir = Get-ChildItem "$env:LOCALAPPDATA" -Directory | Where-Object { $_.Name -like 'Sequential*timer*' } | Select-Object -First 1
+          if (-not $dir) { throw "Install folder not found" }
+          Get-ChildItem $dir.FullName | Select-Object Name, Length
+          $exe = Get-ChildItem $dir.FullName -Filter *.exe | Where-Object { $_.Name -notlike 'uninstall*' } | Select-Object -First 1
+          if (-not $exe) { throw "Installed exe not found" }
+          $exe.FullName
+          "INSTALLED_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
+      - name: Smoke test the installed app (window, runtime, running session)
+        run: node tests/desktop/smoke.mjs "$env:INSTALLED_EXE"
+      - name: Silent uninstall
+        shell: pwsh
+        run: |
+          $dir = Split-Path $env:INSTALLED_EXE
+          $un = Get-ChildItem $dir -Filter "uninstall*.exe" | Select-Object -First 1
+          if (-not $un) { throw "Uninstaller not found" }
+          Start-Process $un.FullName -ArgumentList '/S' -Wait
+          Start-Sleep 5
+          if (Test-Path $env:INSTALLED_EXE) { throw "App still installed after uninstall" }
+          "Uninstalled cleanly"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: dist-release/*
+      - name: Create or update the DRAFT release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "${{ inputs.tag || 'v0.1.0' }}" 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create "${{ inputs.tag || 'v0.1.0' }}" --draft --title "Sequential Timer ${{ inputs.tag || 'v0.1.0' }} for Windows" --notes "Unsigned Windows installer. Windows SmartScreen may warn: choose More info, then Run anyway. Verify with SHA256SUMS.txt (SHA-256: $env:SHA256)." dist-release/Sequential-timer-setup.exe dist-release/SHA256SUMS.txt
+          } else {
+            gh release upload "${{ inputs.tag || 'v0.1.0' }}" dist-release/Sequential-timer-setup.exe dist-release/SHA256SUMS.txt --clobber
+          }

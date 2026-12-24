@@ -246,6 +246,11 @@ function SignInForm({ service }: { service: AccountService }) {
             {t(`ui.account.form.${mode}.submit`)}
           </button>
         </div>
+        {mode === 'sign-up' && currentRuntime() !== 'tauri' && (
+          <p className="small muted">
+            <a href="/privacy/">{t('ui.settings.about.privacy')}</a> · <a href="/terms/">{t('ui.settings.about.terms')}</a>
+          </p>
+        )}
       </form>
       {googleAvailable() && mode !== 'reset' && (
         <div className="stack">

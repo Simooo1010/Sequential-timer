@@ -30,5 +30,12 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/welcome",
+      "destination": "/welcome/",
+      "permanent": false
+    }
   ]
 }

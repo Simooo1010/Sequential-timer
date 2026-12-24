@@ -98,3 +98,15 @@ describe('handlers', () => {
     expect(JSON.parse(provider?.init?.body as string)).toMatchObject({ model: 'openai/gpt-oss-120b' });
   });
 });
+
+describe('rate limit', () => {
+  it('allows 20 requests a minute per user, then answers 429', async () => {
+    const { checkRate, resetRateLimit, HttpError } = await import('../../src/server/aiServer');
+    resetRateLimit();
+    for (let i = 0; i < 20; i++) checkRate('u1', 1000);
+    expect(() => { checkRate('u1', 2000); }).toThrow(HttpError);
+    expect(() => { checkRate('u2', 2000); }).not.toThrow();
+    expect(() => { checkRate('u1', 62_000); }).not.toThrow();
+    resetRateLimit();
+  });
+});

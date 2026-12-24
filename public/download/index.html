@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Download Sequential Timer for Windows</title>
+<meta name="description" content="The same timer as the website, as a program on your PC. It works offline and can show a small always-on-top window.">
+<link rel="canonical" href="https://sequential-timer-simone-dr-s-projects.vercel.app/download/">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/welcome/welcome.css">
+<script src="/download/download.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="logo" href="/welcome/"><i></i><i></i><i></i><span>sequential</span></a>
+  <nav><a class="hide" lang="it" href="/download/it/">Italiano</a><a class="btn small" href="/">Open the timer</a></nav>
+</header>
+<main>
+<div class="hero">
+  <h1>Get the Windows app</h1>
+  <p class="lead">The same timer as the website, as a program on your PC. It works offline and can show a small always-on-top window.</p>
+  <div id="soon"><div class="card"><h3>The Windows installer is not public yet</h3><p>We are finishing the first release. Until then you can use the timer in your browser and install it as an app from the browser menu (Chrome and Edge: Install; Safari on iPhone: Add to Home Screen).</p></div><div class="cta"><a class="btn" href="/">Open the timer</a></div></div>
+  <div id="ready" hidden><div class="cta"><a class="btn" href="https://github.com/Simooo1010/Sequential-timer/releases/latest/download/Sequential-timer-setup.exe" rel="noopener">Download for Windows (.exe)</a></div><p class="note">Version <span id="ver"></span><br>SHA-256 checksum: <code id="sha"></code></p></div>
+</div>
+<section><div class="grid"><div class="card"><h3>Windows may show a blue warning</h3><p>The installer is not code-signed yet, because signing certificates cost money and this project is free. Windows SmartScreen may say &ldquo;Windows protected your PC&rdquo;. Choose <b>More info</b>, then <b>Run anyway</b>, only if you downloaded the file from this page. You can check the file: in PowerShell run <code>Get-FileHash Sequential-timer-setup.exe</code> and compare the result with the checksum above.</p></div><div class="card"><h3>Mac, Linux, iPhone and Android</h3><p>There is no desktop installer for these yet. Open the timer in your browser and install it from the browser menu, or add it to your home screen.</p></div></div></section>
+</main>
+<footer><span>Sequential Timer</span><span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/welcome/">Home</a></span></footer>
+</div>
+</body>
+</html>
