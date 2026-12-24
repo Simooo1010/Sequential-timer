@@ -1,8 +1,9 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Sequential timer",
+  "productName": "Step Clock",
+  "mainBinaryName": "step-clock",
   "version": "../package.json",
-  "identifier": "com.simooo1010.sequentialtimer",
+  "identifier": "com.simooo1010.stepclock",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
@@ -13,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Sequential timer",
+        "title": "Step Clock",
         "width": 1200,
         "height": 760,
         "minWidth": 360,

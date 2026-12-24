@@ -2,8 +2,8 @@
 
 ## What is automated
 - Workflow `Windows release (draft)` (`.github/workflows/release.yml`) builds the unsigned NSIS installer, installs it silently on a clean Windows runner, starts it, attaches Playwright over WebView2 remote debugging, checks the window and Tauri runtime, runs a 1-minute session, checks Settings, then uninstalls silently.
-- It creates a **draft** GitHub Release with `Sequential-timer-setup.exe` and `SHA256SUMS.txt`. The file name never changes, so this address is stable after publishing:
-  `https://github.com/Simooo1010/Sequential-timer/releases/latest/download/Sequential-timer-setup.exe`
+- It creates a **draft** GitHub Release with `Step-Clock-setup.exe` and `SHA256SUMS.txt`. The file name never changes, so this address is stable after publishing:
+  `https://github.com/Simooo1010/Sequential-timer/releases/latest/download/Step-Clock-setup.exe`
 - The `push` trigger on the feature branch is temporary. After merge, run the workflow from the Actions tab (`workflow_dispatch`, tag must match `package.json`).
 
 ## What needs a person on a real PC
@@ -20,3 +20,8 @@ SmartScreen prompt wording, sounds and notifications in WebView2, the always-on-
 | Microsoft Store (MSIX) | Free account, no fee | Ship an MSIX; Store signs it. Tauri 2 does not produce MSIX out of the box, so extra work | Later |
 | Certum open-source certificate | From about 25 EUR | Licence, identity check | Not free |
 | Reputation | Free | Many downloads over time | Warning fades slowly |
+
+## Name and app identifier (decided 2026-12-24)
+- Product name **Step Clock**, binary `step-clock.exe`, installer `Step-Clock-setup.exe`, window title "Step Clock". All in `src-tauri/tauri.conf.json`; the release workflow and download pages only repeat the installer file name.
+- Identifier `com.simooo1010.stepclock`, chosen before the first public release. It names the data folder (`%LOCALAPPDATA%\com.simooo1010.stepclock`) and the install identity, so **never change it after release**: people would lose saved plans and get a second copy of the app. The old personal build (`com.simooo1010.sequentialtimer`) is a separate app with separate data: export from it first (Settings, Data).
+- A later display-name change only needs `productName` and `title`; keep `identifier` and `mainBinaryName`-based update paths as they are.

@@ -6,7 +6,9 @@ import { spawn } from 'node:child_process';
 import { chromium, expect } from '@playwright/test';
 
 const exe = process.argv[2];
-if (!exe) throw new Error('Usage: node tests/desktop/smoke.mjs <installed exe>');
+// --window-only: for the real (shipping) installer, which has no debugging port: only prove that the window opens.
+const windowOnly = process.argv.includes('--window-only');
+if (!exe) throw new Error('Usage: node tests/desktop/smoke.mjs <installed exe> [--window-only]');
 const port = 9222;
 
 const app = spawn(exe, [], {
