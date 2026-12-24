@@ -31,6 +31,15 @@ jobs:
         run: |
           $v = (Get-Content package.json | ConvertFrom-Json).version
           if ("v$v" -ne "${{ inputs.tag || 'v0.1.0' }}") { throw "Tag ${{ inputs.tag || 'v0.1.0' }} does not match package.json version $v" }
+      - name: Refuse to touch a published release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ inputs.tag || 'v0.1.0' }}"
+          if gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null | grep -q false; then
+            echo "Release $tag is already public: this workflow only writes to draft releases."; exit 1
+          fi
       # Test build: same app, but the window opens a WebView2 debugging port so the test can drive it.
       # This installer is only used for the test and is never uploaded.
       - name: Build the test installer (debug port)
@@ -43,17 +52,45 @@ jobs:
           npx tauri build --ci --bundles nsis --config e2e.conf.json
           New-Item -ItemType Directory -Force e2e | Out-Null
           Copy-Item (Get-ChildItem src-tauri/target/release/bundle/nsis -Filter *-setup.exe | Select-Object -First 1).FullName e2e/test-setup.exe
-      - name: Install test build, run the smoke test, uninstall
+      # Old test build: the same source labelled as the previous version, so that the upgrade can be tested.
+      - name: Build the old-version test installer (0.1.0 label, debug port)
         shell: pwsh
         run: |
-          Start-Process e2e/test-setup.exe -ArgumentList '/S' -Wait
-          $dir = Get-ChildItem "$env:LOCALAPPDATA" -Directory | Where-Object { $_.Name -like 'Step*Clock*' } | Select-Object -First 1
-          $exe = Get-ChildItem $dir.FullName -Filter *.exe | Where-Object { $_.Name -notlike 'uninstall*' } | Select-Object -First 1
-          node tests/desktop/smoke.mjs $exe.FullName
+          (Get-Content package.json -Raw) -replace '"version": "[0-9.]+"', '"version": "0.1.0"' | Set-Content package.json -NoNewline
+          npx tauri build --ci --bundles nsis --config e2e.conf.json
+          Copy-Item (Get-ChildItem src-tauri/target/release/bundle/nsis -Filter *-setup.exe | Select-Object -First 1).FullName e2e/old-setup.exe
+          git checkout package.json
+      - name: Upgrade test (old version, save data, install new over it, check data and version)
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          function Install-Test($file) {
+            $p = Start-Process $file -ArgumentList '/S' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Installer $file exit code $($p.ExitCode)" }
+            $dir = Get-ChildItem "$env:LOCALAPPDATA" -Directory | Where-Object { $_.Name -like 'Step*Clock*' } | Select-Object -First 1
+            return Get-ChildItem $dir.FullName -Filter *.exe | Where-Object { $_.Name -notlike 'uninstall*' } | Select-Object -First 1
+          }
+          function Stop-App { Get-Process step-clock -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3 }
+          $old = Install-Test e2e/old-setup.exe
+          node tests/desktop/upgrade.mjs seed $old.FullName 0.1.0
+          if ($LASTEXITCODE -ne 0) { throw "Seeding the old version failed" }
+          Stop-App
+          $new = Install-Test e2e/test-setup.exe
+          if ($new.FullName -ne $old.FullName) { throw "The new version did not install over the old one: $($old.FullName) vs $($new.FullName)" }
+          node tests/desktop/upgrade.mjs verify $new.FullName $v
+          if ($LASTEXITCODE -ne 0) { throw "Data or version check after the upgrade failed" }
+          Stop-App
+          "UPGRADE_EXE=$($new.FullName)" >> $env:GITHUB_ENV
+      - name: Smoke test the upgraded app (window, runtime, session), then uninstall
+        shell: pwsh
+        run: |
+          node tests/desktop/smoke.mjs $env:UPGRADE_EXE
           if ($LASTEXITCODE -ne 0) { throw "Smoke test failed" }
-          Start-Process (Join-Path $dir.FullName 'uninstall.exe') -ArgumentList '/S' -Wait
+          Get-Process step-clock -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3
+          $dir = Split-Path $env:UPGRADE_EXE
+          Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
           Start-Sleep 5
-          if (Test-Path $exe.FullName) { throw "Test build still installed after uninstall" }
+          if (Test-Path $env:UPGRADE_EXE) { throw "Test build still installed after uninstall" }
           Remove-Item "$env:LOCALAPPDATA\com.simooo1010.stepclock" -Recurse -Force -ErrorAction SilentlyContinue
       - name: Build the shipping NSIS installer
         run: npx tauri build --ci --bundles nsis
@@ -102,7 +139,8 @@ jobs:
         run: |
           gh release view "${{ inputs.tag || 'v0.1.0' }}" 2>$null
           if ($LASTEXITCODE -ne 0) {
-            gh release create "${{ inputs.tag || 'v0.1.0' }}" --draft --title "Step Clock ${{ inputs.tag || 'v0.1.0' }} for Windows" --notes "Unsigned Windows installer. Windows SmartScreen may warn: choose More info, then Run anyway. Verify with SHA256SUMS.txt (SHA-256: $env:SHA256)." dist-release/Step-Clock-setup.exe dist-release/SHA256SUMS.txt
+            gh release create "${{ inputs.tag || 'v0.1.0' }}" --draft --target "$env:GITHUB_SHA" --title "Step Clock ${{ inputs.tag || 'v0.1.0' }} for Windows" --notes "Unsigned Windows installer. Windows SmartScreen may warn: choose More info, then Run anyway. Verify with SHA256SUMS.txt (SHA-256: $env:SHA256)." dist-release/Step-Clock-setup.exe dist-release/SHA256SUMS.txt
           } else {
             gh release upload "${{ inputs.tag || 'v0.1.0' }}" dist-release/Step-Clock-setup.exe dist-release/SHA256SUMS.txt --clobber
+            gh release edit "${{ inputs.tag || 'v0.1.0' }}" --title "Step Clock ${{ inputs.tag || 'v0.1.0' }} for Windows" --notes "Unsigned Windows installer. Windows SmartScreen may warn: choose More info, then Run anyway. Verify with SHA256SUMS.txt (SHA-256: $env:SHA256)."
           }

@@ -1,6 +1,6 @@
 [package]
 name = "sequential-timer"
-version = "0.1.0"
+version = "0.1.1"
 description = "Sequential timer: Windows app (Tauri 2) for personal use"
 authors = ["Simooo1010"]
 license = ""

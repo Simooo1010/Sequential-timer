@@ -25,3 +25,8 @@ SmartScreen prompt wording, sounds and notifications in WebView2, the always-on-
 - Product name **Step Clock**, binary `step-clock.exe`, installer `Step-Clock-setup.exe`, window title "Step Clock". All in `src-tauri/tauri.conf.json`; the release workflow and download pages only repeat the installer file name.
 - Identifier `com.simooo1010.stepclock`, chosen before the first public release. It names the data folder (`%LOCALAPPDATA%\com.simooo1010.stepclock`) and the install identity, so **never change it after release**: people would lose saved plans and get a second copy of the app. The old personal build (`com.simooo1010.sequentialtimer`) is a separate app with separate data: export from it first (Settings, Data).
 - A later display-name change only needs `productName` and `title`; keep `identifier` and `mainBinaryName`-based update paths as they are.
+
+## Releasing a new version (checked 2026-12-24)
+1. Bump the version in `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` (a unit test checks they agree).
+2. Run workflow `Windows release (draft)` with the tag, for example `v0.1.1`. It refuses to run if that release is already public, so it can never change files of a published version. It also tests an upgrade: install the previous version label, save a sequence, install the new one over it, check the data and the version.
+3. Test the draft on a PC, then publish it and update `public/download/release.json` (version, sha256, sizeMb) in the same step.
