@@ -3,88 +3,50 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sequential Timer: a timer for a whole sequence of activities</title>
-<meta name="description" content="Plan a session as a row of timed activities and breaks. Sequential Timer runs them one after another, hands off automatically, and works without an account.">
+<title>Sequential Timer: guide your day one step at a time</title>
+<meta name="description" content="Write your plan as timed steps and breaks. Sequential Timer carries you from one step to the next, with a big Focus screen, add-time buttons and an optional AI planner.">
 <link rel="canonical" href="https://sequential-timer-simone-dr-s-projects.vercel.app/welcome/">
 <link rel="alternate" hreflang="en" href="https://sequential-timer-simone-dr-s-projects.vercel.app/welcome/">
+<link rel="alternate" hreflang="it" href="https://sequential-timer-simone-dr-s-projects.vercel.app/welcome/it/">
+<link rel="alternate" hreflang="x-default" href="https://sequential-timer-simone-dr-s-projects.vercel.app/welcome/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Sequential Timer: one timer for your whole session">
-<meta property="og:description" content="Line up focus blocks and breaks, press start, and let the timer hand off from one to the next.">
+<meta property="og:description" content="Write the plan once. The timer hands you from step to step.">
 <meta property="og:url" content="https://sequential-timer-simone-dr-s-projects.vercel.app/welcome/">
 <meta property="og:image" content="https://sequential-timer-simone-dr-s-projects.vercel.app/welcome/og.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FFFCF8">
 <link rel="icon" href="data:,">
-<link rel="preload" href="unbounded-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="welcome.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Sequential Timer","url":"https://sequential-timer-simone-dr-s-projects.vercel.app/","description":"Plan a session as a row of timed activities and breaks and run them one after another.","applicationCategory":"ProductivityApplication","operatingSystem":"Any","inLanguage":["en","it"],"image":"https://sequential-timer-simone-dr-s-projects.vercel.app/welcome/og.png"}</script>
+<link rel="preload" href="/welcome/unbounded-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/welcome/welcome.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Sequential Timer", "url": "https://sequential-timer-simone-dr-s-projects.vercel.app/", "description": "Write your plan as timed steps and breaks. Sequential Timer carries you from one step to the next, with a big Focus screen, add-time buttons and an optional AI planner.", "applicationCategory": "ProductivityApplication", "operatingSystem": "Any", "inLanguage": "en", "image": "https://sequential-timer-simone-dr-s-projects.vercel.app/welcome/og.png"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is it free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, it is free to use today. There is nothing to buy in the app."}}, {"@type": "Question", "name": "Do I need an account?", "acceptedAnswer": {"@type": "Answer", "text": "No. Without an account, plans and history stay in your browser on your device. An account is only for sync between devices."}}, {"@type": "Question", "name": "What happens to my data?", "acceptedAnswer": {"@type": "Answer", "text": "It stays on your device unless you sign in and sync. You can export it or delete it from the app."}}, {"@type": "Question", "name": "Can I use it on my phone?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, in the phone browser. Browsers can pause or silence timers when the screen is locked or the tab is in the background, so keep the screen on for now. We have not tested alerts on a locked screen."}}, {"@type": "Question", "name": "What does the AI planner need?", "acceptedAnswer": {"@type": "Answer", "text": "Your own Groq API key. It is optional, and you enter it yourself."}}]}</script>
 </head>
 <body>
 <div class="wrap">
 <header>
   <a class="logo" href="/welcome/"><i></i><i></i><i></i><span>sequential</span></a>
-  <nav><a class="hide" href="#features">Features</a><a class="hide" href="#how">How it works</a><a class="btn small" href="/">Open the timer</a></nav>
+  <nav><a class="hide" href="#why">Why</a><a class="hide" href="#uses">Use cases</a><a class="hide" href="#faq">FAQ</a><a class="hide" lang="it" href="/welcome/it/">Italiano</a><a class="btn small" href="/">Open the timer</a></nav>
 </header>
 <main>
 <div class="hero">
-  <h1>One timer for your <em>whole session</em></h1>
-  <p class="lead">A single countdown stops being enough the moment your work has steps. Build a row of timed activities and breaks, press start, and Sequential Timer carries you through them one by one.</p>
-  <div class="cta"><a class="btn" href="/">Start a session</a><a class="btn ghost" href="#how">See how it works</a></div>
-  <p class="note">Free to try. No account needed: your plans stay on your device.</p>
-  <div class="tape" aria-hidden="true"><div class="f" data-w="25">Write</div><div class="b" data-w="5">Break</div><div data-w="20">Review</div><div class="b" data-w="5">Break</div><div data-w="15">Plan</div></div>
-  <div class="shot"><img src="focus.png" width="1400" height="969" alt="Focus screen of Sequential Timer: a large 01:20 countdown for the activity Write intro, with the row of upcoming activities below"></div>
+  <h1>Write the plan. <em>The timer does the rest.</em></h1>
+  <p class="lead">Sequential Timer turns a list of steps into one guided session. You see what is now, what is next, and when you will be done. No need to restart a timer after every step.</p>
+  <div class="cta"><a class="btn" href="/">Start a session</a><a class="btn ghost" href="#uses">See use cases</a></div>
+  <p class="note">Free to use. No account needed: your plans stay on your device.</p>
+  <div class="tape" aria-hidden="true"><div class="f" data-w="25">Read</div><div class="b" data-w="5">Break</div><div class="" data-w="25">Practice</div><div class="b" data-w="10">Walk</div><div class="" data-w="15">Review</div></div>
+  <div class="shot"><img src="/welcome/focus.png" width="1400" height="875" alt="Focus screen: a large 16:40 countdown for the step Read chapter, with the next steps shown below"></div>
 </div>
-
-<section id="why">
-  <h2>Why not just one timer?</h2>
-  <p class="lead left">Pomodoro apps repeat the same block. Real work does not. A workshop, a study round, a workout or a cooking plan has different steps with different lengths. Sequential Timer lets you write the sequence once and then forget about the clock.</p>
-</section>
-
-<section id="features">
-  <h2>What you get</h2>
-  <div class="grid">
-    <div class="card"><h3>A session as a tape</h3><p>Each activity is a block, and its width is its duration. You see the whole session at a glance.</p></div>
-    <div class="card"><h3>Automatic hand-off</h3><p>When one activity ends, the next one starts. You can pause, skip or go back at any time.</p></div>
-    <div class="card"><h3>Breaks built in</h3><p>Mark any step as a break. Breaks look different, so you can tell them apart at a glance.</p></div>
-    <div class="card"><h3>History and dashboard</h3><p>See what you did, for how long, and how your sessions add up.</p></div>
-    <div class="card"><h3>Keyboard friendly</h3><p>Start, pause and skip with shortcuts. A mini view keeps the timer visible while you move around the app.</p></div>
-    <div class="card"><h3>English and Italian</h3><p>The app speaks both languages, in light and dark themes.</p></div>
-  </div>
-</section>
-
-<section id="how">
-  <div class="split">
-    <div>
-      <h2>Plan it. Run it. Done.</h2>
-      <ol class="steps">
-        <li><strong>Plan.</strong> Add activities and set how long each one lasts. Mark the breaks.</li>
-        <li><strong>Focus.</strong> Press start. A large countdown shows the current step and what comes next.</li>
-        <li><strong>Review.</strong> At the end you get a summary, and the session is saved to your history.</li>
-      </ol>
-    </div>
-    <img class="phone" src="phone.png" width="600" height="1458" alt="Sequential Timer on a phone, showing the countdown of the current activity">
-  </div>
-</section>
-
-<section>
-  <div class="split rev">
-    <div>
-      <h2>Your data, your choice</h2>
-      <p>You can use the timer with no account. Plans and history are stored on your device. If you want them on more than one device, you can create an account and turn on sync.</p>
-      <p>There is also an optional AI planning panel. It needs your own Groq API key, which you enter yourself. The timer works fully without it.</p>
-    </div>
-    <img src="plan.png" width="1400" height="1649" alt="The Plan screen of Sequential Timer with a list of activities and their durations">
-  </div>
-</section>
-
-<section>
-  <div class="band">
-    <h2>Try it in ten seconds</h2>
-    <p>Open the timer, add two activities and press start. That is the whole setup.</p>
-    <a class="btn" href="/">Open the timer</a>
-  </div>
-</section>
+<section id="why"><div class="split rev">
+  <div><h2>Made for people who lose the thread between steps</h2><p>A plain timer counts one block. Real routines and study sessions have many steps of different length. You write them once, press start, and the app moves you along. It does not diagnose or treat anything. It is a simple tool for staying on track.</p></div>
+  <img class="phone" src="/welcome/phone.png" width="600" height="1298" alt="">
+</div></section>
+<section id="features"><div class="grid"><div class="card"><h3>A Focus screen you can read from across the room</h3><p>The whole screen is the clock. A red field fills as the step runs out. Next step and end time are always visible.</p></div><div class="card"><h3>Hand-off, and time when you need it</h3><p>Steps start by themselves, or wait for you. Run over? Add 2 or 5 minutes and the end time updates.</p></div><div class="card"><h3>Plan with AI, if you want</h3><p>Describe your session in your own words and review the tape before it is added. This needs your own Groq API key. The timer works fully without it.</p></div><div class="card"><h3>Your data stays yours</h3><p>Use it with no account, or sign in to sync. History shows what you did. You can export or delete your data.</p></div></div></section>
+<section id="uses"><h2>Three ways people can use it</h2><div class="ucs"><div class="uc"><h3>Study block</h3><div class="tape mini" aria-hidden="true"><div class="" data-w="25">Read</div><div class="b" data-w="5">Break</div><div class="" data-w="25">Practice</div><div class="b" data-w="10">Break</div><div class="" data-w="15">Review</div></div><p>Alternate focus and rest. See the finish time before you begin.</p></div><div class="uc"><h3>Morning routine</h3><div class="tape mini" aria-hidden="true"><div class="" data-w="10">Wash</div><div class="" data-w="10">Dress</div><div class="" data-w="20">Breakfast</div><div class="" data-w="5">Bag</div></div><p>One screen from alarm to door, step by step.</p></div><div class="uc"><h3>Workshop or class</h3><div class="tape mini" aria-hidden="true"><div class="" data-w="10">Intro</div><div class="" data-w="30">Exercise</div><div class="b" data-w="10">Break</div><div class="" data-w="15">Debrief</div></div><p>Put the agenda on a big screen and keep to time.</p></div></div>
+  <div class="card fac"><h3>For facilitators and teachers</h3><p>Running a workshop or a lesson? Build the agenda as steps, show the Focus screen on a projector, and let the room see what is now and what comes next. Sharing a plan by link is not available yet.</p></div></section>
+<section id="faq"><h2>Questions</h2><div class="faq"><details><summary>Is it free?</summary><p>Yes, it is free to use today. There is nothing to buy in the app.</p></details><details><summary>Do I need an account?</summary><p>No. Without an account, plans and history stay in your browser on your device. An account is only for sync between devices.</p></details><details><summary>What happens to my data?</summary><p>It stays on your device unless you sign in and sync. You can export it or delete it from the app.</p></details><details><summary>Can I use it on my phone?</summary><p>Yes, in the phone browser. Browsers can pause or silence timers when the screen is locked or the tab is in the background, so keep the screen on for now. We have not tested alerts on a locked screen.</p></details><details><summary>What does the AI planner need?</summary><p>Your own Groq API key. It is optional, and you enter it yourself.</p></details></div></section>
+<section><div class="band"><h2>Try it in ten seconds</h2><p>Open the timer, add two steps and press start.</p><a class="btn" href="/">Open the timer</a></div></section>
 </main>
 <footer><span>Sequential Timer</span><span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/">Open the app</a></span></footer>
 </div>

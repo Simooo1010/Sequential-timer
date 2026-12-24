@@ -53,3 +53,16 @@ a:focus-visible,.btn:focus-visible{outline:3px solid var(--focus);outline-offset
 .lead.left{margin-left:0}.split.rev{grid-template-columns:1fr 1.3fr}
 @media(max-width:760px){.split.rev{grid-template-columns:1fr}}
 .btn{white-space:nowrap}@media(max-width:760px){header .btn.small{padding:0 14px;font-size:12px}.logo span{display:none}}
+section{padding:48px 0}
+.ucs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;margin:28px 0}
+.uc h3{font:700 18px Unbounded,sans-serif;margin:0 0 12px;letter-spacing:-.02em}
+.uc p{margin:12px 0 0;color:var(--ink2);font-size:16px}
+.tape.mini{height:44px;margin:0;max-width:none}.tape.mini div{font-size:12px;border-radius:12px;border-width:1.5px;padding:0 2px;overflow:hidden}
+.tape [data-w="10"]{flex:10}.tape [data-w="30"]{flex:30}
+.tape [data-w="20"]{flex:20}
+.fac{background:var(--tint);border-color:var(--break)}
+.faq details{border-top:2px solid var(--ink);padding:16px 0}.faq details:last-child{border-bottom:2px solid var(--ink)}
+.faq summary{cursor:pointer;font:700 17px Unbounded,sans-serif;letter-spacing:-.02em}
+.faq p{margin:10px 0 0;color:var(--ink2)}
+.phone{max-width:300px}
+.tape.mini div{min-width:38px}
