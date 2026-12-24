@@ -143,11 +143,35 @@ function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 }
 
+/**
+ * Best-effort limit per user and per server instance: 20 requests a minute.
+ * It stops a loop or script from hammering the functions. It is not a global
+ * limit, because instances do not share memory.
+ */
+const RATE_WINDOW_MS = 60_000;
+const RATE_MAX = 20;
+const hits = new Map<string, number[]>();
+
+export function checkRate(uid: string, now: number = Date.now()): void {
+  const recent = (hits.get(uid) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
+  if (recent.length >= RATE_MAX) throw new HttpError(429, 'rate');
+  recent.push(now);
+  hits.set(uid, recent);
+  if (hits.size > 5000) {
+    for (const [k, v] of hits) if (v.every((t) => now - t >= RATE_WINDOW_MS)) hits.delete(k);
+  }
+}
+
+export function resetRateLimit(): void {
+  hits.clear();
+}
+
 async function authed(request: Request, env: ServerEnv, fetchImpl: typeof fetch): Promise<{ uid: string; secret: string; body: Record<string, unknown> }> {
   if (!env.projectId || !env.secret) throw new HttpError(503, 'not-configured');
   const auth = request.headers.get('authorization') ?? '';
   if (!auth.startsWith('Bearer ')) throw new HttpError(401, 'auth');
   const uid = await verifyIdToken(auth.slice(7), { projectId: env.projectId, fetchImpl });
+  checkRate(uid);
   const text = await request.text();
   if (text.length > 10_000) throw new HttpError(413, 'too-large');
   let body: unknown;
