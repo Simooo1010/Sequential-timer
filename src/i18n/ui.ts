@@ -443,6 +443,8 @@ export const uiEn = {
     about: {
       label: 'About this app',
       version: 'Version {{version}}',
+      privacy: 'Privacy',
+      terms: 'Terms',
       web: 'Web app',
       windows: 'Windows app',
     },
@@ -1121,6 +1123,8 @@ export const uiIt: Widen<typeof uiEn> = {
     about: {
       label: 'Informazioni sull’app',
       version: 'Versione {{version}}',
+      privacy: 'Privacy',
+      terms: 'Termini',
       web: 'App web',
       windows: 'App per Windows',
     },
