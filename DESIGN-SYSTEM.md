@@ -1,4 +1,4 @@
-# Sequential timer — design system and interface direction
+# Step Clock — design system and interface direction
 
 **Status:** Draft for owner collaboration · 6 November 2026  
 **Scope:** Desktop-first design exploration. This document is not an approved product specification.  
