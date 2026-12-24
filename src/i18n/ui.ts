@@ -4,7 +4,7 @@
  * Pause action, never "Pausa", which is the break type).
  */
 export const uiEn = {
-  brand: 'sequential',
+  brand: 'step clock',
   skipToContent: 'Skip to main content',
   storageClosed: {
     title: 'The app was updated in another tab',
@@ -14,7 +14,7 @@ export const uiEn = {
   nav: {
     main: 'Main',
     home: 'Dashboard',
-    brandHome: 'Sequential timer, go to Dashboard',
+    brandHome: 'Step Clock, go to Dashboard',
     plan: 'Plan',
     history: 'History',
     menu: 'Menu: settings and account',
@@ -506,8 +506,8 @@ export const uiEn = {
       },
       error: {
         'too-large': 'This file is larger than 10 MB. Nothing was imported.',
-        'not-json': 'This file is not a Sequential timer backup (it is not JSON). Nothing was imported.',
-        'not-backup': 'This file is not a Sequential timer backup. Nothing was imported.',
+        'not-json': 'This file is not a Step Clock backup (it is not JSON). Nothing was imported.',
+        'not-backup': 'This file is not a Step Clock backup. Nothing was imported.',
         'unsupported-version': 'This backup comes from a different app version that is not supported. Nothing was imported.',
         'invalid-records': 'This file has records that are not valid ({{count}}). Nothing was imported.',
         read: 'The file could not be read. Nothing was imported.',
@@ -686,7 +686,7 @@ export const uiEn = {
 type Widen<T> = { readonly [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
 
 export const uiIt: Widen<typeof uiEn> = {
-  brand: 'sequential',
+  brand: 'step clock',
   skipToContent: 'Vai al contenuto principale',
   storageClosed: {
     title: 'L’app è stata aggiornata in un’altra scheda',
@@ -696,7 +696,7 @@ export const uiIt: Widen<typeof uiEn> = {
   nav: {
     main: 'Principale',
     home: 'Dashboard',
-    brandHome: 'Sequential timer, vai alla Dashboard',
+    brandHome: 'Step Clock, vai alla Dashboard',
     plan: 'Piano',
     history: 'Cronologia',
     menu: 'Menu: impostazioni e account',
@@ -1189,8 +1189,8 @@ export const uiIt: Widen<typeof uiEn> = {
       },
       error: {
         'too-large': 'Il file supera 10 MB. Non è stato importato nulla.',
-        'not-json': 'Il file non è un backup di Sequential timer (non è JSON). Non è stato importato nulla.',
-        'not-backup': 'Il file non è un backup di Sequential timer. Non è stato importato nulla.',
+        'not-json': 'Il file non è un backup di Step Clock (non è JSON). Non è stato importato nulla.',
+        'not-backup': 'Il file non è un backup di Step Clock. Non è stato importato nulla.',
         'unsupported-version': 'Il backup proviene da una versione dell’app non supportata. Non è stato importato nulla.',
         'invalid-records': 'Il file contiene record non validi ({{count}}). Non è stato importato nulla.',
         read: 'Non è stato possibile leggere il file. Non è stato importato nulla.',

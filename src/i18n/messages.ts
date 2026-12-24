@@ -7,7 +7,7 @@ import { uiEn, uiIt } from './ui';
 export const en = {
   ui: uiEn,
   app: {
-    placeholder: 'Sequential timer — the app screens arrive in a later build step.',
+    placeholder: 'Step Clock — the app screens arrive in a later build step.',
   },
   validation: {
     invalid: 'This value is not valid.',
@@ -54,7 +54,7 @@ type Shape<T> = { [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
 export const it: Shape<typeof en> = {
   ui: uiIt,
   app: {
-    placeholder: 'Sequential timer — le schermate dell’app arrivano in una fase successiva.',
+    placeholder: 'Step Clock — le schermate dell’app arrivano in una fase successiva.',
   },
   validation: {
     invalid: 'Questo valore non è valido.',

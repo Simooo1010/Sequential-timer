@@ -43,10 +43,10 @@ export function serializeBackup(backup: Backup): string {
   return `${JSON.stringify(backup, null, 2)}\n`;
 }
 
-/** File name with the local date, for example `sequential-timer-backup-2026-11-13.json`. */
+/** File name with the local date, for example `step-clock-backup-2026-11-13.json`. */
 export function backupFileName(at: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `sequential-timer-backup-${String(at.getFullYear())}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}.json`;
+  return `step-clock-backup-${String(at.getFullYear())}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}.json`;
 }
 
 export type BackupError = 'too-large' | 'not-json' | 'not-backup' | 'unsupported-version' | 'invalid-records';

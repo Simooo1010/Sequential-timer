@@ -125,7 +125,7 @@ test('a press that starts in the menu and ends outside does not block closing on
 test('only one link is named Home; the wordmark has its own name', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toHaveCount(1);
-  const wordmark = page.getByRole('link', { name: 'Sequential timer, go to Dashboard' });
+  const wordmark = page.getByRole('link', { name: 'Step Clock, go to Dashboard' });
   await expect(wordmark).toBeVisible();
   await expect(wordmark).not.toHaveAttribute('aria-current', /.*/);
 });
