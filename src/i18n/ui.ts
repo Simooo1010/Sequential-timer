@@ -6,6 +6,13 @@
 export const uiEn = {
   brand: 'step clock',
   skipToContent: 'Skip to main content',
+  moveNotice: {
+    title: 'Step Clock has a new address',
+    body: 'Your plans and history stay in this browser, on this address. To move them: export your data here, open the new address, then import the file in Settings. If you use an account with sync, just sign in again there.',
+    export: 'Export your data',
+    open: 'Open the new address',
+    dismiss: 'Not now',
+  },
   storageClosed: {
     title: 'The app was updated in another tab',
     body: 'This tab can no longer save your changes. Reload the page to continue. Your saved data is kept.',
@@ -688,6 +695,13 @@ type Widen<T> = { readonly [K in keyof T]: T[K] extends string ? string : Widen<
 export const uiIt: Widen<typeof uiEn> = {
   brand: 'step clock',
   skipToContent: 'Vai al contenuto principale',
+  moveNotice: {
+    title: 'Step Clock ha un nuovo indirizzo',
+    body: 'I tuoi piani e la cronologia restano in questo browser, su questo indirizzo. Per spostarli: esporta i dati qui, apri il nuovo indirizzo e importa il file nelle Impostazioni. Se usi un account con sincronizzazione, basta accedere di nuovo lì.',
+    export: 'Esporta i dati',
+    open: 'Apri il nuovo indirizzo',
+    dismiss: 'Non ora',
+  },
   storageClosed: {
     title: 'L’app è stata aggiornata in un’altra scheda',
     body: 'Questa scheda non può più salvare le modifiche. Ricarica la pagina per continuare. I dati salvati restano.',

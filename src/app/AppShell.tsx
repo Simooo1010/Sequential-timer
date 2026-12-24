@@ -5,6 +5,7 @@ import { HeaderMenu } from './HeaderMenu';
 import { useStorage } from './StorageContext';
 import { useShortcuts } from './useShortcuts';
 import { HeaderSlotContext } from './HeaderSlot';
+import { MoveNotice } from './MoveNotice';
 import { MiniSession } from '../features/session/MiniSession';
 
 /** App bar (tape mark, wordmark, Dashboard / Plan / History pills, menu) and the main region. */
@@ -39,6 +40,7 @@ export function AppShell() {
         <div className="ah-slot" ref={setSlot} />
         <HeaderMenu />
       </header>
+      {!onSession && <MoveNotice />}
       {storage.status === 'closed' && (
         <div className="body narrow">
           <div className="ban warn" role="alert">
