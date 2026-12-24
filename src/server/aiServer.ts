@@ -11,7 +11,16 @@
  * - Plain keys never go to logs or responses.
  */
 
-import { AI_ENDPOINT, buildRequestBody } from '../features/ai/aiRequest.js';
+import {
+  buildProviderRequest,
+  classifyStatus,
+  extractContent,
+  isValidModel,
+  packConfig,
+  providerInfo,
+  unpackConfig,
+  type ProviderId,
+} from '../features/ai/aiRequest.js';
 
 const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 
@@ -69,7 +78,14 @@ export async function verifyIdToken(token: string, opts: TokenOptions): Promise<
   if (parts.length !== 3) throw new HttpError(401, 'auth');
   const [h, p, s] = parts as [string, string, string];
   let header: { alg?: string; kid?: string };
-  let payload: { iss?: string; aud?: string; exp?: number; iat?: number; sub?: string; email_verified?: boolean };
+  let payload: {
+    iss?: string;
+    aud?: string;
+    exp?: number;
+    iat?: number;
+    sub?: string;
+    email_verified?: boolean;
+  };
   try {
     header = JSON.parse(dec.decode(b64urlToBytes(h))) as typeof header;
     payload = JSON.parse(dec.decode(b64urlToBytes(p))) as typeof payload;
@@ -120,7 +136,11 @@ export async function decryptKey(sealed: string, uid: string, secret: string): P
   if (v !== 'v1' || !iv || !ct) throw new HttpError(400, 'bad-key');
   try {
     const pt = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: b64urlToBytes(iv), additionalData: enc.encode(uid) },
+      {
+        name: 'AES-GCM',
+        iv: b64urlToBytes(iv),
+        additionalData: enc.encode(uid),
+      },
       await aesKey(secret),
       b64urlToBytes(ct),
     );
@@ -136,11 +156,20 @@ export interface ServerEnv {
 }
 
 export function readEnv(env: Record<string, string | undefined>): ServerEnv {
-  return { projectId: env.FIREBASE_PROJECT_ID ?? env.VITE_FIREBASE_PROJECT_ID, secret: env.AI_KEY_SECRET };
+  return {
+    projectId: env.FIREBASE_PROJECT_ID ?? env.VITE_FIREBASE_PROJECT_ID,
+    secret: env.AI_KEY_SECRET,
+  };
 }
 
 function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+    },
+  });
 }
 
 /**
@@ -170,7 +199,10 @@ async function authed(request: Request, env: ServerEnv, fetchImpl: typeof fetch)
   if (!env.projectId || !env.secret) throw new HttpError(503, 'not-configured');
   const auth = request.headers.get('authorization') ?? '';
   if (!auth.startsWith('Bearer ')) throw new HttpError(401, 'auth');
-  const uid = await verifyIdToken(auth.slice(7), { projectId: env.projectId, fetchImpl });
+  const uid = await verifyIdToken(auth.slice(7), {
+    projectId: env.projectId,
+    fetchImpl,
+  });
   checkRate(uid);
   const text = await request.text();
   if (text.length > 10_000) throw new HttpError(413, 'too-large');
@@ -189,39 +221,62 @@ function fail(e: unknown): Response {
   return json(500, { error: 'server' });
 }
 
-/** POST /api/ai-key  { key } -> { sealed } */
+/** POST /api/ai-key  { key, provider?, model? } -> { sealed }. No provider means Groq, as before. */
 export async function handleSealKey(request: Request, env: ServerEnv, fetchImpl: typeof fetch = fetch): Promise<Response> {
   try {
     const { uid, secret, body } = await authed(request, env, fetchImpl);
     const key = typeof body.key === 'string' ? body.key.trim() : '';
     if (key.length < 10 || key.length > 300 || /\s/.test(key)) throw new HttpError(400, 'bad-key');
-    return json(200, { sealed: await encryptKey(key, uid, secret) });
+    const info = providerInfo(typeof body.provider === 'string' ? body.provider : 'groq');
+    if (!info) throw new HttpError(400, 'bad-provider');
+    const model = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : info.defaultModel;
+    if (!isValidModel(model)) throw new HttpError(400, 'bad-model');
+    return json(200, {
+      sealed: await encryptKey(packConfig({ provider: info.id, model, key }), uid, secret),
+      provider: info.id,
+      model,
+    });
   } catch (e) {
     return fail(e);
   }
 }
 
-/** POST /api/ai-plan  { sealed, description } -> provider JSON (choices). The server builds the request, so the model is fixed. */
+/**
+ * POST /api/ai-plan  { sealed, description } -> { content, provider, model }.
+ * The server picks the endpoint from a fixed list by the provider inside the
+ * sealed key. The key goes only to that provider. Nothing here is logged.
+ */
 export async function handlePlan(request: Request, env: ServerEnv, fetchImpl: typeof fetch = fetch): Promise<Response> {
   try {
     const { uid, secret, body } = await authed(request, env, fetchImpl);
     if (typeof body.sealed !== 'string' || typeof body.description !== 'string' || body.description.trim().length === 0 || body.description.length > 2000)
       throw new HttpError(400, 'bad-request');
-    const key = await decryptKey(body.sealed, uid, secret);
+    const cfg = unpackConfig(await decryptKey(body.sealed, uid, secret));
+    if (!cfg) throw new HttpError(400, 'bad-key');
+    const provider: ProviderId = cfg.provider;
+    const req = buildProviderRequest(provider, cfg.model, cfg.key, body.description.trim(), false);
     let res: Response;
     try {
-      res = await fetchImpl(AI_ENDPOINT, {
+      res = await fetchImpl(req.url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-        body: buildRequestBody(body.description.trim()),
+        headers: req.headers,
+        body: req.body,
       });
     } catch {
       throw new HttpError(502, 'network');
     }
-    if (res.status === 401 || res.status === 403) throw new HttpError(401, 'provider-auth');
-    if (res.status === 429) throw new HttpError(429, 'rate');
-    if (!res.ok) throw new HttpError(502, 'network');
-    return json(200, await res.json());
+    if (!res.ok) {
+      let kind = classifyStatus(res.status);
+      if (res.status === 400 && /model/i.test(await res.text().catch(() => ''))) kind = 'model';
+      if (kind === 'auth') throw new HttpError(401, 'provider-auth');
+      if (kind === 'credit') throw new HttpError(402, 'provider-credit');
+      if (kind === 'model') throw new HttpError(422, 'provider-model');
+      if (kind === 'rate') throw new HttpError(429, 'rate');
+      throw new HttpError(502, 'network');
+    }
+    const content = extractContent(provider, await res.json().catch(() => null));
+    if (content === null) throw new HttpError(502, 'invalid');
+    return json(200, { content, provider, model: cfg.model });
   } catch (e) {
     return fail(e);
   }
