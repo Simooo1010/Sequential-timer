@@ -66,3 +66,4 @@ section{padding:48px 0}
 .faq p{margin:10px 0 0;color:var(--ink2)}
 .phone{max-width:300px}
 .tape.mini div{min-width:38px}
+.tape.mini div{min-width:0;font-size:11px}.tape.mini .b{font-size:0}
