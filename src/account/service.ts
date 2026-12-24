@@ -8,6 +8,14 @@ import { prefersRedirect, shouldFallbackToRedirect } from './errors';
  * The signed-in user as the app needs it. The Firebase user object stays
  * inside this module.
  */
+const REDIRECT_FLAG = 'stepclock.googleRedirect';
+
+/** True in an installed app window (home-screen app), where popups cannot open. */
+function isStandalone(): boolean {
+  const nav = navigator as Navigator & { standalone?: boolean };
+  return nav.standalone === true || (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches);
+}
+
 export interface AccountUser {
   uid: string;
   email: string;
@@ -85,21 +93,50 @@ export async function createFirebaseService(mode: Exclude<FirebaseMode, { kind: 
     redirect: (provider: InstanceType<typeof authModule.GoogleAuthProvider>) => Promise<never>,
   ): Promise<void> => {
     const provider = google();
-    if (prefersRedirect(navigator.userAgent)) {
+    const viaRedirect = async () => {
+      // Remember the attempt: if the page comes back with no session, say so (see redirectResult).
+      try {
+        localStorage.setItem(REDIRECT_FLAG, '1');
+      } catch {
+        // Storage blocked: the attempt just cannot be reported afterwards.
+      }
       await redirect(provider);
+    };
+    if (prefersRedirect(isStandalone())) {
+      await viaRedirect();
       return;
     }
     try {
       await popup(provider);
     } catch (error) {
       if (!shouldFallbackToRedirect(error)) throw error;
-      await redirect(provider);
+      await viaRedirect();
     }
   };
   // A redirect sign-in ends on a fresh page load; its result (or error) is read once here.
   const redirectResult = authModule.getRedirectResult(auth).then(
-    () => null,
-    (error: unknown) => error,
+    (result) => {
+      let attempted = false;
+      try {
+        attempted = localStorage.getItem(REDIRECT_FLAG) !== null;
+        localStorage.removeItem(REDIRECT_FLAG);
+      } catch {
+        // Storage blocked: no report.
+      }
+      // An attempt that returns with no result and no user means the browser dropped the session.
+      if (attempted && !result && !auth.currentUser) {
+        return Object.assign(new Error('Redirect returned without a session'), { code: 'app/no-redirect-session' });
+      }
+      return null;
+    },
+    (error: unknown) => {
+      try {
+        localStorage.removeItem(REDIRECT_FLAG);
+      } catch {
+        // ignore
+      }
+      return error;
+    },
   );
 
   return {

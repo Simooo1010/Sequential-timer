@@ -91,12 +91,21 @@ function NoteBanner({ note }: { note: Note }) {
 }
 
 /** True when a session is in progress on this device: switching accounts would hide it. */
-function useActiveSessionCheck(): () => Promise<boolean> {
+function useActiveSessionCheck(): () => boolean {
   const storage = useStorage();
-  return async () => {
-    if (storage.status !== 'ready') return false;
-    return (await storage.storage.activeSessionPointer()) !== null;
-  };
+  const active = useRef(false);
+  // Read ahead of time: the Google popup must open straight from the tap, with no await first.
+  useEffect(() => {
+    if (storage.status !== 'ready') return;
+    let cancelled = false;
+    void storage.storage.activeSessionPointer().then((p) => {
+      if (!cancelled) active.current = p !== null;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [storage]);
+  return () => active.current;
 }
 
 function SignInForm({ service }: { service: AccountService }) {
@@ -121,21 +130,23 @@ function SignInForm({ service }: { service: AccountService }) {
     };
   }, [service, t]);
 
-  const google = async () => {
+  const google = () => {
     setNote(null);
-    setBusy(true);
-    try {
-      if (await hasActiveSession()) {
-        setNote({ tone: 'error', text: t('ui.account.error.session-active') });
-        return;
-      }
-      await service.signInWithGoogle();
-    } catch (error) {
-      const key = authErrorKey(error);
-      if (key !== 'cancelled') setNote({ tone: 'error', text: t(`ui.account.error.${key}`) });
-    } finally {
-      setBusy(false);
+    if (hasActiveSession()) {
+      setNote({ tone: 'error', text: t('ui.account.error.session-active') });
+      return;
     }
+    setBusy(true);
+    // Called straight from the tap so the browser lets the popup open.
+    service
+      .signInWithGoogle()
+      .catch((error: unknown) => {
+        const key = authErrorKey(error);
+        if (key !== 'cancelled') setNote({ tone: 'error', text: t(`ui.account.error.${key}`) });
+      })
+      .finally(() => {
+        setBusy(false);
+      });
   };
 
   const submit = async () => {
@@ -173,7 +184,7 @@ function SignInForm({ service }: { service: AccountService }) {
     }
     setBusy(true);
     try {
-      if (await hasActiveSession()) {
+      if (hasActiveSession()) {
         setNote({ tone: 'error', text: t('ui.account.error.session-active') });
         return;
       }
@@ -258,7 +269,7 @@ function SignInForm({ service }: { service: AccountService }) {
             {t('ui.account.google.or')}
           </p>
           <div className="row">
-            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void google()}>
+            <button type="button" className="btn btn-ghost" disabled={busy} onClick={google}>
               {t('ui.account.google.button')}
             </button>
           </div>
@@ -578,7 +589,7 @@ function SignOutDialog({ service, onClose }: { service: AccountService; onClose:
   const signOut = async () => {
     setBusy(true);
     try {
-      if (await hasActiveSession()) {
+      if (hasActiveSession()) {
         setNote({ tone: 'error', text: t('ui.account.error.session-active') });
         return;
       }
