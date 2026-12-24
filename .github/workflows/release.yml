@@ -5,9 +5,6 @@ name: Windows release (draft)
 # The draft is never published by this workflow: publishing is a manual step by the owner.
 # Free GitHub Actions minutes only. No secrets other than the built-in GITHUB_TOKEN.
 on:
-  # Temporary: lets the first draft build run from this branch before the file exists on main.
-  push:
-    branches: [claude/desktop-smoke-ibvldf]
   workflow_dispatch:
     inputs:
       tag:
