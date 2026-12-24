@@ -46,7 +46,7 @@ describe('createBackup and serializeBackup', () => {
   });
 
   it('names the file with the local date', () => {
-    expect(backupFileName(new Date(2026, 10, 3))).toBe('sequential-timer-backup-2026-11-03.json');
+    expect(backupFileName(new Date(2026, 10, 3))).toBe('step-clock-backup-2026-11-03.json');
   });
 
   it('contains no draft, settings or credential fields', () => {

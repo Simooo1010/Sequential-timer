@@ -66,7 +66,7 @@ test('export, then import into an empty profile, then import again adds nothing'
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export to a file' }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^sequential-timer-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  expect(download.suggestedFilename()).toMatch(/^step-clock-backup-\d{4}-\d{2}-\d{2}\.json$/);
   const path = testInfo.outputPath('backup.json');
   await download.saveAs(path);
   await expect(page.getByRole('status')).toContainText('Exported. Sequences: 1. Sessions: 1.');
@@ -97,7 +97,7 @@ test('export, then import into an empty profile, then import again adds nothing'
 test('a file that is not a backup is rejected with a clear message', async ({ page }) => {
   await page.goto(`${DEV}/#/settings`);
   await importText(page, '{"hello": "world"}');
-  await expect(page.getByRole('alert')).toContainText('This file is not a Sequential timer backup. Nothing was imported.');
+  await expect(page.getByRole('alert')).toContainText('This file is not a Step Clock backup. Nothing was imported.');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
