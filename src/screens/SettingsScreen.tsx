@@ -76,6 +76,11 @@ export function SettingsScreen() {
         <p className="muted">
           {t(currentRuntime() === 'tauri' ? 'ui.settings.about.windows' : 'ui.settings.about.web')} · {t('ui.settings.about.version', { version: appVersion() })}
         </p>
+        {currentRuntime() !== 'tauri' && (
+          <p className="small">
+            <a href="/privacy/">{t('ui.settings.about.privacy')}</a> · <a href="/terms/">{t('ui.settings.about.terms')}</a>
+          </p>
+        )}
       </section>
 
       <section className="card stack">
