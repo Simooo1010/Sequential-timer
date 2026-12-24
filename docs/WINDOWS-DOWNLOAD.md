@@ -1,0 +1,22 @@
+# Windows download: how it works and how to publish
+
+## What is automated
+- Workflow `Windows release (draft)` (`.github/workflows/release.yml`) builds the unsigned NSIS installer, installs it silently on a clean Windows runner, starts it, attaches Playwright over WebView2 remote debugging, checks the window and Tauri runtime, runs a 1-minute session, checks Settings, then uninstalls silently.
+- It creates a **draft** GitHub Release with `Sequential-timer-setup.exe` and `SHA256SUMS.txt`. The file name never changes, so this address is stable after publishing:
+  `https://github.com/Simooo1010/Sequential-timer/releases/latest/download/Sequential-timer-setup.exe`
+- The `push` trigger on the feature branch is temporary. After merge, run the workflow from the Actions tab (`workflow_dispatch`, tag must match `package.json`).
+
+## What needs a person on a real PC
+SmartScreen prompt wording, sounds and notifications in WebView2, the always-on-top compact window, Google login (not available in the desktop app: use email and password), real upgrade over an older install.
+
+## Publish (one step after OK)
+1. Open the draft release, check the files, press Publish.
+2. In `public/download/release.json` set `published` to `true` and fill `version` and `sha256` (from `SHA256SUMS.txt`). Merge. Until then the download page shows "coming soon" and has no dead link.
+
+## Free ways to remove the SmartScreen warning (checked 2026-12-24)
+| Option | Cost | Needs | Fit |
+|-|-|-|-|
+| SignPath Foundation | Free | An OSI-approved open-source licence (this repo has **none yet**: the owner must choose one), public repo, builds on GitHub Actions, an application | Best fit for the NSIS `.exe` |
+| Microsoft Store (MSIX) | Free account, no fee | Ship an MSIX; Store signs it. Tauri 2 does not produce MSIX out of the box, so extra work | Later |
+| Certum open-source certificate | From about 25 EUR | Licence, identity check | Not free |
+| Reputation | Free | Many downloads over time | Warning fades slowly |

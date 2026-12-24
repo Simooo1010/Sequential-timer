@@ -447,6 +447,7 @@ export const uiEn = {
       terms: 'Terms',
       web: 'Web app',
       windows: 'Windows app',
+      download: 'Download the Windows app',
     },
     theme: {
       label: 'Theme',
@@ -1127,6 +1128,7 @@ export const uiIt: Widen<typeof uiEn> = {
       terms: 'Termini',
       web: 'App web',
       windows: 'App per Windows',
+      download: 'Scarica l’app per Windows',
     },
     theme: {
       label: 'Tema',

@@ -81,6 +81,11 @@ export function SettingsScreen() {
             <a href="/privacy/">{t('ui.settings.about.privacy')}</a> · <a href="/terms/">{t('ui.settings.about.terms')}</a>
           </p>
         )}
+        {currentRuntime() === 'web' && /Windows/.test(navigator.userAgent) && (
+          <p>
+            <a href={language === 'it' ? '/download/it/' : '/download/'}>{t('ui.settings.about.download')}</a>
+          </p>
+        )}
       </section>
 
       <section className="card stack">
