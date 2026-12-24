@@ -11,6 +11,7 @@ import { recoveryGate, subscribeRecoveryGate } from '../../app/recoveryGate';
 import { formatDateTime, formatFocusTotal, formatPlanned, formatShortDate } from '../format';
 import { chartBars, tapeRows, type ChartPeriod } from './chartModel';
 import { FocusChart } from './FocusChart';
+import { TemplatePicker } from '../starter/TemplatePicker';
 import { MiniTape } from '../tape/Tape';
 import { finishedBlocks, type TapeBlockData } from '../tape/tapeModel';
 
@@ -130,6 +131,8 @@ export function DashboardScreen() {
               <p>{t('ui.dashboard.damaged', { count: data.invalidCount })}</p>
             </div>
           )}
+
+          {empty && data.sequences.length === 0 && <TemplatePicker />}
 
           <div className="grid g3">
             <Metric label={t('ui.dashboard.metrics.focus')} value={formatFocusTotal(totals.focusMs)} hint={t('ui.dashboard.metrics.focusHint')} />

@@ -32,6 +32,7 @@ import {
   replaceStep,
   restoreStep,
 } from './planModel';
+import { ShareButton } from '../starter/ShareButton';
 import { SaveSequenceDialog } from './SaveSequenceDialog';
 
 const AUTOSAVE_DELAY_MS = 400;
@@ -580,6 +581,7 @@ export function PlanningScreen() {
             >
               {t('ui.planning.saveSequence.button')}
             </button>
+            <ShareButton draft={draft} disabled={!startable} />
             <button
               type="button"
               className="btn btn-primary"
