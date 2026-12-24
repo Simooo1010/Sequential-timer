@@ -2,11 +2,13 @@
 // It starts the installed app with WebView2 remote debugging, attaches Playwright over CDP,
 // and checks that the window loads, the Tauri runtime is present and a session really runs.
 // Usage: node tests/desktop/smoke.mjs "<path to installed exe>"
-import { spawn } from 'node:child_process';
+import { execSync, spawn } from 'node:child_process';
 import { chromium, expect } from '@playwright/test';
 
 const exe = process.argv[2];
-if (!exe) throw new Error('Usage: node tests/desktop/smoke.mjs <installed exe>');
+// --window-only: for the real (shipping) installer, which has no debugging port: only prove that the window opens.
+const windowOnly = process.argv.includes('--window-only');
+if (!exe) throw new Error('Usage: node tests/desktop/smoke.mjs <installed exe> [--window-only]');
 const port = 9222;
 
 const app = spawn(exe, [], {
@@ -31,8 +33,23 @@ async function connect() {
   throw last;
 }
 
+// Proves that the app has a real, visible main window (used for the shipping installer, which has no debug port).
+function windowCheck() {
+  const out = execSync('pwsh -NoProfile -Command "Get-Process step-clock | Select-Object Id,MainWindowTitle,MainWindowHandle | ConvertTo-Json"', { encoding: 'utf8' });
+  console.log(out);
+  return out.includes('"MainWindowTitle": "Step Clock"') && !/"value":\s*0\s/.test(out);
+}
+
 let failed = false;
 try {
+  if (windowOnly) {
+    await new Promise((r) => setTimeout(r, 20_000));
+    if (exited) throw new Error('The app exited.');
+    if (!windowCheck()) throw new Error('No visible app window.');
+    console.log('OK (window only): the shipping installer starts and shows the window "Step Clock".');
+    app.kill();
+    process.exit(0);
+  }
   const browser = await connect();
   const context = browser.contexts()[0];
   const page = context.pages()[0] ?? (await context.waitForEvent('page'));
