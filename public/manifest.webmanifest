@@ -1,6 +1,6 @@
 {
-  "name": "Sequential timer",
-  "short_name": "Sequential",
+  "name": "Step Clock",
+  "short_name": "Step Clock",
   "description": "Plan a sequence of timed steps and run it one step at a time.",
   "id": "/",
   "start_url": "/",
