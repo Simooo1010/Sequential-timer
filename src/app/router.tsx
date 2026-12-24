@@ -7,6 +7,7 @@ import { DashboardScreen } from '../features/dashboard/DashboardScreen';
 import { HistoryScreen } from '../features/history/HistoryScreen';
 import { PlanningScreen } from '../features/planning/PlanningScreen';
 import { SessionScreen } from '../features/session/SessionScreen';
+import { ImportScreen } from '../features/starter/ImportScreen';
 import { CompactScreen } from '../features/session/CompactScreen';
 
 /**
@@ -25,6 +26,7 @@ export function createAppRouter() {
         { path: 'history/:sessionId', element: <HistoryScreen /> },
         { path: 'plan', element: <PlanningScreen /> },
         { path: 'session', element: <SessionScreen /> },
+        { path: 'import', element: <ImportScreen /> },
         { path: 'settings', element: <SettingsScreen /> },
         { path: 'account', element: <AccountScreen /> },
         { path: '*', element: <NotFound /> },
