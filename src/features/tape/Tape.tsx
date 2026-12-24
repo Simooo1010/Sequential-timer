@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { blockWeight, type TapeBlockData } from './tapeModel';
 
 /** One block of the tape. Work and break differ by word and pattern, never colour alone. */
-export function TapeBlock({ block, showName, quiet, playhead }: { block: TapeBlockData; showName?: boolean | undefined; quiet?: boolean | undefined; playhead?: number | undefined }) {
+export function TapeBlock({ block, showName, quiet, playhead, detail }: { block: TapeBlockData; showName?: boolean | undefined; quiet?: boolean | undefined; playhead?: number | undefined; detail?: string | undefined }) {
   const { t } = useTranslation();
   const breakWord = t('ui.session.break');
   // The word "Break" marks a break block; it is not repeated when the name already says it.
@@ -15,6 +15,7 @@ export function TapeBlock({ block, showName, quiet, playhead }: { block: TapeBlo
       aria-current={block.state === 'current' ? 'step' : undefined}
     >
       {showName && <span className="tb-name">{block.name}</span>}
+      {detail && <span className="tb-dur" aria-hidden="true">{detail}</span>}
       {(word ?? skipped) && <span className="tb-word">{skipped ?? word}</span>}
       {!quiet && (
         <span className="sr-only">
@@ -33,13 +34,13 @@ export function TapeBlock({ block, showName, quiet, playhead }: { block: TapeBlo
  * progress (0 to 1) of the current block; the playhead is drawn inside that
  * block, so it always matches the block's real position and width.
  */
-export function Tape({ blocks, size = 'mid', playhead, showNames }: { blocks: readonly TapeBlockData[]; size?: 'thin' | 'mid'; playhead?: number | undefined; showNames?: boolean | undefined }) {
+export function Tape({ blocks, size = 'mid', playhead, showNames, detail }: { blocks: readonly TapeBlockData[]; size?: 'thin' | 'mid'; playhead?: number | undefined; showNames?: boolean | undefined; detail?: ((b: TapeBlockData) => string) | undefined }) {
   return (
     // A thin tape is a picture beside text that already names the items: hidden from screen readers.
     <div className={`tape tape-${size}`} aria-hidden={size === 'thin' ? true : undefined}>
       <ol className="tape-row">
         {blocks.map((b) => (
-          <TapeBlock key={b.id} block={b} showName={showNames} quiet={size === 'thin'} playhead={b.state === 'current' ? playhead : undefined} />
+          <TapeBlock key={b.id} block={b} showName={showNames} quiet={size === 'thin'} playhead={b.state === 'current' ? playhead : undefined} detail={detail?.(b)} />
         ))}
       </ol>
     </div>

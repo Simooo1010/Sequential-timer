@@ -277,3 +277,26 @@ for (const width of [1300, 900, 390]) {
     expect(fits).toBe(true);
   });
 }
+
+test('Completed early marks the activity completed (not skipped) and moves on; Enter does the same', async ({ page }) => {
+  await page.clock.install();
+  await startPlan(page, [['Write', '1', '0'], ['Edit', '1', '0'], ['Read', '1', '0']], 'Automatic');
+  await page.clock.runFor(10_000);
+  await page.getByRole('button', { name: 'Completed early' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit' })).toBeVisible();
+  await page.locator('body').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Read' })).toBeVisible();
+  await page.getByRole('button', { name: 'Completed early' }).click();
+  await expect(page.getByText('Skipped')).toHaveCount(0);
+});
+
+test('Focus screen: current time and session end can be turned on in Settings', async ({ page }) => {
+  await page.goto('/#/settings');
+  await page.getByRole('switch', { name: 'Current time' }).click();
+  await page.getByRole('switch', { name: 'End time of the activity' }).click();
+  await startPlan(page, [['Write', '5', '0']], 'Manual');
+  await expect(page.getByText(/^Now \d/)).toBeVisible();
+  await expect(page.getByText(/^Activity ends .*\d/)).toBeVisible();
+  await expect(page.getByText(/Session ends/)).toBeVisible();
+});

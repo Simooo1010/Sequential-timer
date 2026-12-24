@@ -5,7 +5,8 @@ import { applyRecovery, assessRecovery, type RecoveryAssessment, type RecoveryCh
 import { viewSession, type SessionView } from '../../engine/view';
 import { GUEST, StorageError, commitResult, type VersionedSession } from '../../storage';
 import { useStorage } from '../../app/StorageContext';
-import { LAST_SEEN_INTERVAL_MS, crossed, crossingAt, needsRecoveryPrompt, recoveryReference } from './sessionModel';
+import { LAST_SEEN_INTERVAL_MS, crossed, crossingAt, isStorageFullError, needsRecoveryPrompt, recoveryReference } from './sessionModel';
+import { sessionOwnership } from '../../app/sessionOwnership';
 import { recoveryGate, setRecoveryGate } from '../../app/recoveryGate';
 import { CrossingAlerts, crossingKey } from './alerts';
 import { markSessionScreenOpen } from '../../app/sessionScreenOpen';
@@ -18,7 +19,7 @@ export type ControllerState =
   | { status: 'loading' }
   | { status: 'none' }
   | { status: 'error' }
-  | { status: 'ready'; stored: VersionedSession; view: SessionView; recovery: RecoveryAssessment | null; error: 'command' | 'stale' | null };
+  | { status: 'ready'; stored: VersionedSession; view: SessionView; recovery: RecoveryAssessment | null; error: 'command' | 'stale' | 'full' | null };
 
 /**
  * Drives the active session screen. "Store first, then show" (SPEC 5.4):
@@ -38,6 +39,16 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
   }, [onActivityEnd]);
   // While this screen is open, it (not the app-wide heartbeat) stores crossings and alerts.
   useEffect(() => markSessionScreenOpen(), []);
+
+  // Another tab stored a change: load the session again.
+  const [reloadKey, setReloadKey] = useState(0);
+  useEffect(
+    () =>
+      sessionOwnership().onRemoteChange(() => {
+        setReloadKey((k) => k + 1);
+      }),
+    [],
+  );
 
   // Load the active session and decide about recovery.
   useEffect(() => {
@@ -75,7 +86,7 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
     return () => {
       cancelled = true;
     };
-  }, [storage]);
+  }, [storage, reloadKey]);
 
   const ready = state.status === 'ready' ? state : null;
   const waitingForRecovery = ready?.recovery != null;
@@ -100,6 +111,8 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
     async (compute: (s: Session, ctx: EngineContext) => EngineResult, afterStored?: () => void) => {
       const base = storedRef.current;
       if (!base || storage.status !== 'ready' || busy.current) return;
+      // Another tab controls the session: this tab is read-only.
+      if (!sessionOwnership().isOwner()) return;
       busy.current = true;
       const at = Date.now();
       try {
@@ -109,6 +122,7 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
           return;
         }
         storedRef.current = result.stored;
+        sessionOwnership().announceChange();
         afterStored?.();
         setNow(Date.now());
         setState({ status: 'ready', stored: result.stored, view: viewSession(result.stored.session, ctxAt(Date.now())), recovery: null, error: null });
@@ -127,7 +141,8 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
             setState({ status: 'none' });
           }
         } else {
-          setState((s) => (s.status === 'ready' ? { ...s, error: 'command' } : s));
+          const kind = isStorageFullError(error) ? 'full' : 'command';
+          setState((s) => (s.status === 'ready' ? { ...s, error: kind } : s));
         }
       } finally {
         busy.current = false;

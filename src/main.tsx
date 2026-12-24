@@ -10,10 +10,12 @@ import { StorageProvider } from './app/StorageContext';
 import { AccountProvider } from './app/AccountContext';
 import { SyncProvider } from './sync/SyncContext';
 import { SessionHeartbeat } from './app/SessionHeartbeat';
+import { SessionProtection } from './app/SessionProtection';
 import { currentRuntime, removeServiceWorkers, serviceWorkerAllowed } from './platform/runtime';
 import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/base.css';
+import './styles/align.css';
 
 async function start(): Promise<void> {
   const runtime = currentRuntime();
@@ -36,6 +38,7 @@ async function start(): Promise<void> {
             <StorageProvider>
               <SyncProvider>
                 <SessionHeartbeat />
+                <SessionProtection />
                 <RouterProvider router={createAppRouter()} />
               </SyncProvider>
             </StorageProvider>

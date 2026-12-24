@@ -2,6 +2,7 @@ import type { FirebaseApp } from 'firebase/app';
 import type { Auth } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore';
 import type { FirebaseMode } from './config';
+import { prefersRedirect, shouldFallbackToRedirect } from './errors';
 
 /**
  * The signed-in user as the app needs it. The Firebase user object stays
@@ -11,6 +12,9 @@ export interface AccountUser {
   uid: string;
   email: string;
   emailVerified: boolean;
+  /** Sign-in methods linked to the account. */
+  hasPassword: boolean;
+  hasGoogle: boolean;
 }
 
 export interface AccountService {
@@ -23,12 +27,23 @@ export interface AccountService {
   /** Reload the user from the server (for example after the user opened the verification link). */
   reload(): Promise<AccountUser | null>;
   resetPassword(email: string): Promise<void>;
-  /** Check the password again (required right before account deletion). */
-  reauthenticate(password: string): Promise<void>;
+  /** Continue with Google (popup, or redirect on phones or when the popup is blocked). */
+  signInWithGoogle(): Promise<void>;
+  /** Link Google to the signed-in account. */
+  linkGoogle(): Promise<void>;
+  /** Error left by a Google redirect that just returned, or null. Read once at start. */
+  takeRedirectError(): Promise<unknown>;
+  /** Check the password again (required right before account deletion). With `null`, check with Google instead. */
+  reauthenticate(password: string | null): Promise<void>;
   /** Delete the sign-in identity. Needs a recent sign-in. */
   deleteIdentity(): Promise<void>;
   /** For sync (step 5d). */
   firestore(): Firestore;
+  /** Current Firebase ID token, for the app's own server functions (AI). */
+  idToken(): Promise<string>;
+  /** The sealed (server-encrypted) AI key in the user's private document, or null. */
+  readAiKey(): Promise<string | null>;
+  writeAiKey(sealed: string | null): Promise<void>;
 }
 
 /**
@@ -48,8 +63,44 @@ export async function createFirebaseService(mode: Exclude<FirebaseMode, { kind: 
     authModule.connectAuthEmulator(auth, `http://${mode.host}:${String(mode.authPort)}`, { disableWarnings: true });
     firestoreModule.connectFirestoreEmulator(db, mode.host, mode.firestorePort);
   }
-  const toUser = (u: { uid: string; email: string | null; emailVerified: boolean } | null): AccountUser | null =>
-    u ? { uid: u.uid, email: u.email ?? '', emailVerified: u.emailVerified } : null;
+  const toUser = (
+    u: { uid: string; email: string | null; emailVerified: boolean; providerData: readonly { providerId: string }[] } | null,
+  ): AccountUser | null =>
+    u
+      ? {
+          uid: u.uid,
+          email: u.email ?? '',
+          emailVerified: u.emailVerified,
+          hasPassword: u.providerData.some((p) => p.providerId === 'password'),
+          hasGoogle: u.providerData.some((p) => p.providerId === 'google.com'),
+        }
+      : null;
+  const google = () => {
+    const provider = new authModule.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    return provider;
+  };
+  const viaPopupOrRedirect = async (
+    popup: (provider: InstanceType<typeof authModule.GoogleAuthProvider>) => Promise<unknown>,
+    redirect: (provider: InstanceType<typeof authModule.GoogleAuthProvider>) => Promise<never>,
+  ): Promise<void> => {
+    const provider = google();
+    if (prefersRedirect(navigator.userAgent)) {
+      await redirect(provider);
+      return;
+    }
+    try {
+      await popup(provider);
+    } catch (error) {
+      if (!shouldFallbackToRedirect(error)) throw error;
+      await redirect(provider);
+    }
+  };
+  // A redirect sign-in ends on a fresh page load; its result (or error) is read once here.
+  const redirectResult = authModule.getRedirectResult(auth).then(
+    () => null,
+    (error: unknown) => error,
+  );
 
   return {
     onUserChanged(listener) {
@@ -81,9 +132,30 @@ export async function createFirebaseService(mode: Exclude<FirebaseMode, { kind: 
     async resetPassword(email) {
       await authModule.sendPasswordResetEmail(auth, email.trim());
     },
+    signInWithGoogle() {
+      return viaPopupOrRedirect(
+        (p) => authModule.signInWithPopup(auth, p),
+        (p) => authModule.signInWithRedirect(auth, p),
+      );
+    },
+    linkGoogle() {
+      const u = auth.currentUser;
+      if (!u) return Promise.reject(Object.assign(new Error('Not signed in'), { code: 'auth/requires-recent-login' }));
+      return viaPopupOrRedirect(
+        (p) => authModule.linkWithPopup(u, p),
+        (p) => authModule.linkWithRedirect(u, p),
+      );
+    },
+    takeRedirectError() {
+      return redirectResult;
+    },
     async reauthenticate(password) {
       const u = auth.currentUser;
       if (!u?.email) throw Object.assign(new Error('Not signed in'), { code: 'auth/requires-recent-login' });
+      if (password === null) {
+        await authModule.reauthenticateWithPopup(u, google());
+        return;
+      }
       await authModule.reauthenticateWithCredential(u, authModule.EmailAuthProvider.credential(u.email, password));
     },
     async deleteIdentity() {
@@ -93,6 +165,25 @@ export async function createFirebaseService(mode: Exclude<FirebaseMode, { kind: 
     },
     firestore() {
       return db;
+    },
+    async idToken() {
+      const u = auth.currentUser;
+      if (!u) throw new Error('signed-out');
+      return u.getIdToken();
+    },
+    async readAiKey() {
+      const u = auth.currentUser;
+      if (!u) return null;
+      const snap = await firestoreModule.getDoc(firestoreModule.doc(db, 'users', u.uid, 'private', 'aiKey'));
+      const sealed: unknown = snap.exists() ? snap.data().sealed : null;
+      return typeof sealed === 'string' ? sealed : null;
+    },
+    async writeAiKey(sealed) {
+      const u = auth.currentUser;
+      if (!u) throw new Error('signed-out');
+      const ref = firestoreModule.doc(db, 'users', u.uid, 'private', 'aiKey');
+      if (sealed === null) await firestoreModule.deleteDoc(ref);
+      else await firestoreModule.setDoc(ref, { sealed, updatedAt: firestoreModule.serverTimestamp() });
     },
   };
 }

@@ -7,6 +7,10 @@ export type AuthErrorKey =
   | 'too-many-requests'
   | 'network'
   | 'requires-recent-login'
+  | 'account-exists'
+  | 'google-in-use'
+  | 'google-unavailable'
+  | 'cancelled'
   | 'generic';
 
 const CODES: Record<string, AuthErrorKey> = {
@@ -22,7 +26,28 @@ const CODES: Record<string, AuthErrorKey> = {
   'auth/too-many-requests': 'too-many-requests',
   'auth/network-request-failed': 'network',
   'auth/requires-recent-login': 'requires-recent-login',
+  'auth/account-exists-with-different-credential': 'account-exists',
+  'auth/credential-already-in-use': 'google-in-use',
+  'auth/email-already-in-use-by-other-provider': 'google-in-use',
+  'auth/operation-not-allowed': 'google-unavailable',
+  'auth/unauthorized-domain': 'google-unavailable',
+  'auth/popup-closed-by-user': 'cancelled',
+  'auth/cancelled-popup-request': 'cancelled',
+  'auth/user-cancelled': 'cancelled',
 };
+
+/** Popup problems where a full-page redirect can still work. */
+const REDIRECT_FALLBACK = new Set(['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment']);
+
+export function shouldFallbackToRedirect(error: unknown): boolean {
+  const code = typeof error === 'object' && error !== null ? (error as { code?: unknown }).code : undefined;
+  return typeof code === 'string' && REDIRECT_FALLBACK.has(code);
+}
+
+/** Phones and tablets: popups are unreliable there, so go straight to the redirect flow. */
+export function prefersRedirect(userAgent: string): boolean {
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent);
+}
 
 export function authErrorKey(error: unknown): AuthErrorKey {
   const code = typeof error === 'object' && error !== null ? (error as { code?: unknown }).code : undefined;

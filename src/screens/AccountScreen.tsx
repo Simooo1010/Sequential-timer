@@ -11,6 +11,10 @@ import type { AccountService, AccountUser } from '../account/service';
 import { exportToFile } from '../features/backup/exportData';
 import { SyncSection } from '../sync/SyncSection';
 import { DeleteAccountSection } from '../account/DeleteAccountSection';
+import { currentRuntime } from '../platform/runtime';
+
+/** The Firebase popup does not work in the desktop webview, so the Google button is web only. */
+const googleAvailable = (): boolean => currentRuntime() === 'web';
 
 type Note = { tone: 'ok' | 'error'; text: string } | null;
 
@@ -104,6 +108,35 @@ function SignInForm({ service }: { service: AccountService }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note>(null);
   const hasActiveSession = useActiveSessionCheck();
+
+  useEffect(() => {
+    let cancelled = false;
+    void service.takeRedirectError().then((error) => {
+      if (cancelled || !error) return;
+      const key = authErrorKey(error);
+      if (key !== 'cancelled') setNote({ tone: 'error', text: t(`ui.account.error.${key}`) });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [service, t]);
+
+  const google = async () => {
+    setNote(null);
+    setBusy(true);
+    try {
+      if (await hasActiveSession()) {
+        setNote({ tone: 'error', text: t('ui.account.error.session-active') });
+        return;
+      }
+      await service.signInWithGoogle();
+    } catch (error) {
+      const key = authErrorKey(error);
+      if (key !== 'cancelled') setNote({ tone: 'error', text: t(`ui.account.error.${key}`) });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const submit = async () => {
     setNote(null);
@@ -214,6 +247,18 @@ function SignInForm({ service }: { service: AccountService }) {
           </button>
         </div>
       </form>
+      {googleAvailable() && mode !== 'reset' && (
+        <div className="stack">
+          <p className="small muted" aria-hidden="true">
+            {t('ui.account.google.or')}
+          </p>
+          <div className="row">
+            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void google()}>
+              {t('ui.account.google.button')}
+            </button>
+          </div>
+        </div>
+      )}
       <div className="row">
         {(['sign-in', 'sign-up', 'reset'] as const)
           .filter((m) => m !== mode)
@@ -348,6 +393,40 @@ function SignedInPanel({ service, user, onDeleted }: { service: AccountService; 
           </div>
         )}
         <p className="small muted">{t('ui.account.signedIn.local')}</p>
+        {user.hasGoogle ? (
+          <p className="muted">{t('ui.account.google.linked')}</p>
+        ) : (
+          googleAvailable() && (
+            <div className="stack">
+              <p className="muted">{t('ui.account.google.linkBody')}</p>
+              <div className="row">
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={busy}
+                  onClick={() =>
+                    void (async () => {
+                      setBusy(true);
+                      setNote(null);
+                      try {
+                        await service.linkGoogle();
+                        const fresh = await service.reload();
+                        if (fresh?.hasGoogle) setNote({ tone: 'ok', text: t('ui.account.google.linkDone') });
+                      } catch (error) {
+                        const key = authErrorKey(error);
+                        if (key !== 'cancelled') setNote({ tone: 'error', text: t(`ui.account.error.${key}`) });
+                      } finally {
+                        setBusy(false);
+                      }
+                    })()
+                  }
+                >
+                  {t('ui.account.google.link')}
+                </button>
+              </div>
+            </div>
+          )
+        )}
         <NoteBanner note={note} />
         <div className="row">
           <button

@@ -22,6 +22,8 @@ const paths = {
   skip: 'M5 5v14l10-7zM19 5v14',
   stop: 'M6 6h12v12H6z',
   restart: 'M4 12a8 8 0 1 0 2.3-5.7M4 5v6h6',
+  volume: 'M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12',
+  mute: 'M4 9h4l5-4v14l-5-4H4zM17 9.5l4 5M21 9.5l-4 5',
   minimize: 'M4 14h6v6M20 10h-6V4M14 10l6-6M4 20l6-6',
 } as const;
 

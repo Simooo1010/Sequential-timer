@@ -1452,6 +1452,17 @@ textarea.inp {
 .fv-ends {
   font-variant-numeric: tabular-nums;
 }
+.fv-info {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4) var(--space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
 .stage-chip {
   position: absolute;
   top: var(--space-16);
@@ -1808,7 +1819,19 @@ textarea.inp {
   padding: var(--space-24);
 }
 .ai-panel .lab {
-  color: var(--break-hatch);
+  color: var(--canvas);
+}
+/* Ghost buttons default to ink on transparent: invert them on the ink panel. */
+.ai-panel .btn-ghost {
+  color: var(--canvas);
+  border-color: var(--canvas);
+}
+.ai-panel .btn-ghost:hover {
+  background: var(--canvas);
+  color: var(--ink);
+}
+.ai-panel .btn-ghost:focus-visible {
+  outline-color: var(--canvas);
 }
 .ai-panel .small {
   color: var(--canvas);
@@ -2364,8 +2387,8 @@ textarea.inp {
   position: absolute;
   top: 18px;
   bottom: 18px;
-  right: -2px;
-  width: 12px;
+  right: -8px;
+  width: 24px;
   cursor: ew-resize;
   touch-action: none;
   border-radius: var(--radius-pill);
@@ -2374,7 +2397,7 @@ textarea.inp {
   content: '';
   position: absolute;
   top: 50%;
-  left: 4px;
+  left: 10px;
   width: 4px;
   height: 28px;
   transform: translateY(-50%);
@@ -2423,13 +2446,13 @@ textarea.inp {
     top: auto;
     left: 18px;
     right: 18px;
-    bottom: -2px;
+    bottom: -8px;
     width: auto;
-    height: 12px;
+    height: 24px;
     cursor: ns-resize;
   }
   .pgrip::after {
-    top: 4px;
+    top: 10px;
     left: 50%;
     width: 28px;
     height: 4px;
@@ -2539,11 +2562,84 @@ textarea.inp {
 }
 @media (prefers-reduced-motion: reduce) {
   .handoff-auto .split-col:last-child,
-  .stage .stage-layer .cd,
-  .stage .stage-layer .title {
+  .stage .stage-layer:first-child .cd,
+  .stage .stage-layer:first-child .title {
     animation: none;
   }
   .handoff-auto .tb-current + .tb {
     transform: none;
   }
+}
+
+/* Mini player: the running session while you are on another screen. */
+.mini {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 10px 12px 10px 14px;
+  background: var(--canvas);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.mini-main {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.mini-main:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.mini-name {
+  font-weight: 600;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mini-meta {
+  font-size: 12px;
+}
+.mini .cd.mini-cd {
+  font-size: 28px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.mini-break .mini-meta {
+  font-style: italic;
+}
+.mini-ctl {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+@media (max-width: 480px) {
+  /* Bottom bar above the navigation bar. */
+  .mini {
+    left: 12px;
+    right: 12px;
+    bottom: 72px;
+    max-width: none;
+    justify-content: space-between;
+  }
+  .app:has(.mini) main {
+    padding-bottom: 150px;
+  }
+}
+
+/* Keep room under the page content so the mini player never covers the last controls. */
+.app:has(.mini) main {
+  padding-bottom: 110px;
 }

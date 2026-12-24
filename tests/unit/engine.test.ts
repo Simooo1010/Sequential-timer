@@ -3,6 +3,7 @@ import {
   addTime,
   advance,
   back,
+  completeEarly,
   currentVisit,
   editUpcoming,
   endEarly,
@@ -167,6 +168,29 @@ describe('transitions at zero', () => {
     expect(s.state).toBe('completed');
     expect(s.visits).toHaveLength(100);
     expect(s.visits.every((v) => v.outcome === 'completed' && v.elapsedMs === S)).toBe(true);
+  });
+});
+
+describe('completeEarly', () => {
+  it('counts as completed with the actual time; automatic mode moves on', () => {
+    const clock = new FakeClock();
+    let s = start(plan([60, 30], 'automatic'), clock);
+    s = must(completeEarly(s, clock.tick(20 * S).ctx));
+    expect(outcomes(s)).toEqual(['completed', null]);
+    expect(s.visits[0]?.elapsedMs).toBe(20 * S);
+    expect(s.currentIndex).toBe(1);
+    expect(s.state).toBe('running');
+  });
+
+  it('manual mode waits as after a finish; last activity completes the session', () => {
+    const clock = new FakeClock();
+    let s = start(plan([60, 30], 'manual'), clock);
+    s = must(completeEarly(s, clock.tick(10 * S).ctx));
+    expect(s.state).toBe('waiting');
+    expect(s.waitReason).toBe('finished');
+    s = must(startNext(s, clock.ctx));
+    s = must(completeEarly(s, clock.tick(5 * S).ctx));
+    expect(s.state).toBe('completed');
   });
 });
 

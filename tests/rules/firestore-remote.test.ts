@@ -61,4 +61,17 @@ describe('firestoreRemote', () => {
     const remote = await firestoreRemote(client('carol', false), 'carol', 'c');
     await expect(remote.list('sequences', null)).rejects.toMatchObject({ code: 'permission-denied' });
   });
+
+  it('only the owner can read and write the sealed AI key, in the sealed format', async () => {
+    const { doc, getDoc, setDoc, serverTimestamp } = await import('firebase/firestore');
+    const alice = client('alice');
+    const ref = doc(alice, 'users', 'alice', 'private', 'aiKey');
+    await setDoc(ref, { sealed: 'v1.abc.def', updatedAt: serverTimestamp() });
+    expect((await getDoc(ref)).data()?.sealed).toBe('v1.abc.def');
+    await expect(setDoc(ref, { sealed: 'gsk_plain_key', updatedAt: serverTimestamp() })).rejects.toThrow();
+    const bob = client('bob');
+    await expect(getDoc(doc(bob, 'users', 'alice', 'private', 'aiKey'))).rejects.toThrow();
+    await (await firestoreRemote(alice, 'alice', 'a')).deleteAll();
+    expect((await getDoc(ref)).exists()).toBe(false);
+  });
 });

@@ -2,9 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useAccount } from '../app/AccountContext';
 import { useStorage } from '../app/StorageContext';
 import { browserStore, type KeyValueStore } from '../app/preferences';
-import { readConflicts, resolveConflict, runSync, type SyncSummary } from './engine';
+import { readConflicts, resolveConflict, runSync, type ResolveResult, type SyncSummary } from './engine';
 import type { Conflict, Resolution } from './plan';
 import { firestoreRemote, syncErrorCode, type RemoteStore, type SyncErrorCode } from './remote';
+import { SyncGate } from './gate';
 
 /**
  * Opt-in sync for the signed-in account (step 5d). Sync runs only when the
@@ -54,9 +55,11 @@ export interface SyncState {
   conflicts: Conflict[];
   setEnabled(on: boolean): void;
   syncNow(): Promise<void>;
-  resolve(conflict: Conflict, choice: Resolution): Promise<void>;
+  resolve(conflict: Conflict, choice: Resolution): Promise<ResolveResult | null>;
   /** For account deletion: the cloud store of the signed-in account, or null. */
   remote(): Promise<RemoteStore | null>;
+  /** Stop sync and wait for a running pass. Call the returned function to allow sync again. */
+  pause(): Promise<() => void>;
 }
 
 const noop = () => Promise.resolve();
@@ -67,8 +70,9 @@ const SyncContext = createContext<SyncState>({
   conflicts: [],
   setEnabled: () => undefined,
   syncNow: noop,
-  resolve: noop,
+  resolve: () => Promise.resolve(null),
   remote: () => Promise.resolve(null),
+  pause: () => Promise.resolve(() => undefined),
 });
 
 export function SyncProvider({ children }: { children: ReactNode }) {
@@ -89,7 +93,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const setStatus = useCallback((next: SyncStatus) => {
     setStatusState({ uid, status: next });
   }, [uid]);
-  const running = useRef(false);
+  const gate = useRef(new SyncGate()).current;
   const remoteRef = useRef<{ uid: string; remote: RemoteStore } | null>(null);
 
   const getRemote = useCallback(async (): Promise<RemoteStore | null> => {
@@ -125,21 +129,23 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const available = ready !== null && uid !== null && verified;
 
   const syncNow = useCallback(async () => {
-    if (!available || running.current) return;
-    running.current = true;
-    setStatus({ kind: 'running' });
-    try {
-      const remote = await getRemote();
-      if (!remote) return;
-      const summary = await runSync(ready.store, remote);
-      setStatus({ kind: 'done', at: Date.now(), summary });
-    } catch (error) {
-      setStatus({ kind: 'error', at: Date.now(), code: syncErrorCode(error) });
-    } finally {
-      running.current = false;
-      await refreshConflicts().catch(() => undefined);
-    }
-  }, [available, getRemote, ready, refreshConflicts, setStatus]);
+    if (!available || gate.running) return;
+    await gate.run(async () => {
+      setStatus({ kind: 'running' });
+      try {
+        const remote = await getRemote();
+        if (!remote) return;
+        const summary = await runSync(ready.store, remote);
+        setStatus({ kind: 'done', at: Date.now(), summary });
+      } catch (error) {
+        setStatus({ kind: 'error', at: Date.now(), code: syncErrorCode(error) });
+      } finally {
+        await refreshConflicts().catch(() => undefined);
+      }
+    });
+  }, [available, gate, getRemote, ready, refreshConflicts, setStatus]);
+
+  const pause = useCallback(() => gate.pause(), [gate]);
 
   // Automatic runs while enabled.
   useEffect(() => {
@@ -173,22 +179,24 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   );
 
   const resolve = useCallback(
-    async (conflict: Conflict, choice: Resolution) => {
+    async (conflict: Conflict, choice: Resolution): Promise<ResolveResult | null> => {
       const remote = await getRemote();
-      if (!remote || !ready) return;
+      if (!remote || !ready) return null;
+      let result: ResolveResult | null = null;
       try {
-        await resolveConflict(ready.store, remote, conflict, choice, () => crypto.randomUUID());
+        result = await resolveConflict(ready.store, remote, conflict, choice, () => crypto.randomUUID());
       } catch (error) {
         setStatus({ kind: 'error', at: Date.now(), code: syncErrorCode(error) });
       }
       await refreshConflicts();
+      return result;
     },
     [getRemote, ready, refreshConflicts, setStatus],
   );
 
   const value = useMemo<SyncState>(
-    () => ({ available, enabled, status, conflicts, setEnabled, syncNow, resolve, remote: getRemote }),
-    [available, enabled, status, conflicts, setEnabled, syncNow, resolve, getRemote],
+    () => ({ available, enabled, status, conflicts, setEnabled, syncNow, resolve, remote: getRemote, pause }),
+    [available, enabled, status, conflicts, setEnabled, syncNow, resolve, getRemote, pause],
   );
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;
 }
