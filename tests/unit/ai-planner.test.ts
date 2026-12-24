@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { AiError, generatePlan, loadKey, parsePlan, removeKey, saveKey, type KeyStore } from '../../src/features/ai/aiPlanner';
+import { AiError, generatePlan, loadConfig, parsePlan, removeKey, saveConfig, type KeyConfig, type KeyStore } from '../../src/features/ai/aiPlanner';
 
+const cfg: KeyConfig = {
+  provider: 'groq',
+  model: 'openai/gpt-oss-120b',
+  key: 'k',
+};
 let n = 0;
 const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
 
@@ -40,16 +45,21 @@ describe('parsePlan', () => {
 describe('generatePlan', () => {
   const reply = (status: number, body: unknown) => (() => Promise.resolve(new Response(JSON.stringify(body), { status }))) as typeof fetch;
   it('maps HTTP errors', async () => {
-    await expect(generatePlan('x', 'k', id, reply(401, {}))).rejects.toMatchObject({ code: 'auth' });
-    await expect(generatePlan('x', 'k', id, reply(429, {}))).rejects.toMatchObject({ code: 'rate' });
+    await expect(generatePlan('x', cfg, id, reply(401, {}))).rejects.toMatchObject({ code: 'auth' });
+    await expect(generatePlan('x', cfg, id, reply(429, {}))).rejects.toMatchObject({ code: 'rate' });
   });
   it('returns a plan', async () => {
     const content = JSON.stringify({
       title: 'T',
       activities: [{ name: 'Go', kind: 'work', minutes: 10 }],
     });
-    const plan = await generatePlan('x', 'k', id, reply(200, { choices: [{ message: { content } }] }));
+    const plan = await generatePlan('x', cfg, id, reply(200, { choices: [{ message: { content } }] }));
     expect(plan.activities).toHaveLength(1);
+  });
+  it('maps credit and unknown-model errors', async () => {
+    await expect(generatePlan('x', cfg, id, reply(402, {}))).rejects.toMatchObject({ code: 'credit' });
+    await expect(generatePlan('x', cfg, id, reply(404, {}))).rejects.toMatchObject({ code: 'model' });
+    await expect(generatePlan('x', cfg, id, reply(400, { error: 'The model does not exist' }))).rejects.toMatchObject({ code: 'model' });
   });
 });
 
@@ -61,10 +71,27 @@ describe('key store', () => {
       setItem: (k, v) => m.set(k, v),
       removeItem: (k) => m.delete(k),
     };
-    saveKey(' gsk_1 ', s);
-    expect(loadKey(s)).toBe('gsk_1');
+    saveConfig({ provider: 'openai', model: 'gpt-6-luna', key: ' sk-1 ' }, s);
+    expect(loadConfig(s)).toEqual({
+      provider: 'openai',
+      model: 'gpt-6-luna',
+      key: 'sk-1',
+    });
     removeKey(s);
-    expect(loadKey(s)).toBeNull();
+    expect(loadConfig(s)).toBeNull();
+  });
+  it('reads a key saved before other providers existed as Groq', () => {
+    const m = new Map<string, string>([['sequential.ai.groqKey', 'gsk_old']]);
+    const s: KeyStore = {
+      getItem: (k) => m.get(k) ?? null,
+      setItem: (k, v) => m.set(k, v),
+      removeItem: (k) => m.delete(k),
+    };
+    expect(loadConfig(s)).toEqual({
+      provider: 'groq',
+      model: 'openai/gpt-oss-120b',
+      key: 'gsk_old',
+    });
   });
 });
 
@@ -84,10 +111,16 @@ describe('accountBackend', () => {
       Promise.resolve(
         url === '/api/ai-key' ? Response.json({ sealed: 'v1.a.b' }) : Response.json({ error: 'not-configured' }, { status: 503 }),
       )) as typeof fetch;
-    const b = accountBackend(port, fetchImpl);
+    const hints = new Map<string, string>();
+    const b = accountBackend(port, fetchImpl, {
+      getItem: (k) => hints.get(k) ?? null,
+      setItem: (k, v) => hints.set(k, v),
+      removeItem: (k) => hints.delete(k),
+    });
     expect(await b.hasKey()).toBe(false);
-    await b.saveKey('gsk_plain');
+    await b.saveKey(cfg);
     expect(stored).toBe('v1.a.b');
+    expect(b.selection()).toMatchObject({ provider: 'groq' });
     await expect(b.generate('x', id)).rejects.toMatchObject({ code: 'server' });
     await b.removeKey();
     expect(stored).toBeNull();
@@ -106,16 +139,21 @@ describe('signedInBackend', () => {
   it('falls back to the device key when the server is not configured', async () => {
     const { signedInBackend, deviceBackend, AiError: E } = await import('../../src/features/ai/aiPlanner');
     const m = new Map<string, string>();
-    const store: KeyStore = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
+    const store: KeyStore = {
+      getItem: (k) => m.get(k) ?? null,
+      setItem: (k, v) => m.set(k, v),
+      removeItem: (k) => m.delete(k),
+    };
     const account = {
       kind: 'account' as const,
       hasKey: () => Promise.resolve(false),
+      selection: () => null,
       saveKey: () => Promise.reject(new E('server')),
       removeKey: () => Promise.resolve(),
       generate: () => Promise.reject(new E('server')),
     };
     const b = signedInBackend(account, deviceBackend(store));
-    await b.saveKey('gsk_device');
+    await b.saveKey(cfg);
     expect(b.kind).toBe('device');
     expect(await b.hasKey()).toBe(true);
   });
