@@ -445,6 +445,7 @@ export const uiEn = {
       version: 'Version {{version}}',
       web: 'Web app',
       windows: 'Windows app',
+      download: 'Download the Windows app',
     },
     theme: {
       label: 'Theme',
@@ -1123,6 +1124,7 @@ export const uiIt: Widen<typeof uiEn> = {
       version: 'Versione {{version}}',
       web: 'App web',
       windows: 'App per Windows',
+      download: 'Scarica l’app per Windows',
     },
     theme: {
       label: 'Tema',
