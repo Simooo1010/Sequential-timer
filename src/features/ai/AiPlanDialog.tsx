@@ -2,7 +2,17 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DraftActivity } from '../../domain/schema';
 import { formatFocusTotal } from '../format';
-import { AI_MODEL, AI_PROVIDER, AiError, type AiBackend, type AiPlan } from './aiPlanner';
+import {
+  DEFAULT_PROVIDER,
+  DEFAULT_PROVIDER_INFO,
+  PROVIDERS,
+  AiError,
+  detectProvider,
+  providerInfo,
+  type AiBackend,
+  type AiPlan,
+  type ProviderId,
+} from './aiPlanner';
 
 /**
  * Dialog flow: key (once) -> describe -> review -> Add or Replace.
@@ -25,6 +35,13 @@ export function AiPlanDialog({
   /** null while loading. */
   const [hasKey, setHasKey] = useState<boolean | null>(null);
   const [keyInput, setKeyInput] = useState('');
+  const [provider, setProvider] = useState<ProviderId>(() => backend.selection()?.provider ?? DEFAULT_PROVIDER);
+  const [model, setModel] = useState('');
+  /** After the user picks a provider by hand, typing a key no longer changes it. */
+  const [chosen, setChosen] = useState(false);
+  const info = providerInfo(provider) ?? DEFAULT_PROVIDER_INFO;
+  const saved = hasKey ? backend.selection() : null;
+  const savedInfo = saved ? providerInfo(saved.provider) : undefined;
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +71,11 @@ export function AiPlanDialog({
   const storeKey = () =>
     run(async () => {
       if (!keyInput.trim()) return;
-      await backend.saveKey(keyInput);
+      await backend.saveKey({
+        provider: info.id,
+        model: model.trim() || info.defaultModel,
+        key: keyInput,
+      });
       setHasKey(true);
       setKeyInput('');
     });
@@ -85,33 +106,84 @@ export function AiPlanDialog({
           {t('ui.planning.ai.label')}
         </h2>
         <p className="small muted">
-          {t('ui.planning.ai.privacy', { provider: AI_PROVIDER, model: AI_MODEL })}{' '}
+          {savedInfo && saved
+            ? t('ui.planning.ai.privacy', {
+                provider: savedInfo.name,
+                model: saved.model,
+              })
+            : hasKey
+              ? t('ui.planning.ai.privacyUnknown')
+              : t('ui.planning.ai.privacyChoose')}{' '}
           {t(backend.kind === 'account' ? 'ui.planning.ai.keyAccount' : 'ui.planning.ai.keyDevice')}
         </p>
 
         {hasKey === false && (
-          <div className="fld">
-            <label className="lbl" htmlFor={`${id}-key`}>
-              {t('ui.planning.ai.keyLabel')}
-            </label>
-            <input
-              id={`${id}-key`}
-              className="inp"
-              type="password"
-              autoComplete="off"
-              value={keyInput}
-              aria-describedby={`${id}-key-hint`}
-              onChange={(e) => {
-                setKeyInput(e.target.value);
-              }}
-            />
-            <div className="hint" id={`${id}-key-hint`}>
-              {t('ui.planning.ai.keyHint')}{' '}
-              <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer">
-                console.groq.com
-              </a>
+          <>
+            <div className="fld">
+              <label className="lbl" htmlFor={`${id}-provider`}>
+                {t('ui.planning.ai.providerLabel')}
+              </label>
+              <select
+                id={`${id}-provider`}
+                className="inp"
+                value={provider}
+                onChange={(e) => {
+                  setProvider(e.target.value as ProviderId);
+                  setChosen(true);
+                }}
+              >
+                {PROVIDERS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
             </div>
-          </div>
+            <div className="fld">
+              <label className="lbl" htmlFor={`${id}-key`}>
+                {t('ui.planning.ai.keyLabel')}
+              </label>
+              <input
+                id={`${id}-key`}
+                className="inp"
+                type="password"
+                autoComplete="off"
+                value={keyInput}
+                aria-describedby={`${id}-key-hint`}
+                onChange={(e) => {
+                  setKeyInput(e.target.value);
+                  const guess = detectProvider(e.target.value);
+                  if (guess && !chosen) setProvider(guess);
+                }}
+              />
+              <div className="hint" id={`${id}-key-hint`}>
+                {t('ui.planning.ai.keyHint')}{' '}
+                <a href={info.keysUrl} target="_blank" rel="noreferrer">
+                  {info.keysHost}
+                </a>
+              </div>
+            </div>
+            <div className="fld">
+              <label className="lbl" htmlFor={`${id}-model`}>
+                {t('ui.planning.ai.modelLabel')}
+              </label>
+              <input
+                id={`${id}-model`}
+                className="inp"
+                type="text"
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                maxLength={80}
+                value={model}
+                placeholder={info.defaultModel}
+                onChange={(e) => {
+                  setModel(e.target.value);
+                }}
+              />
+              <div className="hint">{t('ui.planning.ai.modelHint')}</div>
+            </div>
+          </>
         )}
 
         {hasKey && !plan && (
