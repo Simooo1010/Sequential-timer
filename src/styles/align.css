@@ -328,3 +328,25 @@
   line-height: 1.35;
   font-weight: 500;
 }
+
+/* Phones: the step editor is a bottom sheet. The desktop inspector rule above clears its
+   background and padding, and it comes later than the sheet rule in base.css, so the sheet
+   was see-through with no side padding. Restore a solid sheet, with safe-area spacing, its
+   own scroll, and the page behind locked. */
+@media (max-width: 767px) {
+  .plan-sel > .editor {
+    background: var(--surface);
+    border: 1.5px solid var(--ink);
+    border-bottom: 0;
+    border-radius: 22px 22px 0 0;
+    padding: 20px var(--gutter-mobile, 20px) calc(20px + env(safe-area-inset-bottom, 0px));
+    max-height: 85vh;
+    max-height: 85dvh;
+    overscroll-behavior: contain;
+    z-index: 60;
+    box-shadow: 0 -12px 32px rgb(0 0 0 / 0.18);
+  }
+  body:has(.plan-sel > .editor) {
+    overflow: hidden;
+  }
+}
