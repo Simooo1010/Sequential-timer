@@ -4,7 +4,7 @@ import { readConflicts, resolveConflict, runSync } from '../../src/sync/engine';
 import { decide, hashRecord, parsePayload, resolutionsFor, type Collection, type RemoteDoc, type SyncRecord } from '../../src/sync/plan';
 import { CURSOR_OVERLAP_MS, syncErrorCode, type RemoteStore } from '../../src/sync/remote';
 import { endEarly, startSession } from '../../src/engine/session';
-import { openStorage, type NamespaceStore, type Storage } from '../../src/storage';
+import { onLocalChange, openStorage, type NamespaceStore, type Storage } from '../../src/storage';
 import type { Session } from '../../src/domain/schema';
 import { idFactory, plan, sequence, testId } from './support/fixtures';
 import { FakeClock, S, must } from './support/clock';
@@ -552,6 +552,26 @@ describe('review nits for #36', () => {
     // The next day the limit is renewed: everything is uploaded, nothing lost.
     remote.write = write;
     expect(await runSync(a, remote)).toMatchObject({ uploaded: 2, failed: 0 });
+  });
+
+  it('an edited finished session raises the local-change signal and is uploaded again', async () => {
+    const remote = new FakeRemote();
+    const a = await device();
+    const session = finished(1);
+    await a.applySync({ putSequences: [], deleteSequences: [], putSessions: [session], deleteSessions: [], meta: [] });
+    await runSync(a, remote);
+    let signals = 0;
+    const off = onLocalChange(() => {
+      signals++;
+    });
+    const edited: Session = { ...session, note: 'Felt good' };
+    await a.sessions.replaceFinished(edited);
+    off();
+    expect(signals).toBe(1);
+    expect(await runSync(a, remote)).toMatchObject({ uploaded: 1, failed: 0 });
+    const doc = remote.docs.get(`sessions/${session.id}`);
+    expect(doc?.revision).toBe(2);
+    expect(JSON.parse(doc?.payload ?? '{}')).toMatchObject({ note: 'Felt good' });
   });
 
   it('the cursor never passes a damaged cloud document, so it is read again', async () => {

@@ -385,6 +385,7 @@ class SessionRepository {
     }
     await tx.store.put(this.toRecord(parsed, stored.rev + 1));
     await tx.done;
+    emitLocalChange(this.ns); // an edited session is uploaded soon
   }
 
   /** Delete a finished session from history. The active session cannot be deleted here. */
