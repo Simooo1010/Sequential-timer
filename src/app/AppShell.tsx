@@ -8,6 +8,7 @@ import { HeaderSlotContext } from './HeaderSlot';
 import { MoveNotice } from './MoveNotice';
 import { UpdateNotice } from './UpdateNotice';
 import { SyncOnNotice } from '../sync/SyncOnNotice';
+import { LiveOffer } from '../sync/live/LiveBanner';
 import { MiniSession } from '../features/session/MiniSession';
 
 /** App bar (tape mark, wordmark, Dashboard / Plan / History pills, menu) and the main region. */
@@ -45,6 +46,7 @@ export function AppShell() {
       {!onSession && <MoveNotice />}
       {!onSession && <UpdateNotice />}
       {!onSession && <SyncOnNotice />}
+      {!onSession && <LiveOffer />}
       {storage.status === 'closed' && (
         <div className="body narrow">
           <div className="ban warn" role="alert">

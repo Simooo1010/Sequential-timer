@@ -8,6 +8,7 @@ import { Icon } from '../../app/Icon';
 import { recoveryGate } from '../../app/recoveryGate';
 import { useStorage } from '../../app/StorageContext';
 import { commitResult, type VersionedSession } from '../../storage';
+import { liveBridge, onLiveApplied, sessionNow } from '../../sync/live/bridge';
 import { compactState } from './compactModel';
 import { countdownParts, crossingAt, formatCountdown } from './sessionModel';
 
@@ -40,15 +41,17 @@ export function MiniSession() {
         (active) => {
           if (cancelled) return;
           setStored(active);
-          setNow(Date.now());
+          setNow(sessionNow(active?.session.id ?? null));
         },
         () => undefined,
       );
     };
     refresh();
     const timer = window.setInterval(refresh, REFRESH_MS);
+    const stopApplied = onLiveApplied(refresh);
     return () => {
       cancelled = true;
+      stopApplied();
       window.clearInterval(timer);
     };
   }, [storage, hidden]);
@@ -57,10 +60,13 @@ export function MiniSession() {
     (compute: (s: Session, ctx: EngineContext) => EngineResult) => {
       if (!stored || storage.status !== 'ready' || busy.current) return;
       busy.current = true;
-      commitResult(storage.store.sessions, stored, compute(stored.session, ctxAt(Date.now())))
+      commitResult(storage.store.sessions, stored, compute(stored.session, ctxAt(sessionNow(stored.session.id))))
         .then((result) => {
-          if (result.ok) setStored(result.stored);
-          setNow(Date.now());
+          if (result.ok) {
+            setStored(result.stored);
+            liveBridge().afterCommit(result.stored.session);
+          }
+          setNow(sessionNow(stored.session.id));
         })
         .catch(() => undefined)
         .finally(() => {

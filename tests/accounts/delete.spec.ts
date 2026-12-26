@@ -79,6 +79,17 @@ async function setUp(page: Page, request: APIRequestContext): Promise<string> {
     data: { fields: { payload: { stringValue: '' }, revision: { integerValue: '1' }, deleted: { booleanValue: true }, deviceId: { stringValue: 'test' } } },
   });
   expect(seeded.ok()).toBe(true);
+  // The shared running session and a device record belong to the account too.
+  const live = await request.patch(`${FIRESTORE}/users/${uid}/live/current`, {
+    headers: { Authorization: 'Bearer owner' },
+    data: { fields: { sessionId: { stringValue: 'x' }, seq: { integerValue: '1' } } },
+  });
+  expect(live.ok()).toBe(true);
+  const device = await request.patch(`${FIRESTORE}/users/${uid}/devices/00000000-0000-4000-8000-000000000001`, {
+    headers: { Authorization: 'Bearer owner' },
+    data: { fields: { label: { stringValue: 'phone' } } },
+  });
+  expect(device.ok()).toBe(true);
   // Sync is on by default, so the copied sequence may be in the cloud too: remember how many records exist now.
   cloudBefore = await cloudCount(request, uid);
   expect(cloudBefore).toBeGreaterThanOrEqual(1);
@@ -104,6 +115,8 @@ test('deleting the account needs the password and the typed email, then removes 
   await expect(page.getByRole('status').first()).toContainText('Your account was deleted.');
   await expect(page.getByRole('heading', { name: 'Sign in', level: 2 })).toBeVisible();
   expect(await cloudCount(request, uid)).toBe(0);
+  expect((await request.get(`${FIRESTORE}/users/${uid}/live/current`, { headers: { Authorization: 'Bearer owner' } })).status()).toBe(404);
+  expect((await request.get(`${FIRESTORE}/users/${uid}/devices/00000000-0000-4000-8000-000000000001`, { headers: { Authorization: 'Bearer owner' } })).status()).toBe(404);
 
   // The sign-in identity is gone.
   await page.getByLabel('Email').fill(EMAIL);

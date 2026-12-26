@@ -24,6 +24,7 @@ import { currentRuntime } from '../../platform/runtime';
 import { enterCompact } from '../../platform/compactWindow';
 import { Tape } from '../tape/Tape';
 import { SoundQuick } from '../sounds/SoundQuick';
+import { LiveAlertsLine, LiveNotice } from '../../sync/live/LiveBanner';
 import { useWakeLock } from './useWakeLock';
 import { useSessionSound } from '../sounds/useSessionSound';
 import { elapsedFraction, finishedBlocks, sessionBlocks, sessionRemainingMs, type TapeBlockData } from '../tape/tapeModel';
@@ -114,6 +115,8 @@ export function SessionScreen() {
     return (
       <div className="body center">
         {errorBanner}
+        <LiveNotice />
+        <LiveAlertsLine className="muted small" />
         <Revisit view={view} history={history} onAdd={(seconds) => { run((s, c) => addTime(s, seconds, c)); }} onRestart={() => { run(restart); }} onContinue={() => { run(startNext); }} onBack={() => { run((s, c) => back(s, c)); }} />
       </div>
     );
@@ -123,6 +126,8 @@ export function SessionScreen() {
     return (
       <div className="body center">
         {errorBanner}
+        <LiveNotice />
+        <LiveAlertsLine className="muted small" />
         <Handoff
           view={view}
           onPause={() => { run(pause); }}
@@ -138,6 +143,7 @@ export function SessionScreen() {
   return (
     <>
       {errorBanner && <div className="body narrow">{errorBanner}</div>}
+      <LiveNotice wrap />
       <FocusView
         view={view}
         onPause={() => { run(pause); }}
@@ -301,6 +307,7 @@ function FocusView({ view, onPause, onResume, onSkip, onComplete, onBack, onEnd,
       <p className="fv-note">
         {t('ui.session.alertsNote')}
       </p>
+      <LiveAlertsLine className="fv-note" />
       {(info.progress || info.sessionEnd) && (
         <div className="fv-ctx">
           {info.progress && (

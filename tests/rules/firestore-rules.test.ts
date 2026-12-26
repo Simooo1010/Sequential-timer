@@ -202,3 +202,90 @@ describe('feedback', () => {
     await denied(setDoc(doc(db, 'feedback', 'not-a-uuid'), fb()));
   });
 });
+
+describe('shared running session (users/{uid}/live/current)', () => {
+  const live = (db: Firestore, uid = 'alice') => doc(db, 'users', uid, 'live', 'current');
+  const SID = '00000000-0000-4000-8000-0000000000aa';
+  const SID2 = '00000000-0000-4000-8000-0000000000bb';
+  const future = () => new Date(Date.now() + 3_600_000);
+  const past = () => new Date(Date.now() - 3_600_000);
+  const lv = (seq: number, extra: Record<string, unknown> = {}) => ({
+    sessionId: SID,
+    payload: '{"id":"x"}',
+    seq,
+    deviceId: 'dev-1',
+    deviceLabel: 'computer',
+    domainAtSend: Date.now(),
+    ended: false,
+    expiresAt: future(),
+    updatedAt: serverTimestamp(),
+    ...extra,
+  });
+
+  it('the owner creates at seq 1 and reads; others and signed-out clients cannot', async () => {
+    const db = alice();
+    await denied(setDoc(live(db), lv(2)));
+    await setDoc(live(db), lv(1));
+    expect((await getDoc(live(db))).data()?.['seq']).toBe(1);
+    await denied(getDoc(live(bob(), 'alice')));
+    await denied(setDoc(live(bob(), 'alice'), lv(1)));
+    await denied(getDoc(live(anonymous())));
+    await denied(setDoc(live(unverified()), lv(1)));
+    await denied(deleteDoc(live(bob(), 'alice')));
+  });
+
+  it('only the document "current" exists, with fixed fields, sizes and server time', async () => {
+    const db = alice();
+    await denied(setDoc(doc(db, 'users', 'alice', 'live', 'other'), lv(1)));
+    await denied(setDoc(live(db), lv(1, { extra: true })));
+    await denied(setDoc(live(db), lv(1, { deviceLabel: 'toaster' })));
+    await denied(setDoc(live(db), lv(1, { sessionId: 'not-a-uuid' })));
+    await denied(setDoc(live(db), lv(1, { payload: '' })));
+    await denied(setDoc(live(db), lv(1, { payload: 'x'.repeat(300_001) })));
+    await denied(setDoc(live(db), lv(1, { updatedAt: new Date(0) })));
+    await denied(setDoc(live(db), lv(1, { expiresAt: 'tomorrow' })));
+  });
+
+  it('every update is exactly one step: an old or repeated write is refused', async () => {
+    const db = alice();
+    await setDoc(live(db), lv(1));
+    await updateDoc(live(db), lv(2));
+    await denied(updateDoc(live(db), lv(2))); // a device that was asleep still sends seq 2
+    await denied(updateDoc(live(db), lv(4)));
+    await updateDoc(live(db), lv(3, { deviceId: 'dev-2', deviceLabel: 'phone' }));
+  });
+
+  it('another session may take the slot only after the first one ended or expired', async () => {
+    const db = alice();
+    await setDoc(live(db), lv(1));
+    await denied(updateDoc(live(db), lv(2, { sessionId: SID2 }))); // still running
+    await updateDoc(live(db), lv(2, { ended: true }));
+    await updateDoc(live(db), lv(3, { sessionId: SID2 })); // ended: slot is free
+    await clearEmulator();
+    await setDoc(live(db), lv(1, { expiresAt: past() }));
+    await updateDoc(live(db), lv(2, { sessionId: SID2 })); // expired: slot is free
+  });
+
+  it('the owner can delete it', async () => {
+    const db = alice();
+    await setDoc(live(db), lv(1));
+    await deleteDoc(live(db));
+    expect((await getDoc(live(db))).exists()).toBe(false);
+  });
+});
+
+describe('device records (users/{uid}/devices/{id})', () => {
+  const dev = (db: Firestore, uid = 'alice', id = ID) => doc(db, 'users', uid, 'devices', id);
+  it('the owner writes label and server time; shape is fixed; others are denied', async () => {
+    const db = alice();
+    await setDoc(dev(db), { label: 'phone', lastSeen: serverTimestamp() });
+    expect((await getDoc(dev(db))).data()?.['label']).toBe('phone');
+    await denied(setDoc(dev(db), { label: 'phone', lastSeen: new Date(0) }));
+    await denied(setDoc(dev(db), { label: 'fridge', lastSeen: serverTimestamp() }));
+    await denied(setDoc(dev(db), { label: 'phone', lastSeen: serverTimestamp(), extra: 1 }));
+    await denied(setDoc(dev(db, 'alice', 'not-a-uuid'), { label: 'phone', lastSeen: serverTimestamp() }));
+    await denied(getDoc(dev(bob(), 'alice')));
+    await denied(setDoc(dev(bob(), 'alice'), { label: 'phone', lastSeen: serverTimestamp() }));
+    await deleteDoc(dev(db));
+  });
+});
