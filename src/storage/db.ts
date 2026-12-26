@@ -362,6 +362,27 @@ class SessionRepository {
     return result;
   }
 
+  /**
+   * Replace a finished session with an edited version (same id). Fails when
+   * the stored session is missing or still active; an edit never touches the
+   * active session. The history order follows the new end time.
+   */
+  async replaceFinished(next: Session): Promise<void> {
+    const parsed = parseOrThrow(sessionSchema, next);
+    if (isActive(parsed.state)) throw new StorageError('not-active-session');
+    const tx = this.db.transaction('sessions', 'readwrite');
+    handled(tx);
+    const stored = await tx.store.get([this.ns, parsed.id]);
+    const prev = stored ? sessionSchema.safeParse(stored.value) : null;
+    if (!stored || !prev?.success || isActive(prev.data.state)) {
+      tx.abort();
+      await tx.done.catch(() => undefined);
+      throw new StorageError('session-already-ended');
+    }
+    await tx.store.put(this.toRecord(parsed, stored.rev + 1));
+    await tx.done;
+  }
+
   /** Delete a finished session from history. The active session cannot be deleted here. */
   async delete(id: string): Promise<void> {
     const tx = this.db.transaction(['sessions', 'meta'], 'readwrite');
