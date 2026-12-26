@@ -368,8 +368,8 @@
 /* Plan header: the session name keeps room for its placeholder and long names;
    the totals drop to their own row when the window is too narrow for both. */
 .plan-top > .plan-head {
-  flex: 1 1 440px;
-  min-width: min(440px, 100%);
+  flex: 1 1 580px;
+  min-width: min(580px, 100%);
 }
 .plan-top > .plan-totals {
   flex: 0 1 auto;
