@@ -1784,7 +1784,7 @@ textarea.inp {
     display: none;
   }
 }
-@container (max-width: 40px) {
+@container (max-width: 56px) {
   .pb-tag {
     display: none;
   }
