@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Session } from '../../domain/schema';
 import { useSyncedDataVersion } from '../../sync/syncedData';
@@ -11,6 +11,7 @@ import { formatDateTime, formatElapsed, formatFocusTotal, formatPlanned, formatS
 import { localDateKey } from '../../engine/stats';
 import { MiniTape, Tape } from '../tape/Tape';
 import { finishedBlocks } from '../tape/tapeModel';
+import { DeleteSessionDialog, EditSessionDialog } from './EditSessionDialog';
 import { activityRows, sequenceFromSession, sessionSummary, type ActivityStatus } from './historyModel';
 
 /** History list and detail (mockup 8a). The detail route is /history/:sessionId. */
@@ -24,6 +25,7 @@ export function HistoryScreen() {
   const [invalidCount, setInvalidCount] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
   useDocumentTitle(t('ui.history.title'));
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (storage.status !== 'ready') return;
@@ -107,6 +109,7 @@ export function HistoryScreen() {
                             })}
                           </span>
                           {sum.endedEarly && <span className="badge b-warn">{t('ui.history.endedEarly')}</span>}
+                          {s.edit && <span className="badge b-neutral">{t('ui.history.edited')}</span>}
                         </Link>
                       </li>
                     );
@@ -118,7 +121,20 @@ export function HistoryScreen() {
           <div className="hist-detail">
             {sessionId && <BackToList />}
             {selected ? (
-              <SessionDetail session={selected} />
+              <SessionDetail
+                session={selected}
+                onUpdated={(next) => {
+                  setSessions((list) => {
+                    if (!list) return list;
+                    const updated = list.map((x) => (x.id === next.id ? next : x));
+                    return updated.sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0));
+                  });
+                }}
+                onDeleted={(id) => {
+                  setSessions((list) => list?.filter((x) => x.id !== id) ?? list);
+                  void navigate('/history');
+                }}
+              />
             ) : (
               <div className="card lg">
                 <p className="muted">{sessionId ? t('ui.history.notFound') : t('ui.history.chooseSession')}</p>
@@ -146,12 +162,31 @@ const statusKey: Record<ActivityStatus, 'completed' | 'skipped' | 'notFinished'>
   'not-finished': 'notFinished',
 };
 
-function SessionDetail({ session }: { session: Session }) {
+function SessionDetail({
+  session,
+  onUpdated,
+  onDeleted,
+}: {
+  session: Session;
+  onUpdated: (next: Session) => void;
+  onDeleted: (id: string) => void;
+}) {
   const { t } = useTranslation();
   const { language } = usePreferences();
   const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const titleId = useId();
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => {
+      setMessage(null);
+    }, 4000);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [message]);
   const sum = sessionSummary(session);
   const rows = activityRows(session);
   const title = session.plan.title || t('ui.dashboard.recent.untitled');
@@ -165,22 +200,55 @@ function SessionDetail({ session }: { session: Session }) {
             {title}
           </h2>
         </div>
-        <button
-          type="button"
-          className="btn btn-ghost sm"
-          onClick={() => {
-            setMessage(null);
-            setSaving(true);
-          }}
-        >
-          <Icon name="plus" />
-          {t('ui.history.saveAsSequence')}
-        </button>
+        <div className="hist-actions">
+          <button
+            type="button"
+            className="btn btn-ghost sm"
+            onClick={() => {
+              setMessage(null);
+              setEditing(true);
+            }}
+          >
+            {t('ui.history.edit.button')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost sm"
+            onClick={() => {
+              setMessage(null);
+              setSaving(true);
+            }}
+          >
+            <Icon name="plus" />
+            {t('ui.history.saveAsSequence')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-quiet sm"
+            onClick={() => {
+              setMessage(null);
+              setDeleting(true);
+            }}
+          >
+            {t('ui.history.delete.button')}
+          </button>
+        </div>
       </div>
       {sum.endedEarly && (
         <div className="ban warn" role="note">
           <Icon name="info" />
           <p>{t('ui.history.endedEarlyNote')}</p>
+        </div>
+      )}
+      {session.edit && (
+        <p className="small muted" role="note">
+          {t('ui.history.editedNote', { when: formatDateTime(session.edit.editedAt, language) })}
+        </p>
+      )}
+      {session.note && (
+        <div className="hist-note-wrap">
+          <span className="lab">{t('ui.history.noteLabel')}</span>
+          <p className="hist-note">{session.note}</p>
         </div>
       )}
       {message && (
@@ -239,6 +307,27 @@ function SessionDetail({ session }: { session: Session }) {
           </tbody>
         </table>
       </div>
+      {editing && (
+        <EditSessionDialog
+          session={session}
+          onClose={(saved) => {
+            setEditing(false);
+            if (saved) {
+              onUpdated(saved);
+              setMessage(t('ui.history.edit.saved'));
+            }
+          }}
+        />
+      )}
+      {deleting && (
+        <DeleteSessionDialog
+          session={session}
+          onClose={(deleted) => {
+            setDeleting(false);
+            if (deleted) onDeleted(session.id);
+          }}
+        />
+      )}
       {saving && (
         <SaveSequenceDialog
           session={session}

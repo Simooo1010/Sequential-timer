@@ -185,6 +185,23 @@ export const recoveryRecordSchema = z.object({
 });
 export type RecoveryRecord = z.infer<typeof recoveryRecordSchema>;
 
+/**
+ * Set when the person edited a finished session in History. `original` keeps
+ * the values before the first edit so they can be restored. Absent on
+ * sessions that were never edited, and unknown to apps older than this field.
+ */
+export const sessionEditSchema = z.object({
+  editedAt: timestampSchema,
+  original: z.object({
+    title: z.string(),
+    note: noteSchema.optional(),
+    startedAt: timestampSchema,
+    endedAt: timestampSchema,
+    visits: z.array(visitSchema),
+  }),
+});
+export type SessionEdit = z.infer<typeof sessionEditSchema>;
+
 const sessionObjectSchema = z.object({
     schemaVersion: z.literal(SCHEMA_VERSION),
     id: idSchema,
@@ -199,6 +216,9 @@ const sessionObjectSchema = z.object({
     endedAt: timestampSchema.nullable(),
     updatedAt: timestampSchema,
     recoveries: z.array(recoveryRecordSchema),
+    /** Short note added in History (finished sessions only). */
+    note: noteSchema.optional(),
+    edit: sessionEditSchema.optional(),
   });
 
 export const sessionSchema = sessionObjectSchema
