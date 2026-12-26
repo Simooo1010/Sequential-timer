@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Activity, Session } from '../../domain/schema';
+import { isActive, type Activity, type Session } from '../../domain/schema';
 import { advance, type EngineContext, type EngineResult } from '../../engine/session';
 import { applyRecovery, assessRecovery, type RecoveryAssessment, type RecoveryChoice } from '../../engine/recovery';
 import { viewSession, type SessionView } from '../../engine/view';
@@ -10,6 +10,7 @@ import { sessionOwnership } from '../../app/sessionOwnership';
 import { recoveryGate, setRecoveryGate } from '../../app/recoveryGate';
 import { CrossingAlerts, crossingKey } from './alerts';
 import { markSessionScreenOpen } from '../../app/sessionScreenOpen';
+import { liveBridge, onLiveApplied, sessionNow } from '../../sync/live/bridge';
 
 const TICK_MS = 250;
 const newId = () => crypto.randomUUID();
@@ -49,6 +50,14 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
       }),
     [],
   );
+  // The cloud changed the session (another device): load it again.
+  useEffect(
+    () =>
+      onLiveApplied(() => {
+        setReloadKey((k) => k + 1);
+      }),
+    [],
+  );
 
   // Load the active session and decide about recovery.
   useEffect(() => {
@@ -57,8 +66,16 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
     const repo = storage.store.sessions;
     const load = async (): Promise<ControllerState> => {
       const stored = await repo.getActive();
-      if (!stored) return { status: 'none' };
-      const at = Date.now();
+      if (!stored) {
+        // The session shown here ended (for example on another device): show how it ended.
+        const previous = storedRef.current;
+        const finished = previous ? await repo.get(previous.session.id).catch(() => null) : null;
+        if (previous && finished && !isActive(finished.state)) {
+          return { status: 'ready', stored: { session: finished, rev: previous.rev }, view: viewSession(finished, ctxAt(sessionNow(finished.id))), recovery: null, error: null };
+        }
+        return { status: 'none' };
+      }
+      const at = sessionNow(stored.session.id);
       const lastSeen = await storage.storage.lastSeen(GUEST, stored.session.id);
       const assessment = assessRecovery(stored.session, recoveryReference(stored.session, lastSeen), ctxAt(at));
       const needsChoice = needsRecoveryPrompt(assessment);
@@ -76,7 +93,10 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
     load().then(
       (next) => {
         if (cancelled) return;
-        if (next.status === 'ready') storedRef.current = next.stored;
+        if (next.status === 'ready') {
+          storedRef.current = next.stored;
+          setNow(sessionNow(next.stored.session.id));
+        }
         setState(next);
       },
       () => {
@@ -97,7 +117,7 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
     if (!sessionId || storage.status !== 'ready' || waitingForRecovery) return;
     const save = () => {
       if (recoveryGate() !== 'clear') return;
-      storage.storage.saveLastSeen(GUEST, sessionId, Date.now()).catch(() => undefined);
+      storage.storage.saveLastSeen(GUEST, sessionId, sessionNow(sessionId)).catch(() => undefined);
     };
     save();
     const timer = window.setInterval(save, LAST_SEEN_INTERVAL_MS);
@@ -114,7 +134,7 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
       // Another tab controls the session: this tab is read-only.
       if (!sessionOwnership().isOwner()) return;
       busy.current = true;
-      const at = Date.now();
+      const at = sessionNow(base.session.id);
       try {
         const result = await commitResult(storage.store.sessions, base, compute(base.session, ctxAt(at)));
         if (!result.ok) {
@@ -123,9 +143,11 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
         }
         storedRef.current = result.stored;
         sessionOwnership().announceChange();
+        liveBridge().afterCommit(result.stored.session);
         afterStored?.();
-        setNow(Date.now());
-        setState({ status: 'ready', stored: result.stored, view: viewSession(result.stored.session, ctxAt(Date.now())), recovery: null, error: null });
+        const stamp = sessionNow(base.session.id);
+        setNow(stamp);
+        setState({ status: 'ready', stored: result.stored, view: viewSession(result.stored.session, ctxAt(stamp)), recovery: null, error: null });
       } catch (error) {
         if (error instanceof StorageError && (error.code === 'stale-session' || error.code === 'session-already-ended' || error.code === 'not-active-session')) {
           // Another tab changed the session: show the saved state.
@@ -133,9 +155,9 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
           const finished = fresh ? null : await storage.store.sessions.get(base.session.id).catch(() => null);
           if (fresh) {
             storedRef.current = fresh;
-            setState({ status: 'ready', stored: fresh, view: viewSession(fresh.session, ctxAt(Date.now())), recovery: null, error: 'stale' });
+            setState({ status: 'ready', stored: fresh, view: viewSession(fresh.session, ctxAt(sessionNow(fresh.session.id))), recovery: null, error: 'stale' });
           } else if (finished) {
-            const view = viewSession(finished, ctxAt(Date.now()));
+            const view = viewSession(finished, ctxAt(sessionNow(finished.id)));
             setState({ status: 'ready', stored: { session: finished, rev: base.rev }, view, recovery: null, error: 'stale' });
           } else {
             setState({ status: 'none' });
@@ -156,15 +178,16 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
   useEffect(() => {
     if (!sessionId || waitingForRecovery) return;
     // The time of the previous check: the end is seen "live" only while the screen keeps running.
-    let lastTick = Date.now();
+    let lastTick = sessionNow(sessionId);
     const alerts = new CrossingAlerts();
     const timer = window.setInterval(() => {
-      const at = Date.now();
+      const at = sessionNow(sessionId);
       const previousTick = lastTick;
       lastTick = at;
       setNow(at);
       const base = storedRef.current;
-      if (base && crossed(base.session, advance(base.session, ctxAt(at)))) {
+      // A shared session: the device used last stores the step end. Another device waits a few seconds.
+      if (base && crossed(base.session, advance(base.session, ctxAt(at))) && liveBridge().mayStoreCrossing(base.session, crossingAt(base.session))) {
         // "Live" is decided by the first tick that sees this crossing and kept until it is stored.
         const end = crossingAt(base.session);
         const key = crossingKey(base.session.id, base.session.visits.length, base.session.currentIndex, end);
@@ -188,7 +211,8 @@ export function useSessionController(onActivityEnd?: (finished: Activity) => voi
   let current: SessionView | null = null;
   if (ready && !ready.recovery) {
     const live = viewSession(ready.stored.session, ctxAt(now));
-    current = crossed(ready.stored.session, live.session)
+    // The device that stores the step end shows the stored state just before zero; another device of a shared session shows the live time.
+    current = crossed(ready.stored.session, live.session) && liveBridge().mayStoreCrossing(ready.stored.session, crossingAt(ready.stored.session))
       ? viewSession(ready.stored.session, ctxAt(Math.min(now, crossingAt(ready.stored.session) - 1)))
       : live;
   }

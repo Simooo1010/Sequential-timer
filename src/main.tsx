@@ -9,6 +9,7 @@ import { createAppRouter } from './app/router';
 import { StorageProvider } from './app/StorageContext';
 import { AccountProvider } from './app/AccountContext';
 import { SyncProvider } from './sync/SyncContext';
+import { LiveProvider } from './sync/live/LiveContext';
 import { SessionHeartbeat } from './app/SessionHeartbeat';
 import { SessionProtection } from './app/SessionProtection';
 import { currentRuntime, removeServiceWorkers, serviceWorkerAllowed } from './platform/runtime';
@@ -37,9 +38,11 @@ async function start(): Promise<void> {
           <AccountProvider>
             <StorageProvider>
               <SyncProvider>
-                <SessionHeartbeat />
-                <SessionProtection />
-                <RouterProvider router={createAppRouter()} />
+                <LiveProvider>
+                  <SessionHeartbeat />
+                  <SessionProtection />
+                  <RouterProvider router={createAppRouter()} />
+                </LiveProvider>
               </SyncProvider>
             </StorageProvider>
           </AccountProvider>

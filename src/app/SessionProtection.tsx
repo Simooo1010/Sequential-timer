@@ -5,6 +5,7 @@ import { currentRuntime } from '../platform/runtime';
 import { LAST_SEEN_INTERVAL_MS } from '../features/session/sessionModel';
 import { recoveryGate } from './recoveryGate';
 import { sessionOwnership } from './sessionOwnership';
+import { sessionNow } from '../sync/live/bridge';
 import { useStorage } from './StorageContext';
 
 /**
@@ -54,7 +55,7 @@ export function SessionProtection() {
     const saveNow = () => {
       const a = activeRef.current;
       if (!a || recoveryGate() !== 'clear' || !ownership.isOwner()) return;
-      storage.storage.saveLastSeen(GUEST, a.id, Date.now()).catch(() => undefined);
+      storage.storage.saveLastSeen(GUEST, a.id, sessionNow(a.id)).catch(() => undefined);
     };
     const onHide = () => {
       if (document.visibilityState === 'hidden') saveNow();

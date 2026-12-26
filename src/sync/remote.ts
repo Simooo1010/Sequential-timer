@@ -86,6 +86,10 @@ export async function firestoreRemote(db: Firestore, uid: string, deviceId: stri
       }
       // The sealed AI key is account data too.
       await fs.deleteDoc(fs.doc(db, 'users', uid, 'private', 'aiKey'));
+      // So are the running session shared between devices and the device records.
+      await fs.deleteDoc(fs.doc(db, 'users', uid, 'live', 'current'));
+      const devices = await fs.getDocs(col('devices' as Collection));
+      for (const d of devices.docs) await fs.deleteDoc(d.ref);
       return count;
     },
   };

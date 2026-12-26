@@ -14,6 +14,7 @@ import { primeAudio, requestNotificationPermission } from '../session/alerts';
 import { usePreferences } from '../../app/PreferencesContext';
 import type { Draft, DraftActivity, TransitionMode } from '../../domain/schema';
 import { useStorage } from '../../app/StorageContext';
+import { liveBridge, sessionNow } from '../../sync/live/bridge';
 import { useDocumentTitle } from '../../app/useDocumentTitle';
 import { Icon } from '../../app/Icon';
 import { formatFocusTotal, formatPlanned, formatTime } from '../format';
@@ -241,8 +242,9 @@ export function PlanningScreen() {
         return false;
       }
       if (running) {
-        const ended = await commitResult(storage.store.sessions, running, endEarly(running.session, { now: Date.now(), newId }));
+        const ended = await commitResult(storage.store.sessions, running, endEarly(running.session, { now: sessionNow(running.session.id), newId }));
         if (!ended.ok) throw new Error(ended.error);
+        liveBridge().afterCommit(ended.stored.session);
       }
       const deviceId = await storage.storage.deviceId(newId);
       const result = await startAndStore(
@@ -250,6 +252,7 @@ export function PlanningScreen() {
         startSession(plan.value, { sequenceId: draft.sequenceId, deviceId }, { now: Date.now(), newId }),
       );
       if (!result.ok) throw new Error(result.error);
+      liveBridge().afterCommit(result.stored.session);
       return true;
     };
     begin().then(

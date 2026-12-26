@@ -571,10 +571,31 @@ export const uiEn = {
       },
     },
   },
+  live: {
+    device: { computer: 'computer', phone: 'phone', tablet: 'tablet' },
+    offer: {
+      title: 'Session running on your {{device}}',
+      body: '“{{title}}” is in progress. Continue here and you can control it from both devices.',
+      continue: 'Continue here',
+      later: 'Not now',
+      failed: 'Could not join the session. Check your connection and try again.',
+      gone: 'That session is no longer running.',
+    },
+    note: {
+      alertsSelf: 'Shared with your other devices. Sound and notifications play on this device.',
+      alertsOther: 'Shared with your other devices. Sound and notifications play on your {{device}}. If it is off or offline, this device takes over a few seconds after a step ends.',
+      offline: 'No connection. The timer keeps running here. Changes are shared when you are back online.',
+    },
+    notice: {
+      changed: 'The session was changed on another device at the same moment. This device now shows that version.',
+      occupied: 'Another session is already running on your other device. This one stays on this device only.',
+      ok: 'OK',
+    },
+  },
   sync: {
     title: 'Sync',
     switch: 'Sync this account',
-    hint: 'Signing in saves your sequences and history to your account, so you find them on every device where you sign in. A session in progress stays on this device. Turn this off to keep data on this device only.',
+    hint: 'Signing in saves your sequences and history to your account, so you find them on every device where you sign in. A session in progress follows you to your other devices. Turn this off to keep data on this device only.',
     notice: {
       title: 'Sync is on',
       body: 'Your sequences and history are now saved to your account and to your other devices. You can switch this off at any time in Account.',
@@ -1317,10 +1338,31 @@ export const uiIt: Widen<typeof uiEn> = {
       },
     },
   },
+  live: {
+    device: { computer: 'computer', phone: 'telefono', tablet: 'tablet' },
+    offer: {
+      title: 'Sessione in corso sul tuo {{device}}',
+      body: '«{{title}}» è in corso. Continua qui e potrai comandarla da entrambi i dispositivi.',
+      continue: 'Continua qui',
+      later: 'Non ora',
+      failed: 'Non sono riuscito a unirmi alla sessione. Controlla la connessione e riprova.',
+      gone: 'Quella sessione non è più in corso.',
+    },
+    note: {
+      alertsSelf: 'Condivisa con i tuoi altri dispositivi. Suono e notifiche partono su questo dispositivo.',
+      alertsOther: 'Condivisa con i tuoi altri dispositivi. Suono e notifiche partono sul tuo {{device}}. Se è spento o senza rete, questo dispositivo lo sostituisce pochi secondi dopo la fine di un passo.',
+      offline: 'Nessuna connessione. Il timer continua qui. Le modifiche si condividono quando torni online.',
+    },
+    notice: {
+      changed: 'La sessione è stata modificata su un altro dispositivo nello stesso momento. Questo dispositivo ora mostra quella versione.',
+      occupied: 'Un’altra sessione è già in corso sul tuo altro dispositivo. Questa resta solo su questo dispositivo.',
+      ok: 'OK',
+    },
+  },
   sync: {
     title: 'Sincronizzazione',
     switch: 'Sincronizza questo account',
-    hint: 'Quando accedi, sequenze e cronologia vengono salvate nel tuo account, così le ritrovi su ogni dispositivo dove accedi. Una sessione in corso resta su questo dispositivo. Disattiva per tenere i dati solo su questo dispositivo.',
+    hint: 'Quando accedi, sequenze e cronologia vengono salvate nel tuo account, così le ritrovi su ogni dispositivo dove accedi. Una sessione in corso ti segue sugli altri dispositivi. Disattiva per tenere i dati solo su questo dispositivo.',
     notice: {
       title: 'La sincronizzazione è attiva',
       body: 'Le tue sequenze e la cronologia ora sono salvate nel tuo account e sugli altri dispositivi. Puoi disattivarla quando vuoi in Account.',

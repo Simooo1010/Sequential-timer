@@ -75,6 +75,52 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
     }
 
+    // Running session shared between the owner's devices (one document, the
+    // slot). `seq` goes up by exactly one on every accepted write, so an old
+    // write from a device that was asleep or offline is refused. A different
+    // session can replace the slot only after the old one ended or expired
+    // (server time).
+    function validLive(d) {
+      return d.keys().hasOnly(['sessionId', 'payload', 'seq', 'deviceId', 'deviceLabel', 'domainAtSend', 'ended', 'expiresAt', 'updatedAt'])
+        && d.keys().hasAll(['sessionId', 'payload', 'seq', 'deviceId', 'deviceLabel', 'domainAtSend', 'ended', 'expiresAt', 'updatedAt'])
+        && validId(d.sessionId)
+        && d.payload is string
+        && d.payload.size() > 0
+        && d.payload.size() <= 300000
+        && d.seq is int
+        && d.deviceId is string && d.deviceId.size() > 0 && d.deviceId.size() <= 100
+        && d.deviceLabel in ['computer', 'phone', 'tablet']
+        && d.domainAtSend is int
+        && d.ended is bool
+        && d.expiresAt is timestamp
+        && d.updatedAt == request.time;
+    }
+
+    match /users/{uid}/live/{docId} {
+      allow read: if signedInAs(uid) && docId == 'current';
+      allow create: if signedInAs(uid) && docId == 'current'
+        && validLive(request.resource.data)
+        && request.resource.data.seq == 1;
+      allow update: if signedInAs(uid) && docId == 'current'
+        && validLive(request.resource.data)
+        && request.resource.data.seq == resource.data.seq + 1
+        && (request.resource.data.sessionId == resource.data.sessionId
+            || resource.data.ended == true
+            || resource.data.expiresAt < request.time);
+      allow delete: if signedInAs(uid) && docId == 'current';
+    }
+
+    // One small document per device of the owner (server time sample, later a device list).
+    match /users/{uid}/devices/{deviceId} {
+      allow read, delete: if signedInAs(uid);
+      allow create, update: if signedInAs(uid)
+        && validId(deviceId)
+        && request.resource.data.keys().hasOnly(['label', 'lastSeen'])
+        && request.resource.data.keys().hasAll(['label', 'lastSeen'])
+        && request.resource.data.label in ['computer', 'phone', 'tablet']
+        && request.resource.data.lastSeen == request.time;
+    }
+
     match /users/{uid}/{collection}/{recordId} {
       allow read: if signedInAs(uid)
         && collection in ['sequences', 'sessions'];

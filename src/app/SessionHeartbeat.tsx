@@ -11,6 +11,7 @@ import { onSessionScreenClosed, sessionScreenOpen } from './sessionScreenOpen';
 import { recoveryGate, setRecoveryGate } from './recoveryGate';
 import { useStorage } from './StorageContext';
 import { sessionOwnership } from './sessionOwnership';
+import { liveBridge, onLiveApplied, sessionNow } from '../sync/live/bridge';
 
 const newId = () => crypto.randomUUID();
 
@@ -60,7 +61,7 @@ export function SessionHeartbeat() {
         const lastSeen = await storage.storage.lastSeen(GUEST, active.session.id).catch(() => null);
         if (decided()) return;
         const assessment = assessRecovery(active.session, recoveryReference(active.session, lastSeen), {
-          now: Date.now(),
+          now: sessionNow(active.session.id),
           newId,
         });
         setRecoveryGate(needsRecoveryPrompt(assessment) ? 'pending' : 'clear');
@@ -79,10 +80,10 @@ export function SessionHeartbeat() {
       if (recoveryGate() !== 'clear') return;
       const active = await repo.getActive();
       if (run.stopped || !active || recoveryGate() !== 'clear') return;
-      const now = Date.now();
+      const now = sessionNow(active.session.id);
       await storage.storage.saveLastSeen(GUEST, active.session.id, now);
       if (sessionScreenOpen()) return; // the session screen stores crossings and alerts
-      await storeCrossing(now, previous);
+      await storeCrossing(previous);
       // An activity that reaches zero before the next beat: store it (and alert) at that moment.
       const fresh = await repo.getActive();
       if (isStopped() || !fresh) return;
@@ -91,20 +92,25 @@ export function SessionHeartbeat() {
         window.clearTimeout(crossingTimer);
         crossingTimer = window.setTimeout(() => {
           const previousCheck = tickAlive();
-          storeCrossing(Date.now(), previousCheck).catch(() => undefined);
-        }, Math.max(0, at - Date.now()) + 50);
+          storeCrossing(previousCheck).catch(() => undefined);
+        }, Math.max(0, at - sessionNow(fresh.session.id)) + 50);
       }
     };
     let crossingTimer = 0;
     const alerts = new CrossingAlerts();
     // Store an automatic crossing at zero. Alert only when this write stored it
     // and the end was seen while the app was running (not after sleep or closure).
-    const storeCrossing = async (now: number, previous: number) => {
+    const storeCrossing = async (previousLocal: number) => {
       if (isStopped() || sessionScreenOpen() || recoveryGate() !== 'clear' || !sessionOwnership().isOwner()) return;
       const active = await repo.getActive();
       if (isStopped() || !active || sessionScreenOpen()) return;
+      // Times of a shared session are in the session's clock (it can differ from this device's clock).
+      const now = sessionNow(active.session.id);
+      const previous = previousLocal + (now - Date.now());
       const next = advance(active.session, { now, newId });
       if (!crossed(active.session, next)) return;
+      // A shared session: the device used last stores the step end; another device waits a few seconds.
+      if (!liveBridge().mayStoreCrossing(active.session, crossingAt(active.session))) return;
       // "Live" is decided by the first check that sees this crossing and kept until it is stored.
       const end = crossingAt(active.session);
       const key = crossingKey(active.session.id, active.session.visits.length, active.session.currentIndex, end);
@@ -112,6 +118,10 @@ export function SessionHeartbeat() {
       const finished = active.session.plan.activities[active.session.currentIndex];
       // A commit from another screen or tab wins; a stale write is rejected by storage.
       const result = await commitResult(repo, active, { ok: true, session: next });
+      if (result.ok) {
+        sessionOwnership().announceChange();
+        liveBridge().afterCommit(result.stored.session);
+      }
       if (result.ok && alerts.stored(key) && finished && !isStopped()) onEnd.current(finished);
     };
     const timer = window.setInterval(() => {
@@ -119,6 +129,10 @@ export function SessionHeartbeat() {
       beat(previous).catch(() => undefined);
     }, LAST_SEEN_INTERVAL_MS);
     // Review nit N2: when the session screen closes, check at once (not up to 5 s later).
+    const stopApplied = onLiveApplied(() => {
+      const previous = tickAlive();
+      beat(previous).catch(() => undefined);
+    });
     const stopListening = onSessionScreenClosed(() => {
       const previous = tickAlive();
       beat(previous).catch(() => undefined);
@@ -126,6 +140,7 @@ export function SessionHeartbeat() {
     return () => {
       run.stopped = true;
       stopListening();
+      stopApplied();
       window.clearInterval(timer);
       window.clearTimeout(crossingTimer);
     };
