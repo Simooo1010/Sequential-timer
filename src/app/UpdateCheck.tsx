@@ -35,7 +35,7 @@ export function UpdateCheck() {
         ) : (
           <button
             type="button"
-            className="btn sm"
+            className="btn btn-ghost sm"
             disabled={busy}
             onClick={() => {
               void checkForUpdate({ manual: true });

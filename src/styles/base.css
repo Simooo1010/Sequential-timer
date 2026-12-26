@@ -1319,6 +1319,9 @@ textarea.inp {
 .tape-thin .tb {
   padding: 0;
   border-radius: 5px;
+  /* A thin block holds no content, so it needs no clip. Clipping a rounded, bordered box that sits on a
+     fractional pixel (125% or 150% display scale) anti-aliases away its top or bottom edge. */
+  overflow: visible;
 }
 /* The playhead lives inside the current block and reaches above and below it. */
 .tb-current {

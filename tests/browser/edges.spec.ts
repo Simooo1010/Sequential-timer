@@ -244,3 +244,26 @@ for (const width of [360, 390, 430]) {
     expect(cut, "tape text is cut off").toEqual([]);
   });
 }
+
+test("thin session tapes do not clip their blocks (a clip drops the outline edge on fractional display scales)", async ({
+  page,
+}) => {
+  await page.goto("/#/plan");
+  await page.getByRole("button", { name: "Add a step" }).click();
+  const editor = page.getByRole("form", { name: "New activity" });
+  await editor.getByLabel("Name").fill("A");
+  await editor.getByLabel("Minutes").fill("5");
+  await editor.getByRole("button", { name: "Add step" }).click();
+  await page.getByRole("button", { name: "Save as sequence" }).first().click();
+  const dialog = page.getByRole("dialog");
+  if ((await dialog.count()) > 0) {
+    await dialog.getByRole("textbox").first().fill("Seq");
+    await dialog.getByRole("button", { name: /save/i }).last().click();
+  }
+  await page.goto("/#/");
+  const block = page.locator(".mini-tape .tb").first();
+  await expect(block).toBeVisible();
+  expect(await block.evaluate((el) => getComputedStyle(el).overflow)).toBe(
+    "visible",
+  );
+});
