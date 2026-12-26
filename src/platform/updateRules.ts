@@ -24,3 +24,13 @@ export function parseSnooze(raw: string | null): Snooze | null {
     return null;
   }
 }
+
+/**
+ * The updater plugin throws plain error text. When the update server answered but has no usable
+ * update file (for example a 404 while a release is still a draft), the message must not blame the
+ * person's connection. Anything else (no network, TLS, timeout) is treated as a connection problem.
+ */
+export function classifyUpdateError(error: unknown): 'unavailable' | 'connection' {
+  const text = (error instanceof Error ? error.message : String(error)).toLowerCase();
+  return /valid release json|status code|404|not found|signature|platform|no such/.test(text) ? 'unavailable' : 'connection';
+}
