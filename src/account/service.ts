@@ -1,7 +1,7 @@
 import type { FirebaseApp } from 'firebase/app';
 import type { Auth } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore';
-import type { FirebaseMode } from './config';
+import type { FirebaseMode, FirebaseWebOptions } from './config';
 import { prefersRedirect, shouldFallbackToRedirect } from './errors';
 
 /**
@@ -55,6 +55,19 @@ export interface AccountService {
 }
 
 /**
+ * In an installed app window the sign-in uses a full-page redirect. Safari loses its result
+ * when the auth domain is another site, so there the handler is served from the app's own
+ * address (see the /__/auth/ rewrite in vercel.json). Normal tabs keep the default domain.
+ */
+function authOptions(mode: Exclude<FirebaseMode, { kind: 'off' }>): FirebaseWebOptions {
+  const own = location.host;
+  if (mode.kind === 'project' && isStandalone() && /\.vercel\.app$/.test(own)) {
+    return { ...mode.options, authDomain: own };
+  }
+  return mode.options;
+}
+
+/**
  * Create the Firebase-backed service. Firebase is loaded only when accounts
  * are configured, so the guest-only app does not download it.
  */
@@ -64,7 +77,7 @@ export async function createFirebaseService(mode: Exclude<FirebaseMode, { kind: 
     import('firebase/auth'),
     import('firebase/firestore'),
   ]);
-  const app: FirebaseApp = initializeApp(mode.options);
+  const app: FirebaseApp = initializeApp(authOptions(mode));
   const auth: Auth = authModule.getAuth(app);
   const db: Firestore = firestoreModule.getFirestore(app);
   if (mode.kind === 'emulator') {

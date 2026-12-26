@@ -6,11 +6,11 @@
   "outputDirectory": "dist",
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/((?!__/auth/).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.groq.com https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com https://openrouter.ai https://api.mistral.ai; object-src 'none'; base-uri 'self'; frame-src https://sequential-timer-3e8b8.firebaseapp.com https://accounts.google.com; frame-ancestors 'none'; form-action 'self'"
+          "value": "default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.groq.com https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com https://openrouter.ai https://api.mistral.ai; object-src 'none'; base-uri 'self'; frame-src 'self' https://sequential-timer-3e8b8.firebaseapp.com https://accounts.google.com; frame-ancestors 'none'; form-action 'self'"
         },
         {
           "key": "X-Content-Type-Options",
@@ -29,6 +29,19 @@
           "value": "max-age=31536000"
         }
       ]
+    },
+    {
+      "source": "/__/auth/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self'"
+        }
+      ]
     }
   ],
   "redirects": [
@@ -36,6 +49,16 @@
       "source": "/welcome",
       "destination": "/welcome/",
       "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/__/auth/:path*",
+      "destination": "https://sequential-timer-3e8b8.firebaseapp.com/__/auth/:path*"
+    },
+    {
+      "source": "/__/firebase/init.json",
+      "destination": "https://sequential-timer-3e8b8.firebaseapp.com/__/firebase/init.json"
     }
   ]
 }
