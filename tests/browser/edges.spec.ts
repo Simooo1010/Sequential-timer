@@ -73,3 +73,54 @@ for (const width of [360, 390, 430]) {
     }
   });
 }
+
+test('dashboard: title block, button and list share one left edge on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/#/');
+  await expect(page.getByRole('heading', { name: 'Start in seconds' })).toBeVisible();
+  const lefts = await page.evaluate(() => {
+    const x = (el: Element | null) => (el ? Math.round(el.getBoundingClientRect().left) : NaN);
+    const text = (el: Element | null) => {
+      if (!el) return NaN;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return Math.round(range.getBoundingClientRect().left);
+    };
+    return [text(document.querySelector('.dash .lab')), text(document.querySelector('.dash h1')), x(document.querySelector('.dash .btn-hero')), text([...document.querySelectorAll('h1,h2,h3,h4')].find((h) => h.textContent.trim() === 'Start in seconds') ?? null)];
+  });
+  expect(new Set(lefts).size, `Dashboard left edges differ: ${lefts.join(', ')}`).toBe(1);
+});
+
+// On a short phone (Safari with its bars showing) the main controls must not sit under the floating navigation.
+test('phone 390x664: main session controls are not under the bottom navigation', async ({ page }) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/#/plan');
+  for (const name of ['Write', 'Edit']) {
+    await page.getByRole('button', { name: 'Add a step' }).click();
+    const editor = page.getByRole('form', { name: 'New activity' });
+    await editor.getByLabel('Name').fill(name);
+    await editor.getByLabel('Minutes').fill('0');
+    await editor.getByLabel('Seconds').fill('10');
+    await editor.getByRole('button', { name: 'Add step' }).click();
+  }
+  await page.getByRole('button', { name: 'Manual' }).click();
+  await page.getByRole('button', { name: 'Start session' }).click();
+  await expect(page.getByRole('timer').first()).toBeVisible();
+
+  const covered = (names: string[]) =>
+    page.evaluate((labels) => {
+      const nav = document.querySelector('.tabs')?.getBoundingClientRect();
+      if (!nav) return ['no navigation'];
+      return labels.filter((label) => {
+        const el = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === label || b.getAttribute('aria-label') === label);
+        if (!el) return true;
+        return el.getBoundingClientRect().bottom > nav.top;
+      });
+    }, names);
+
+  expect(await covered(['Pause', 'Skip']), 'Focus controls under the navigation').toEqual([]);
+  await page.clock.runFor(12_000);
+  await expect(page.getByRole('button', { name: 'Start next' })).toBeVisible();
+  expect(await covered(['Back', 'Start next']), 'Hand-off buttons under the navigation').toEqual([]);
+});
