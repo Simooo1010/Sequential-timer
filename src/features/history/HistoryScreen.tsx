@@ -176,6 +176,15 @@ function SessionDetail({
   const [deleting, setDeleting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const titleId = useId();
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => {
+      setMessage(null);
+    }, 4000);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [message]);
   const sum = sessionSummary(session);
   const rows = activityRows(session);
   const title = session.plan.title || t('ui.dashboard.recent.untitled');
@@ -234,7 +243,12 @@ function SessionDetail({
           {t('ui.history.editedNote', { when: formatDateTime(session.edit.editedAt, language) })}
         </p>
       )}
-      {session.note && <p className="hist-note">{session.note}</p>}
+      {session.note && (
+        <div className="hist-note-wrap">
+          <span className="lab">{t('ui.history.noteLabel')}</span>
+          <p className="hist-note">{session.note}</p>
+        </div>
+      )}
       {message && (
         <p className="small" role="status">
           {message}

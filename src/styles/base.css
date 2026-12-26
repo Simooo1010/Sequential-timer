@@ -2702,11 +2702,15 @@ textarea.inp {
 }
 .ed-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px 10px;
   align-items: center;
   padding-bottom: var(--space-12);
   border-bottom: 1px solid var(--field);
+}
+.ed-steps legend {
+  padding: 0;
+  margin-bottom: 4px;
 }
 .ed-name {
   grid-column: 1 / -1;
@@ -2738,6 +2742,10 @@ textarea.inp {
   gap: 8px;
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+.hist-note-wrap {
+  display: grid;
+  gap: 4px;
 }
 .hist-note {
   white-space: pre-wrap;

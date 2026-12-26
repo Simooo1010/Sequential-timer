@@ -418,7 +418,7 @@ export const uiEn = {
   },
   history: {
     title: 'History',
-    lead: 'Completed and ended-early sessions on this device.',
+    lead: 'Your completed and ended-early sessions.',
     emptyTitle: 'No sessions yet',
     emptyBody: 'Completed and ended-early sessions appear here.',
     listLabel: 'Past sessions',
@@ -430,6 +430,7 @@ export const uiEn = {
     backToList: 'All sessions',
     saveAsSequence: 'Save as sequence',
     edited: 'Edited',
+    noteLabel: 'Note',
     editedNote: 'Edited on {{when}}. You can restore the original values from Edit.',
     edit: {
       button: 'Edit',
@@ -1223,7 +1224,7 @@ export const uiIt: Widen<typeof uiEn> = {
   },
   history: {
     title: 'Cronologia',
-    lead: 'Sessioni completate e terminate in anticipo su questo dispositivo.',
+    lead: 'Le tue sessioni completate e terminate in anticipo.',
     emptyTitle: 'Ancora nessuna sessione',
     emptyBody: 'Qui appaiono le sessioni completate e quelle terminate in anticipo.',
     listLabel: 'Sessioni passate',
@@ -1235,6 +1236,7 @@ export const uiIt: Widen<typeof uiEn> = {
     backToList: 'Tutte le sessioni',
     saveAsSequence: 'Salva come sequenza',
     edited: 'Modificata',
+    noteLabel: 'Nota',
     editedNote: 'Modificata il {{when}}. Da Modifica puoi ripristinare i valori originali.',
     edit: {
       button: 'Modifica',
