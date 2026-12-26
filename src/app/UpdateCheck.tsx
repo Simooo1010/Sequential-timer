@@ -14,6 +14,7 @@ export function UpdateCheck() {
   if (status.kind === 'checking') message = t('ui.update.checking');
   else if (status.kind === 'none') message = t('ui.update.upToDate');
   else if (status.kind === 'error') message = t('ui.update.error');
+  else if (status.kind === 'unavailable') message = t('ui.update.unavailable');
   else if (status.kind === 'installing') message = t('ui.update.installing');
   else if (status.kind === 'available') message = blocked ? t('ui.update.sessionActive') : t('ui.update.available', { version: status.version });
   return (
