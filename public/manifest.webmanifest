@@ -1,7 +1,7 @@
 {
   "name": "Step Clock",
   "short_name": "Step Clock",
-  "description": "Plan a sequence of timed steps and run it one step at a time.",
+  "description": "Write your plan, let the timer guide each step.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
