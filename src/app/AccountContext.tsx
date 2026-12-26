@@ -17,6 +17,30 @@ export type AccountState =
 
 const AccountContext = createContext<AccountState>({ status: 'off' });
 
+const HINT_KEY = 'stepclock.lastAccount';
+
+/**
+ * The account that was signed in at the last visit (a hint only). It lets the
+ * app open the right local data before Firebase has answered, so a first
+ * visit does not wait behind a spinner. The real state always replaces it.
+ */
+export function readAccountHint(): string | null {
+  try {
+    return localStorage.getItem(HINT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeAccountHint(uid: string | null): void {
+  try {
+    if (uid) localStorage.setItem(HINT_KEY, uid);
+    else localStorage.removeItem(HINT_KEY);
+  } catch {
+    /* storage blocked: the app just waits for Firebase as before */
+  }
+}
+
 const defaultMode: FirebaseMode = appFirebaseMode(import.meta.env, currentRuntime());
 
 export function AccountProvider({ children, mode = defaultMode }: { children: ReactNode; mode?: FirebaseMode }) {
@@ -30,6 +54,7 @@ export function AccountProvider({ children, mode = defaultMode }: { children: Re
       (service) => {
         if (cancelled) return;
         unsubscribe = service.onUserChanged((user) => {
+          writeAccountHint(user ? user.uid : null);
           setState(user ? { status: 'signed-in', service, user } : { status: 'signed-out', service });
         });
       },
