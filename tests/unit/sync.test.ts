@@ -4,7 +4,7 @@ import { readConflicts, resolveConflict, runSync } from '../../src/sync/engine';
 import { decide, hashRecord, parsePayload, resolutionsFor, type Collection, type RemoteDoc, type SyncRecord } from '../../src/sync/plan';
 import { CURSOR_OVERLAP_MS, syncErrorCode, type RemoteStore } from '../../src/sync/remote';
 import { endEarly, startSession } from '../../src/engine/session';
-import { openStorage, type NamespaceStore, type Storage } from '../../src/storage';
+import { onLocalChange, openStorage, type NamespaceStore, type Storage } from '../../src/storage';
 import type { Session } from '../../src/domain/schema';
 import { idFactory, plan, sequence, testId } from './support/fixtures';
 import { FakeClock, S, must } from './support/clock';
@@ -33,6 +33,9 @@ class FakeRemote implements RemoteStore {
     this.writes++;
     if (this.failAfterWrite) return Promise.reject(Object.assign(new Error('lost reply'), { code: 'unavailable' }));
     return Promise.resolve({ ok: true as const, revision });
+  }
+  watch() {
+    return () => undefined;
   }
   deleteAll() {
     const n = this.docs.size;
@@ -529,6 +532,46 @@ describe('review nits for #36', () => {
     await a.sequences.put(sequence());
     remote.write = () => Promise.reject(Object.assign(new Error('offline'), { code: 'unavailable' }));
     await expect(runSync(a, remote)).rejects.toMatchObject({ code: 'unavailable' });
+  });
+
+  it('a reached daily quota stops after one failed call, keeps local data, and catches up later', async () => {
+    const remote = new FakeRemote();
+    const a = await device();
+    await a.sequences.put(sequence({ id: testId(1) }));
+    await a.sequences.put(sequence({ id: testId(2) }));
+    const write = remote.write.bind(remote);
+    let calls = 0;
+    remote.write = () => {
+      calls++;
+      return Promise.reject(Object.assign(new Error('quota'), { code: 'resource-exhausted' }));
+    };
+    await expect(runSync(a, remote)).rejects.toMatchObject({ code: 'resource-exhausted' });
+    expect(calls).toBe(1);
+    expect((await a.sequences.get(testId(1)))?.id).toBe(testId(1));
+    expect((await a.sequences.get(testId(2)))?.id).toBe(testId(2));
+    // The next day the limit is renewed: everything is uploaded, nothing lost.
+    remote.write = write;
+    expect(await runSync(a, remote)).toMatchObject({ uploaded: 2, failed: 0 });
+  });
+
+  it('an edited finished session raises the local-change signal and is uploaded again', async () => {
+    const remote = new FakeRemote();
+    const a = await device();
+    const session = finished(1);
+    await a.applySync({ putSequences: [], deleteSequences: [], putSessions: [session], deleteSessions: [], meta: [] });
+    await runSync(a, remote);
+    let signals = 0;
+    const off = onLocalChange(() => {
+      signals++;
+    });
+    const edited: Session = { ...session, note: 'Felt good' };
+    await a.sessions.replaceFinished(edited);
+    off();
+    expect(signals).toBe(1);
+    expect(await runSync(a, remote)).toMatchObject({ uploaded: 1, failed: 0 });
+    const doc = remote.docs.get(`sessions/${session.id}`);
+    expect(doc?.revision).toBe(2);
+    expect(JSON.parse(doc?.payload ?? '{}')).toMatchObject({ note: 'Felt good' });
   });
 
   it('the cursor never passes a damaged cloud document, so it is read again', async () => {

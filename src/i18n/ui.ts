@@ -95,7 +95,8 @@ export const uiEn = {
     invalid: 'The link is damaged or not from this app, so nothing was imported.',
     tooLong: 'The link is too long to be a sequence from this app, so nothing was imported.',
     home: 'Go to Home',
-    preview: '{{count}} steps · {{duration}}',
+    preview_one: '{{count}} step · {{duration}}',
+    preview_other: '{{count}} steps · {{duration}}',
     kindWork: 'focus',
     kindBreak: 'break',
     safe: 'Nothing is imported until you choose. It opens as a new plan and your other plans stay as they are.',
@@ -145,7 +146,8 @@ export const uiEn = {
       title: 'Saved sequences',
       emptyTitle: 'No saved sequences',
       emptyBody: 'Save a plan as a sequence to use it again.',
-      line: '{{count}} activities · {{duration}}',
+      line_one: '{{count}} activity · {{duration}}',
+      line_other: '{{count}} activities · {{duration}}',
       open: 'Open {{title}}',
     },
     recent: {
@@ -183,7 +185,8 @@ export const uiEn = {
     endsIfNow: 'ends if you start now',
     full: 'This plan has 100 activities',
     fullBody: '100 is the maximum. Delete a step to add a new one.',
-    totals: '{{count}} activities · {{planned}} planned',
+    totals_one: '{{count}} activity · {{planned}} planned',
+    totals_other: '{{count}} activities · {{planned}} planned',
     split: '{{focus}} focus · {{break}} break',
     move: {
       up: 'Move up: {{name}}',
@@ -256,7 +259,8 @@ export const uiEn = {
       back: 'Change description',
       add: 'Add to plan',
       replace: 'Replace plan',
-      applied: '{{count}} activities added from AI.',
+      applied_one: '{{count}} activity added from AI.',
+      applied_other: '{{count}} activities added from AI.',
       error: {
         auth: 'The key was refused. Check it or remove it and enter a new one.',
         rate: 'The provider says there are too many requests or the limit is reached. Try again later or plan by hand.',
@@ -290,6 +294,9 @@ export const uiEn = {
       keep: 'Keep the running session',
     },
     sequenceMissing: 'The saved sequence was not found. Your current plan is unchanged.',
+    otherVersion: 'You and another device changed this plan at the same time. This screen keeps the version from this device. The other version was saved too.',
+    otherVersionOpen: 'Open the other version',
+    otherVersionKeep: 'Keep this one',
   },
   session: {
     title: 'Session',
@@ -491,7 +498,8 @@ export const uiEn = {
     },
     save: {
       title: 'Save as a new sequence',
-      body: 'This copies the original plan of this session: {{count}} activities, {{planned}} planned. Actual times are not copied.',
+      body_one: 'This copies the original plan of this session: {{count}} activity, {{planned}} planned. Actual times are not copied.',
+      body_other: 'This copies the original plan of this session: {{count}} activities, {{planned}} planned. Actual times are not copied.',
       name: 'Sequence name',
       nameHint: '1–120 characters',
       nameError: 'Enter a name from 1 to 120 characters, on one line.',
@@ -529,7 +537,7 @@ export const uiEn = {
   },
   settings: {
     title: 'Settings',
-    lead: 'Settings are saved on this device.',
+    lead: 'Settings are saved on this device. With sync on, the language and the Focus times follow your account.',
     language: {
       label: 'Language',
       device: 'Device language',
@@ -668,8 +676,10 @@ export const uiEn = {
       here: 'On this device: {{version}}',
       there: 'Elsewhere: {{version}}',
       deleted: 'deleted',
-      sequenceVersion: '“{{title}}”, {{count}} activities, changed {{time}}',
-      sessionVersion: 'started {{time}}, {{count}} visits',
+      sequenceVersion_one: '“{{title}}”, {{count}} activity, changed {{time}}',
+      sequenceVersion_other: '“{{title}}”, {{count}} activities, changed {{time}}',
+      sessionVersion_one: 'started {{time}}, {{count}} visit',
+      sessionVersion_other: 'started {{time}}, {{count}} visits',
       'local-changed': 'This record changed on this device in the meantime. Nothing was changed. Check both versions again.',
       'remote-changed': 'The other version changed in the meantime. Nothing was changed. Check both versions again.',
       choice: {
@@ -901,7 +911,8 @@ export const uiIt: Widen<typeof uiEn> = {
     invalid: 'Il link è danneggiato o non viene da questa app, quindi non è stato importato nulla.',
     tooLong: 'Il link è troppo lungo per essere una sequenza di questa app, quindi non è stato importato nulla.',
     home: 'Vai alla Home',
-    preview: '{{count}} passi · {{duration}}',
+    preview_one: '{{count}} passo · {{duration}}',
+    preview_other: '{{count}} passi · {{duration}}',
     kindWork: 'focus',
     kindBreak: 'pausa',
     safe: 'Non viene importato nulla finché non scegli tu. Si apre come nuovo piano e gli altri tuoi piani restano come sono.',
@@ -951,7 +962,8 @@ export const uiIt: Widen<typeof uiEn> = {
       title: 'Sequenze salvate',
       emptyTitle: 'Nessuna sequenza salvata',
       emptyBody: 'Salva un piano come sequenza per riutilizzarlo.',
-      line: '{{count}} attività · {{duration}}',
+      line_one: '{{count}} attività · {{duration}}',
+      line_other: '{{count}} attività · {{duration}}',
       open: 'Apri {{title}}',
     },
     recent: {
@@ -989,7 +1001,8 @@ export const uiIt: Widen<typeof uiEn> = {
     endsIfNow: 'fine se inizi ora',
     full: 'Questo piano ha 100 attività',
     fullBody: '100 è il massimo. Elimina un passo per aggiungerne uno nuovo.',
-    totals: '{{count}} attività · {{planned}} previsti',
+    totals_one: '{{count}} attività · {{planned}} previsti',
+    totals_other: '{{count}} attività · {{planned}} previsti',
     split: '{{focus}} di focus · {{break}} di pausa',
     move: {
       up: 'Sposta su: {{name}}',
@@ -1062,7 +1075,8 @@ export const uiIt: Widen<typeof uiEn> = {
       back: 'Cambia descrizione',
       add: 'Aggiungi al piano',
       replace: 'Sostituisci il piano',
-      applied: '{{count}} attività aggiunte dall’AI.',
+      applied_one: '{{count}} attività aggiunte dall’AI.',
+      applied_other: '{{count}} attività aggiunte dall’AI.',
       error: {
         auth: 'La chiave è stata rifiutata. Controllala o rimuovila e inseriscine una nuova.',
         rate: 'Il provider segnala troppe richieste o limite raggiunto. Riprova più tardi o pianifica a mano.',
@@ -1096,6 +1110,9 @@ export const uiIt: Widen<typeof uiEn> = {
       keep: 'Mantieni la sessione in corso',
     },
     sequenceMissing: 'La sequenza salvata non è stata trovata. Il piano attuale non è cambiato.',
+    otherVersion: 'Tu e un altro dispositivo avete cambiato questo piano nello stesso momento. Questa schermata tiene la versione di questo dispositivo. Anche l\'altra versione è stata salvata.',
+    otherVersionOpen: 'Apri l\'altra versione',
+    otherVersionKeep: 'Tieni questa',
   },
   session: {
     title: 'Sessione',
@@ -1297,7 +1314,8 @@ export const uiIt: Widen<typeof uiEn> = {
     },
     save: {
       title: 'Salva come nuova sequenza',
-      body: 'Copiamo il piano originale di questa sessione: {{count}} attività, {{planned}} previsti. I tempi effettivi non vengono copiati.',
+      body_one: 'Copiamo il piano originale di questa sessione: {{count}} attività, {{planned}} previsti. I tempi effettivi non vengono copiati.',
+      body_other: 'Copiamo il piano originale di questa sessione: {{count}} attività, {{planned}} previsti. I tempi effettivi non vengono copiati.',
       name: 'Nome della sequenza',
       nameHint: '1–120 caratteri',
       nameError: 'Inserisci un nome da 1 a 120 caratteri, su una riga.',
@@ -1335,7 +1353,7 @@ export const uiIt: Widen<typeof uiEn> = {
   },
   settings: {
     title: 'Impostazioni',
-    lead: 'Le impostazioni sono salvate su questo dispositivo.',
+    lead: 'Le impostazioni sono salvate su questo dispositivo. Con la sincronizzazione attiva, la lingua e i tempi del Focus seguono il tuo account.',
     language: {
       label: 'Lingua',
       device: 'Lingua del dispositivo',
@@ -1475,8 +1493,10 @@ export const uiIt: Widen<typeof uiEn> = {
       here: 'Su questo dispositivo: {{version}}',
       there: 'Altrove: {{version}}',
       deleted: 'eliminata',
-      sequenceVersion: '«{{title}}», {{count}} attività, modificata il {{time}}',
-      sessionVersion: 'iniziata il {{time}}, {{count}} visite',
+      sequenceVersion_one: '«{{title}}», {{count}} attività, modificata il {{time}}',
+      sequenceVersion_other: '«{{title}}», {{count}} attività, modificata il {{time}}',
+      sessionVersion_one: 'iniziata il {{time}}, {{count}} visita',
+      sessionVersion_other: 'iniziata il {{time}}, {{count}} visite',
       'local-changed': 'Nel frattempo questo record è cambiato su questo dispositivo. Non è cambiato nulla. Controlla di nuovo le due versioni.',
       'remote-changed': 'Nel frattempo l’altra versione è cambiata. Non è cambiato nulla. Controlla di nuovo le due versioni.',
       choice: {

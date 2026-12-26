@@ -1,6 +1,6 @@
 # Shared running session (design, step 1)
 
-Status: design, 2026-12-26. Scope: one running session follows the person across devices signed in to the same account. Plans, drafts, preferences, device list and QR sign-in are later steps. Nothing here blocks them.
+Status: design, 2026-12-26. Scope: one running session follows the person across devices signed in to the same account. Plans, drafts and preferences are step 2 (below). Device list and QR sign-in are later steps. Nothing here blocks them.
 
 ## What the person sees
 - Start on the PC. Open the phone. A banner says "Session running on your computer. Continue here". It does not jump to the session by itself.
@@ -72,4 +72,83 @@ Rules: only the verified owner reads or writes. Fixed field list, `seq` exact, p
 CSP: Firestore is already allowed (`firestore.googleapis.com`), for the site and for the Tauri app. No change needed. The listener uses the same host.
 
 ## Not in this step
-Real-time plans, drafts and preferences. Device list and sign-out of a device. QR sign-in. Push notifications for a closed iPhone app (web apps cannot ring on a locked iPhone).
+Device list and sign-out of a device. QR sign-in. Push notifications for a closed iPhone app (web apps cannot ring on a locked iPhone).
+
+
+# Step 2: plans, drafts and preferences follow you (design)
+
+Status: design and build, 2026-12-26. Same account, same rules of privacy as step 1. Old apps (Windows 0.2.0, 0.2.1, cached web builds) never read or write the new paths and keep working.
+
+## What the person sees
+- A plan saved on one device shows on another open device within a few seconds, without a reload. The same for finished sessions in History.
+- The plan being written (the draft) is there too. It goes to the cloud after a pause in typing, never per key. An untouched empty plan open on another device gives way to it.
+- While you type in a plan, a change from another device never replaces it and never moves your cursor. It waits until you leave the field or pause for a few seconds.
+- Language and the times shown in Focus follow the account.
+- Offline changes line up when the network returns. If two devices changed the same plan at once, nothing is lost (see Conflicts).
+
+## How it works
+```mermaid
+flowchart LR
+  W[Local write: plan, draft, session] -->|signal, wait 3 s| S[Sync pass]
+  L[Listener: other device wrote] -->|wait 0.3 s| S
+  T[Timer 15 min, app comes back, network back] --> S
+  S --> P[Plans and history: revisions, conflict list as before]
+  S --> D[Draft: revisions, no list, copy on double change]
+  PR[Preferences listener] --> M[Merge per field]
+```
+- A listener (only while the app is visible) watches `sequences`, `sessions` and `drafts` for documents written in the last 2 minutes by another device. It carries no data: it only starts the normal sync pass. So every protection of step 5d (revisions, conflict list, guards against local edits made during a pass) stays in force.
+- A change made here sends a signal from the storage layer. A pass starts 3 seconds after the last change. Passes do not overlap; a request made during a pass is repeated after it.
+- The screens that list plans and History reload when a pass brought data (a small counter, `syncedData.ts`).
+
+## Drafts
+Cloud: `users/{uid}/drafts/{id}`, same document shape and rules as plans. Rules for sending and receiving are in `src/sync/drafts.ts`.
+- Only non-empty drafts of the last 30 days, and only the 5 most recent of this device, are uploaded. Empty drafts never leave the device.
+- **Typing is never overwritten.** The planning screen tells sync which draft is on screen and when it was last changed. Sending is allowed while you type (it only reads the saved copy). Writing a cloud change into that draft is not: the pass skips it, the cursor is not moved past it, and the next pass (every 3 seconds while something waits) applies it after the pause. The screen then loads it.
+- **Conflicts.** If this device and another changed the same draft, the device that syncs second keeps its text on the draft and uploads it. The version that was in the cloud becomes a copy (new id, lower in the "latest" order). The screen says "You and another device changed this plan at the same time" and offers "Open the other version". The first device receives the new version and the copy. Nothing is lost and nothing goes back and forth (unit test).
+- Drafts are never deleted by sync. The `?sequence=` flow already creates a new draft per open; the 5 and 30 day limits keep the cloud small.
+
+## Preferences: what is synced
+| Preference | Synced | Why |
+|---|---|---|
+| Language | yes | belongs to the person |
+| Focus times (elapsed, current time, activity end, session end, session left, progress) | yes | belongs to the person |
+| Manual or Automatic | with the plan | it is a property of each plan, not a preference |
+| Sound on/off, notifications | no | depends on the device and the browser permission |
+| Background sounds (type, volume) | no | depends on speakers and place |
+| AI key | no, as before | stays where it is today (sealed on the server for accounts, on the device otherwise) |
+| Window and compact settings | no | depend on the screen |
+| Theme | not a preference | follows the system |
+
+Cloud: one document `users/{uid}/settings/prefs` with `payload` (JSON, at most 4000 characters), `deviceId`, `updatedAt`. Each synced setting is a field `{v, at}`. The newest `at` wins, per field.
+- **First sync safe.** A device never sends a default. It sends a field only if the person chose it (it has an `at`). A value chosen before sync existed, with no cloud choice yet, is adopted once. If the cloud already has a choice and this device never made one, the cloud wins.
+- **Clock safe.** `at` is the device clock but never lower than the newest `at` this device saw, plus one. A later choice wins even if a clock is minutes wrong.
+- Writes use a transaction that merges field by field, so two devices writing together lose nothing.
+
+## Saving writes of the running session
+Step 1 wrote the running session on every command. Now a device publishes only if another device of the account was seen in the last 14 days (device records already exist). The computer listens to the (tiny) device collection. When a second device appears, even in the middle of a session, the computer publishes its current session at once, and the new device finds it. Before the device collection answers, the device publishes (safe). Tested with two browsers.
+
+## Cost on the free plan
+Free plan (Firestore Spark, checked 2026-12-26): 50,000 reads, 20,000 writes, 20,000 deletes per day.
+
+Writes per user per day (new in step 2):
+- plans and finished sessions: as before (about 10 on a heavy day)
+- draft: one write per pause while typing, at most 15 on a heavy day, 5 on a normal one
+- preferences: 0 to 2
+- running session: 0 for a person with one device (new saving); about 100 to 120 on a heavy day with two devices
+
+| Person | Writes per day | Users per day on the free plan |
+|---|---|---|
+| Normal, one device | 15 to 25 | about 800 |
+| Normal, two devices | 40 to 60 | about 350 |
+| Heavy, two devices | 130 to 150 | about 140 |
+
+Reads per user per day: each pass reads at least one document per collection (3 queries), plus the preferences once; a changed document is read by the listener and by the pass (2 reads). The safety timer is now every 15 minutes instead of 5. A heavy two-device user is about 200 to 250 reads, a normal one 60 to 120. That is about 200 heavy or 500 normal users per day. Reads, not writes, are the limit for heavy users. If usage grows: lengthen the timer, attach the listeners only when a second device was seen (same rule as the running session), and watch the Firebase usage tab after the launch on 12 January.
+
+## Security rules
+`drafts` is added to the plan rules (same shape checks, revision plus one, UUID ids). `settings/prefs` is new: owner only, fixed field list, payload at most 4000 characters, server time. Emulator tests cover both.
+
+## Privacy
+The page (EN and IT) lists drafts, preferences and the "only with another device in the last 14 days" rule for the running session. Deleting the account deletes drafts, preferences, the running session and device records (test in `delete.spec.ts`).
+
+## Not in this step
+Device list and sign-out of one device, QR sign-in, push notifications.

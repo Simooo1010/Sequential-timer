@@ -4,7 +4,7 @@ rules_version = '2';
 // section 5.4 "Local data, backup and sync").
 //
 // Data layout: users/{uid}/{collection}/{recordId}, collection is
-// `sequences` or `sessions`. Each document is one synced record:
+// `sequences`, `sessions` or `drafts` (the plan being written). Each document is one synced record:
 //   payload   string  the record as JSON (validated again by the app on read);
 //                     empty for a deletion marker (tombstone)
 //   revision  int     1 on create, +1 on every update (conditional updates)
@@ -121,25 +121,40 @@ service cloud.firestore {
         && request.resource.data.lastSeen == request.time;
     }
 
+    // Preferences that follow the person (language, Focus details): one small document.
+    // `payload` is JSON with one field per setting; devices merge into it in a transaction.
+    match /users/{uid}/settings/{docId} {
+      allow read, delete: if signedInAs(uid) && docId == 'prefs';
+      allow create, update: if signedInAs(uid) && docId == 'prefs'
+        && request.resource.data.keys().hasOnly(['payload', 'deviceId', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['payload', 'deviceId', 'updatedAt'])
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() <= 4000
+        && request.resource.data.deviceId is string
+        && request.resource.data.deviceId.size() > 0
+        && request.resource.data.deviceId.size() <= 100
+        && request.resource.data.updatedAt == request.time;
+    }
+
     match /users/{uid}/{collection}/{recordId} {
       allow read: if signedInAs(uid)
-        && collection in ['sequences', 'sessions'];
+        && collection in ['sequences', 'sessions', 'drafts'];
 
       allow create: if signedInAs(uid)
-        && collection in ['sequences', 'sessions']
+        && collection in ['sequences', 'sessions', 'drafts']
         && validId(recordId)
         && validShape(request.resource.data)
         && request.resource.data.revision == 1;
 
       allow update: if signedInAs(uid)
-        && collection in ['sequences', 'sessions']
+        && collection in ['sequences', 'sessions', 'drafts']
         && validShape(request.resource.data)
         && request.resource.data.revision == resource.data.revision + 1;
 
       // Hard delete of the owner's own records. The app uses it only for
       // account deletion; normal deletions are tombstones (updates).
       allow delete: if signedInAs(uid)
-        && collection in ['sequences', 'sessions'];
+        && collection in ['sequences', 'sessions', 'drafts'];
     }
   }
 }

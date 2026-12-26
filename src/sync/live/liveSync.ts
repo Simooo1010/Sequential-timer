@@ -73,6 +73,11 @@ export class LiveSync {
   private view: LiveView = INITIAL;
   private readonly listeners = new Set<() => void>();
   private lastPresence = 0;
+  /** Number of other devices seen in the last 14 days; null until the cloud answered (then we publish, to be safe). */
+  private others: number | null = null;
+  private stopOthers: (() => void) | null = null;
+  /** A change was made while no other device was known: publish it as soon as one appears. */
+  private held = false;
   private stopped = false;
 
   constructor(private readonly env: LiveEnv) {
@@ -163,6 +168,19 @@ export class LiveSync {
   start(): void {
     this.stopped = false;
     void this.refreshPresence();
+    // Saves writes: with no other device in the last 14 days, a running session is not published.
+    // When another device shows up (even mid-session), the held session is published at once.
+    this.stopOthers = this.env.remote.watchOthers(
+      (count) => {
+        const appeared = count > 0 && (this.others ?? 0) === 0;
+        this.others = count;
+        if (appeared && this.held) this.enqueue(() => this.publishHeld());
+      },
+      () => {
+        this.others = null;
+      },
+      () => this.now() + (this.offset ?? 0),
+    );
     this.stop = this.env.remote.subscribe(
       (doc, info) => {
         this.connected = !info.fromCache;
@@ -183,6 +201,8 @@ export class LiveSync {
     this.stopped = true;
     this.stop?.();
     this.stop = null;
+    this.stopOthers?.();
+    this.stopOthers = null;
   }
 
   /** Call when the app comes back to the front or the network returns. */
@@ -218,7 +238,18 @@ export class LiveSync {
   afterCommit(session: Session): void {
     if (this.stopped || this.localOnly.has(session.id)) return;
     this.dirty = true;
+    if (this.others === 0 && !this.shares(session.id) && isActive(session.state)) {
+      // Nobody else to tell: keep it on this device, publish when another device appears.
+      this.held = true;
+      return;
+    }
     this.enqueue(() => this.publish(session));
+  }
+
+  private async publishHeld(): Promise<void> {
+    this.held = false;
+    const active = (await this.env.store.getActive().catch(() => null))?.session;
+    if (active && !this.localOnly.has(active.id)) await this.publish(active);
   }
 
   /** May this device store (and publish) the end of a step now? */

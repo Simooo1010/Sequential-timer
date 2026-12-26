@@ -1,21 +1,29 @@
 import type { Firestore } from 'firebase/firestore';
+import type { Draft } from '../domain/schema';
 import type { Collection, RemoteDoc, SyncRecord } from './plan';
+
+/** The collections of the cloud. Drafts (the plan being written) are synced by `drafts.ts`, outside the conflict list. */
+export type RemoteCollection = Collection | 'drafts';
 
 /** The cloud side of sync. The Firestore version is below; tests can use a fake. */
 export interface RemoteStore {
   /** Documents written after `since` (server time, epoch ms), or all documents when `since` is null. */
-  list(collection: Collection, since: number | null): Promise<RemoteDoc[]>;
+  list(collection: RemoteCollection, since: number | null): Promise<RemoteDoc[]>;
   /**
    * Write a record (or a tombstone when `record` is null) only if the cloud
    * revision is still `expectedRev` (0: the document must not exist). Returns
    * the current document instead when it changed meanwhile.
    */
   write(
-    collection: Collection,
+    collection: RemoteCollection,
     id: string,
-    record: SyncRecord | null,
+    record: SyncRecord | Draft | null,
     expectedRev: number,
   ): Promise<{ ok: true; revision: number } | { ok: false; current: RemoteDoc | null }>;
+  /**
+   * Call `onChange` (once per burst) when another device of this account wrote a record or a draft. It only says "look again": the data comes from the normal sync pass. Returns the stop function.
+   */
+  watch(onChange: () => void, onError: (error: unknown) => void): () => void;
   /** Delete every document of the account (account deletion). */
   deleteAll(): Promise<number>;
 }
@@ -33,10 +41,12 @@ export function syncErrorCode(error: unknown): SyncErrorCode {
 
 /** Seconds of overlap when reading changes, so a write committed just before the last read is not missed. */
 export const CURSOR_OVERLAP_MS = 60_000;
+/** The change listeners look at documents written in the last 2 minutes when they start. */
+const WATCH_WINDOW_MS = 2 * 60_000;
 
 export async function firestoreRemote(db: Firestore, uid: string, deviceId: string): Promise<RemoteStore> {
   const fs = await import('firebase/firestore');
-  const col = (c: Collection) => fs.collection(db, 'users', uid, c);
+  const col = (c: RemoteCollection | 'devices' | 'settings') => fs.collection(db, 'users', uid, c);
   const toDoc = (snap: { id: string; data: () => Record<string, unknown> | undefined }): RemoteDoc | null => {
     const d = snap.data();
     if (!d) return null;
@@ -71,9 +81,35 @@ export async function firestoreRemote(db: Firestore, uid: string, deviceId: stri
         return { ok: true as const, revision };
       });
     },
+    watch(onChange, onError) {
+      // Only recent documents: the listener says "something changed", the sync pass reads the data.
+      const since = fs.Timestamp.fromMillis(Date.now() - WATCH_WINDOW_MS);
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const bump = () => {
+        timer ??= setTimeout(() => {
+          timer = null;
+          onChange();
+        }, 500);
+      };
+      const stops = (['sequences', 'sessions', 'drafts'] as const).map((c) =>
+        fs.onSnapshot(
+          fs.query(col(c), fs.where('updatedAt', '>', since)),
+          (snap) => {
+            // Skip this device's own writes and writes that are still on their way to the server.
+            const other = snap.docChanges().some((ch) => !ch.doc.metadata.hasPendingWrites && ch.doc.data()['deviceId'] !== deviceId);
+            if (other) bump();
+          },
+          onError,
+        ),
+      );
+      return () => {
+        if (timer) clearTimeout(timer);
+        for (const stop of stops) stop();
+      };
+    },
     async deleteAll() {
       let count = 0;
-      for (const c of ['sequences', 'sessions'] as const) {
+      for (const c of ['sequences', 'sessions', 'drafts'] as const) {
         // Batches of up to 400 deletes (Firestore allows 500 writes per batch).
         for (;;) {
           const snap = await fs.getDocs(fs.query(col(c), fs.limit(400)));
@@ -88,8 +124,10 @@ export async function firestoreRemote(db: Firestore, uid: string, deviceId: stri
       await fs.deleteDoc(fs.doc(db, 'users', uid, 'private', 'aiKey'));
       // So are the running session shared between devices and the device records.
       await fs.deleteDoc(fs.doc(db, 'users', uid, 'live', 'current'));
-      const devices = await fs.getDocs(col('devices' as Collection));
+      const devices = await fs.getDocs(col('devices'));
       for (const d of devices.docs) await fs.deleteDoc(d.ref);
+      // The synced preferences are account data too.
+      await fs.deleteDoc(fs.doc(db, 'users', uid, 'settings', 'prefs'));
       return count;
     },
   };

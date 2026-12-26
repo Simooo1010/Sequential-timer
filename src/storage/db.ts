@@ -21,6 +21,7 @@ import {
   type Sequence,
   type Session,
 } from '../domain/schema';
+import { emitLocalChange } from './changes';
 import { isNamespace, type Namespace } from './namespace';
 
 export const DB_NAME = 'sequential-timer';
@@ -232,6 +233,7 @@ class RecordRepository<T extends { id: string }> {
     const parsed = parseOrThrow(this.schema, value);
     const record: StoredRecord<T> = { namespace: this.ns, id: parsed.id, value: parsed };
     await this.db.put(this.storeName, record);
+    emitLocalChange(this.ns);
   }
 
   async get(id: string): Promise<T | null> {
@@ -246,6 +248,7 @@ class RecordRepository<T extends { id: string }> {
 
   async delete(id: string): Promise<void> {
     await this.db.delete(this.storeName, [this.ns, id]);
+    emitLocalChange(this.ns);
   }
 }
 
@@ -321,6 +324,7 @@ class SessionRepository {
     await sessions.put(this.toRecord(parsed, rev));
     if (!isActive(parsed.state)) await meta.delete('activeSession');
     await tx.done;
+    if (!isActive(parsed.state)) emitLocalChange(this.ns); // a finished session joins the history
     return { session: parsed, rev };
   }
 
@@ -381,6 +385,7 @@ class SessionRepository {
     }
     await tx.store.put(this.toRecord(parsed, stored.rev + 1));
     await tx.done;
+    emitLocalChange(this.ns); // an edited session is uploaded soon
   }
 
   /** Delete a finished session from history. The active session cannot be deleted here. */
@@ -395,6 +400,7 @@ class SessionRepository {
     }
     await tx.objectStore('sessions').delete([this.ns, id]);
     await tx.done;
+    emitLocalChange(this.ns);
   }
 }
 

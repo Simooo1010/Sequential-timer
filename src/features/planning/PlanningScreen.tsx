@@ -15,6 +15,7 @@ import { usePreferences } from '../../app/PreferencesContext';
 import type { Draft, DraftActivity, TransitionMode } from '../../domain/schema';
 import { useStorage } from '../../app/StorageContext';
 import { liveBridge, sessionNow } from '../../sync/live/bridge';
+import { onDraftCopy, onDraftsApplied, registerDraftBusy } from '../../sync/draftBus';
 import { useDocumentTitle } from '../../app/useDocumentTitle';
 import { Icon } from '../../app/Icon';
 import { formatFocusTotal, formatPlanned, formatTime } from '../format';
@@ -84,6 +85,10 @@ export function PlanningScreen() {
   const { preferences, language } = usePreferences();
   const wallNow = useWallClock();
   const dirty = useRef(false);
+  // When the person last changed the plan on this screen, for draft sync (it never writes while they type).
+  const lastEdit = useRef(0);
+  // A second version of this plan, kept when two devices changed it at the same time.
+  const [copy, setCopy] = useState<string | null>(null);
   // The change that autosave has not written yet, and the store to write it to.
   // Leaving the screen writes it at once, so the last edit is never lost.
   const pending = useRef<{ draft: Draft; write: (d: Draft) => Promise<void> } | null>(null);
@@ -146,6 +151,68 @@ export function PlanningScreen() {
     shownDraft.current = draft;
   }, [draft]);
 
+  // Draft sync from other devices. While the person edits this plan, sync leaves it alone:
+  // `registerDraftBusy` says so. When they pause, a change from another device is loaded here.
+  useEffect(() => {
+    if (storage.status !== 'ready') return;
+    const store = storage.store;
+    const isEditing = () => {
+      const el = document.activeElement;
+      return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el instanceof HTMLElement && el.isContentEditable);
+    };
+    const offBusy = registerDraftBusy((id) => {
+      const shown = shownDraft.current;
+      if (!shown || shown.id !== id) return false;
+      return pending.current !== null || (dirty.current && Date.now() - lastEdit.current < 4000) || isEditing();
+    });
+    const offApplied = onDraftsApplied((ids) => {
+      const shown = shownDraft.current;
+      if (!shown) return;
+      void (async () => {
+        const stored = await store.drafts.get(shown.id).catch(() => null);
+        if (ids.includes(shown.id) && stored && stored.updatedAt !== shown.updatedAt) {
+          dirty.current = false;
+          setLoaded((l) => (l.status === 'ready' ? { ...l, draft: stored } : l));
+          setSaveState('saved');
+          return;
+        }
+        // An untouched empty plan on this screen gives way to a plan written on another device.
+        if (!dirty.current && shown.activities.length === 0 && shown.title.trim() === '') {
+          const newest = latest((await store.drafts.list()).items);
+          if (newest && newest.id !== shown.id && ids.includes(newest.id)) {
+            setLoaded((l) => (l.status === 'ready' ? { ...l, draft: newest } : l));
+          }
+        }
+      })();
+    });
+    const offCopy = onDraftCopy((c) => {
+      if (shownDraft.current?.id === c.ofId) setCopy(c.copyId);
+    });
+    return () => {
+      offBusy();
+      offApplied();
+      offCopy();
+    };
+  }, [storage]);
+
+  const openCopy = useCallback(() => {
+    if (storage.status !== 'ready' || !copy) return;
+    const store = storage.store;
+    const id = copy;
+    setCopy(null);
+    void (async () => {
+      const p = pending.current;
+      pending.current = null;
+      if (p) await p.write(p.draft).catch(() => undefined);
+      const stored = await store.drafts.get(id).catch(() => null);
+      if (!stored) return;
+      const opened = { ...stored, updatedAt: Date.now() };
+      await store.drafts.put(opened).catch(() => undefined);
+      dirty.current = false;
+      setLoaded((l) => (l.status === 'ready' ? { ...l, draft: opened } : l));
+    })();
+  }, [storage, copy]);
+
   // Autosave: a short delay after the last change, then one write.
   useEffect(() => {
     if (!draft || storage.status !== 'ready' || !dirty.current) return;
@@ -191,6 +258,7 @@ export function PlanningScreen() {
   // no time limit (WCAG 2.2.1 Timing Adjustable).
   const change = useCallback((next: Draft, keepUndo = false) => {
     dirty.current = true;
+    lastEdit.current = Date.now();
     setSaveState('saving');
     if (!keepUndo) setUndo(null);
     setLoaded((l) => (l.status === 'ready' ? { ...l, draft: next } : l));
@@ -327,6 +395,29 @@ export function PlanningScreen() {
           <div className="ban warn" role="status">
             <Icon name="info" />
             <p>{loaded.notice}</p>
+          </div>
+        )}
+
+        {copy && (
+          <div className="ban info" role="status">
+            <Icon name="info" />
+            <div className="stack" style={{ gap: 12 }}>
+              <p>{t('ui.planning.otherVersion')}</p>
+              <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <button type="button" className="btn btn-primary sm" onClick={openCopy}>
+                  {t('ui.planning.otherVersionOpen')}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost sm"
+                  onClick={() => {
+                    setCopy(null);
+                  }}
+                >
+                  {t('ui.planning.otherVersionKeep')}
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
