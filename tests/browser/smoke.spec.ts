@@ -84,6 +84,8 @@ test('menu closes when keyboard focus leaves it', async ({ page }) => {
   await page.keyboard.press('Tab'); // Settings
   await page.keyboard.press('Tab'); // Account
   await expect(page.getByRole('link', { name: 'Account' })).toBeFocused();
+  await page.keyboard.press('Tab'); // Send feedback
+  await expect(page.getByRole('button', { name: 'Send feedback' })).toBeFocused();
   await page.keyboard.press('Tab'); // out of the menu
   await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
 });
@@ -118,6 +120,7 @@ test('a press that starts in the menu and ends outside does not block closing on
   await menuButton.focus();
   await page.keyboard.press('Tab'); // Settings
   await page.keyboard.press('Tab'); // Account
+  await page.keyboard.press('Tab'); // Send feedback
   await page.keyboard.press('Tab'); // out
   await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
 });
