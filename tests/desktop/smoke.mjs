@@ -60,6 +60,24 @@ try {
   expect(await page.evaluate(() => Boolean(window.__TAURI_INTERNALS__))).toBe(true);
   console.log('OK: app window loaded inside the Tauri runtime');
 
+  // Accounts: the sign-in form and the Google button exist, and a wrong password reaches Firebase and comes back as a normal error
+  // (this proves the built-in config, the web view's network access and the security policy).
+  await page.evaluate(() => (location.hash = '#/account'));
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible({ timeout: 30_000 });
+  await page.getByLabel('Email').fill('ci-check-nobody@example.com');
+  await page.getByLabel('Password').fill('not-the-password-123');
+  const consoleLines = [];
+  page.on('console', (m) => consoleLines.push(`${m.type()}: ${m.text().slice(0, 300)}`));
+  await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+  try {
+    await expect(page.getByText('The email or password is not correct.')).toBeVisible({ timeout: 20_000 });
+  } catch (err) {
+    console.error('Account page text:', (await page.locator('main, .body').first().innerText()).slice(0, 800));
+    console.error('Console:', consoleLines.join(' | '));
+    throw err;
+  }
+  console.log('OK: Account screen works in the Windows app and reaches Firebase');
+
   // Plan one 1-minute step and run it.
   await page.evaluate(() => (location.hash = '#/plan'));
   await page.getByRole('button', { name: 'Add a step' }).click();
@@ -83,6 +101,15 @@ try {
   await expect(page.getByText('Windows app', { exact: false }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: /Download the Windows app/ })).toHaveCount(0);
   console.log('OK: Settings says Windows app and hides the download link');
+  // Feedback from the Windows app: one real message, clearly marked as a test (same inbox as the website).
+  await page.evaluate(() => (location.hash = '#/'));
+  await page.getByRole('button', { name: /Menu/ }).first().click();
+  await page.getByRole('button', { name: 'Send feedback' }).click();
+  const feedback = page.getByRole('dialog');
+  await feedback.getByLabel('Your message').fill('TEST: automatic Windows installer check, please ignore');
+  await feedback.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(feedback.getByText('Thank you! Your message was sent.')).toBeVisible({ timeout: 30_000 });
+  console.log('OK: feedback sent from the Windows app');
   await browser.close();
 } catch (err) {
   failed = true;

@@ -3,6 +3,8 @@ import type { Auth } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore';
 import type { FirebaseMode, FirebaseWebOptions } from './config';
 import { prefersRedirect, shouldFallbackToRedirect } from './errors';
+import { googleIdTokenFromBrowser } from './desktopGoogle';
+import { currentRuntime } from '../platform/runtime';
 
 /**
  * The signed-in user as the app needs it. The Firebase user object stays
@@ -47,6 +49,8 @@ export interface AccountService {
   deleteIdentity(): Promise<void>;
   /** For sync (step 5d). */
   firestore(): Firestore;
+  /** Web sign-in page for the Windows app: sign in with Google in a popup and return the Google ID token. */
+  googleIdTokenForDesktop(): Promise<string>;
   /** Current Firebase ID token, for the app's own server functions (AI). */
   idToken(): Promise<string>;
   /** The sealed (server-encrypted) AI key in the user's private document, or null. */
@@ -127,7 +131,10 @@ export async function createFirebaseService(mode: Exclude<FirebaseMode, { kind: 
     }
   };
   // A redirect sign-in ends on a fresh page load; its result (or error) is read once here.
-  const redirectResult = authModule.getRedirectResult(auth).then(
+  // The Windows app never uses a redirect (and its web view cannot load Firebase's redirect helper).
+  const desktop = currentRuntime() === 'tauri';
+  const browserCredential = async () => authModule.GoogleAuthProvider.credential(await googleIdTokenFromBrowser());
+  const redirectResult = (desktop ? Promise.resolve(null) : authModule.getRedirectResult(auth)).then(
     (result) => {
       let attempted = false;
       try {
@@ -182,19 +189,33 @@ export async function createFirebaseService(mode: Exclude<FirebaseMode, { kind: 
     async resetPassword(email) {
       await authModule.sendPasswordResetEmail(auth, email.trim());
     },
-    signInWithGoogle() {
+    async signInWithGoogle() {
+      if (desktop) {
+        await authModule.signInWithCredential(auth, await browserCredential());
+        return;
+      }
       return viaPopupOrRedirect(
         (p) => authModule.signInWithPopup(auth, p),
         (p) => authModule.signInWithRedirect(auth, p),
       );
     },
-    linkGoogle() {
+    async linkGoogle() {
       const u = auth.currentUser;
-      if (!u) return Promise.reject(Object.assign(new Error('Not signed in'), { code: 'auth/requires-recent-login' }));
+      if (!u) throw Object.assign(new Error('Not signed in'), { code: 'auth/requires-recent-login' });
+      if (desktop) {
+        await authModule.linkWithCredential(u, await browserCredential());
+        return;
+      }
       return viaPopupOrRedirect(
         (p) => authModule.linkWithPopup(u, p),
         (p) => authModule.linkWithRedirect(u, p),
       );
+    },
+    async googleIdTokenForDesktop() {
+      const result = await authModule.signInWithPopup(auth, google());
+      const idToken = authModule.GoogleAuthProvider.credentialFromResult(result)?.idToken;
+      if (!idToken) throw Object.assign(new Error('No Google token'), { code: 'auth/operation-not-allowed' });
+      return idToken;
     },
     takeRedirectError() {
       return redirectResult;
@@ -203,6 +224,10 @@ export async function createFirebaseService(mode: Exclude<FirebaseMode, { kind: 
       const u = auth.currentUser;
       if (!u?.email) throw Object.assign(new Error('Not signed in'), { code: 'auth/requires-recent-login' });
       if (password === null) {
+        if (desktop) {
+          await authModule.reauthenticateWithCredential(u, await browserCredential());
+          return;
+        }
         await authModule.reauthenticateWithPopup(u, google());
         return;
       }

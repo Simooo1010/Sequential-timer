@@ -45,6 +45,18 @@
       "webviewInstallMode": {
         "type": "downloadBootstrapper"
       }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY0NjEzNTEwQUJDN0I1Q0YKUldUUHRjZXJFRFZoWkhmdWRxZ1lCNnZWMmdXcVdraTFXOTZ0ZC94YjRwR2hIMHNnSlNRL2UyT1EK",
+      "endpoints": [
+        "https://github.com/Simooo1010/Sequential-timer/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

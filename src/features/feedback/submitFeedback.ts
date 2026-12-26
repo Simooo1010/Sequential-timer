@@ -1,4 +1,4 @@
-import { firebaseMode } from '../../account/config';
+import { appFirebaseMode } from '../../account/config';
 import { appVersion } from '../../platform/version';
 import { currentRuntime } from '../../platform/runtime';
 
@@ -47,7 +47,7 @@ export async function submitFeedback(input: FeedbackInput): Promise<FeedbackResu
   const message = input.message.trim();
   if (message.length < FEEDBACK_MIN) return 'too-short';
   if (recentlySent()) return 'too-soon';
-  const mode = firebaseMode(import.meta.env);
+  const mode = appFirebaseMode(import.meta.env, currentRuntime());
   if (mode.kind !== 'project') return 'unavailable';
   try {
     const [{ initializeApp, getApps, getApp }, fs] = await Promise.all([import('firebase/app'), import('firebase/firestore')]);

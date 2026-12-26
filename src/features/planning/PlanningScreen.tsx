@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AiPlanDialog } from '../ai/AiPlanDialog';
+import { currentRuntime } from '../../platform/runtime';
 import { accountBackend, deviceBackend, signedInBackend } from '../ai/aiPlanner';
 import { useAccount } from '../../app/AccountContext';
 import { LIMITS } from '../../domain/schema';
@@ -69,7 +70,8 @@ export function PlanningScreen() {
   const [saveOpen, setSaveOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const account = useAccount();
-  const aiService = account.status === 'signed-in' ? account.service : null;
+  // The key sealing runs on the website's server, which the Windows app does not call: there the key stays on this PC.
+  const aiService = account.status === 'signed-in' && currentRuntime() !== 'tauri' ? account.service : null;
   const aiBackend = useMemo(() => (aiService ? signedInBackend(accountBackend(aiService), deviceBackend()) : deviceBackend()), [aiService]);
   const [flash, setFlash] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);

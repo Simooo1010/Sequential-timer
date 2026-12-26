@@ -3,7 +3,8 @@ name: Windows release (draft)
 # Builds the UNSIGNED Windows installer, proves that it installs, starts and runs a session
 # on a clean Windows runner, then attaches it to a DRAFT GitHub Release.
 # The draft is never published by this workflow: publishing is a manual step by the owner.
-# Free GitHub Actions minutes only. No secrets other than the built-in GITHUB_TOKEN.
+# Free GitHub Actions minutes only. Secrets: the built-in GITHUB_TOKEN and the update signing key
+# (TAURI_SIGNING_PRIVATE_KEY and its password). The key signs the installer so that installed apps accept it as an update.
 on:
   workflow_dispatch:
     inputs:
@@ -18,7 +19,10 @@ permissions:
 jobs:
   release:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,6 +30,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Check the update signing key is set
+        shell: pwsh
+        run: |
+          if (-not $env:TAURI_SIGNING_PRIVATE_KEY) { throw "Secret TAURI_SIGNING_PRIVATE_KEY is not set (see docs/WINDOWS-DOWNLOAD.md, in-app updates)." }
       - name: Check the tag matches package.json
         shell: pwsh
         run: |
@@ -48,10 +56,12 @@ jobs:
           $c = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
           $w = $c.app.windows[0]
           $w | Add-Member -NotePropertyName additionalBrowserArgs -NotePropertyValue '--remote-debugging-port=9222 --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection'
-          @{ app = @{ windows = @($w) } } | ConvertTo-Json -Depth 10 | Out-File -Encoding utf8 e2e.conf.json
+          # Test builds look for updates on a local fake server (127.0.0.1) instead of GitHub.
+          @{ app = @{ windows = @($w) }; plugins = @{ updater = @{ endpoints = @('http://127.0.0.1:8765/latest.json'); dangerousInsecureTransportProtocol = $true } } } | ConvertTo-Json -Depth 10 | Out-File -Encoding utf8 e2e.conf.json
           npx tauri build --ci --bundles nsis --config e2e.conf.json
           New-Item -ItemType Directory -Force e2e | Out-Null
           Copy-Item (Get-ChildItem src-tauri/target/release/bundle/nsis -Filter *-setup.exe | Select-Object -First 1).FullName e2e/test-setup.exe
+          Copy-Item (Get-ChildItem src-tauri/target/release/bundle/nsis -Filter *-setup.exe.sig | Select-Object -First 1).FullName e2e/test-setup.exe.sig
       # Old test build: the same source labelled as the previous version, so that the upgrade can be tested.
       - name: Build the old-version test installer (0.1.0 label, debug port)
         shell: pwsh
@@ -92,14 +102,50 @@ jobs:
           Start-Sleep 5
           if (Test-Path $env:UPGRADE_EXE) { throw "Test build still installed after uninstall" }
           Remove-Item "$env:LOCALAPPDATA\com.simooo1010.stepclock" -Recurse -Force -ErrorAction SilentlyContinue
+      - name: In-app update test (old version installed, update from Settings, data kept)
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          function Install-Test($file) {
+            $p = Start-Process $file -ArgumentList '/S' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Installer $file exit code $($p.ExitCode)" }
+            $dir = Get-ChildItem "$env:LOCALAPPDATA" -Directory | Where-Object { $_.Name -like 'Step*Clock*' } | Select-Object -First 1
+            return Get-ChildItem $dir.FullName -Filter *.exe | Where-Object { $_.Name -notlike 'uninstall*' } | Select-Object -First 1
+          }
+          function Stop-App { Get-Process step-clock -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3 }
+          $old = Install-Test e2e/old-setup.exe
+          node tests/desktop/upgrade.mjs seed $old.FullName 0.1.0
+          if ($LASTEXITCODE -ne 0) { throw "Seeding the old version failed" }
+          Stop-App
+          node tests/desktop/update.mjs $old.FullName e2e/test-setup.exe e2e/test-setup.exe.sig $v 0.1.0
+          if ($LASTEXITCODE -ne 0) { throw "The in-app update failed" }
+          for ($i = 0; $i -lt 60; $i++) {
+            if ((Get-Item $old.FullName).VersionInfo.ProductVersion -like "$v*") { break }
+            Start-Sleep 2
+          }
+          Start-Sleep 5
+          Stop-App
+          node tests/desktop/upgrade.mjs verify $old.FullName $v
+          if ($LASTEXITCODE -ne 0) { throw "Data or version check after the in-app update failed" }
+          Stop-App
+          $dir = Split-Path $old.FullName
+          Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
+          Start-Sleep 5
+          Remove-Item "$env:LOCALAPPDATA\com.simooo1010.stepclock" -Recurse -Force -ErrorAction SilentlyContinue
       - name: Build the shipping NSIS installer
         run: npx tauri build --ci --bundles nsis
       - name: Stable file name and checksum
         shell: pwsh
         run: |
-          $src = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter *-setup.exe | Select-Object -First 1
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          $src = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter "*_${v}_*-setup.exe" | Select-Object -First 1
+          if (-not $src) { throw "Shipping installer for $v not found" }
           New-Item -ItemType Directory -Force dist-release | Out-Null
           Copy-Item $src.FullName dist-release/Step-Clock-setup.exe
+          # Update manifest for installed apps. Only a PUBLISHED release is ever offered (GitHub "latest" skips drafts).
+          $sig = (Get-Content "$($src.FullName).sig" -Raw).Trim()
+          $tag = "${{ inputs.tag || 'v0.1.0' }}"
+          @{ version = $v; notes = "Step Clock $v"; pub_date = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); platforms = @{ 'windows-x86_64' = @{ signature = $sig; url = "https://github.com/Simooo1010/Sequential-timer/releases/download/$tag/Step-Clock-setup.exe" } } } | ConvertTo-Json -Depth 10 | Out-File -Encoding ascii dist-release/latest.json
           $h = (Get-FileHash dist-release/Step-Clock-setup.exe -Algorithm SHA256).Hash.ToLower()
           "$h  Step-Clock-setup.exe" | Out-File -Encoding ascii dist-release/SHA256SUMS.txt
           Get-Content dist-release/SHA256SUMS.txt
@@ -139,8 +185,8 @@ jobs:
         run: |
           gh release view "${{ inputs.tag || 'v0.1.0' }}" 2>$null
           if ($LASTEXITCODE -ne 0) {
-            gh release create "${{ inputs.tag || 'v0.1.0' }}" --draft --target "$env:GITHUB_SHA" --title "Step Clock ${{ inputs.tag || 'v0.1.0' }} for Windows" --notes "Unsigned Windows installer. Windows SmartScreen may warn: choose More info, then Run anyway. Verify with SHA256SUMS.txt (SHA-256: $env:SHA256)." dist-release/Step-Clock-setup.exe dist-release/SHA256SUMS.txt
+            gh release create "${{ inputs.tag || 'v0.1.0' }}" --draft --target "$env:GITHUB_SHA" --title "Step Clock ${{ inputs.tag || 'v0.1.0' }} for Windows" --notes "Unsigned Windows installer. Windows SmartScreen may warn: choose More info, then Run anyway. Verify with SHA256SUMS.txt (SHA-256: $env:SHA256)." dist-release/Step-Clock-setup.exe dist-release/SHA256SUMS.txt dist-release/latest.json
           } else {
-            gh release upload "${{ inputs.tag || 'v0.1.0' }}" dist-release/Step-Clock-setup.exe dist-release/SHA256SUMS.txt --clobber
+            gh release upload "${{ inputs.tag || 'v0.1.0' }}" dist-release/Step-Clock-setup.exe dist-release/SHA256SUMS.txt dist-release/latest.json --clobber
             gh release edit "${{ inputs.tag || 'v0.1.0' }}" --title "Step Clock ${{ inputs.tag || 'v0.1.0' }} for Windows" --notes "Unsigned Windows installer. Windows SmartScreen may warn: choose More info, then Run anyway. Verify with SHA256SUMS.txt (SHA-256: $env:SHA256)."
           }
