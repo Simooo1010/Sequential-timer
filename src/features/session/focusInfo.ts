@@ -3,7 +3,6 @@
  * End times are "now + time left", so they move on their own while the session
  * is paused (the clock runs, the time left does not) and when time is added.
  */
-import type { Language } from '../../i18n/messages';
 
 export interface FocusTimes {
   /** Wall-clock end of the current activity (ms since epoch). */
@@ -19,13 +18,7 @@ export function focusTimes(nowMs: number, activityRemainingMs: number, sessionRe
   };
 }
 
-const locales: Record<Language, string> = { en: 'en-GB', it: 'it-IT' };
-
-/** Clock time in the hour style of the device ("16:20" or "4:20 PM"); the app language only picks the digits and the 24h default. */
-export function formatClock(ms: number, language: Language, deviceLocale?: string): string {
-  const locale = deviceLocale ?? (typeof navigator === 'undefined' ? undefined : navigator.language) ?? locales[language];
-  return new Intl.DateTimeFormat(locale || locales[language], { hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
-}
+export { formatClock } from '../format';
 
 /** Time left in the session: "45 min", "1 h 05 min". */
 export function formatLeft(ms: number): string {

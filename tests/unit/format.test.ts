@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateTime, formatElapsed, formatFocusTotal, formatPlanned, formatShortDate } from '../../src/features/format';
+import { formatClock, formatDateTime, formatElapsed, formatFocusTotal, formatPlanned, formatShortDate } from '../../src/features/format';
 
 describe('display formats', () => {
   it('focus totals in minutes, then hours with two-digit minutes, rounded down', () => {
@@ -29,7 +29,23 @@ describe('display formats', () => {
     const ms = new Date(2026, 10, 8, 10, 0).getTime();
     expect(formatShortDate(ms, 'en')).toBe('8 Nov');
     expect(formatShortDate(ms, 'it')).toBe('8 nov');
-    expect(formatDateTime(ms, 'en')).toBe('8 Nov, 10:00');
-    expect(formatDateTime(ms, 'it')).toBe('8 nov, 10:00');
+    expect(formatDateTime(ms, 'en', 'en-GB')).toBe('8 Nov, 10:00');
+    expect(formatDateTime(ms, 'it', 'it-IT')).toBe('8 nov, 10:00');
+  });
+});
+
+describe('clock times follow the device', () => {
+  const at = new Date(2026, 0, 1, 15, 34).getTime();
+  const morning = new Date(2026, 0, 1, 9, 5).getTime();
+  it('24 hour devices', () => {
+    expect(formatClock(at, 'en', 'en-GB')).toBe('15:34');
+    expect(formatClock(morning, 'it', 'it-IT')).toBe('09:05');
+  });
+  it('12 hour devices, no leading zero', () => {
+    expect(formatClock(at, 'en', 'en-US')).toMatch(/^3:34\s?PM$/);
+    expect(formatClock(morning, 'en', 'en-US')).toMatch(/^9:05\s?AM$/);
+  });
+  it('date and time uses the same style', () => {
+    expect(formatDateTime(at, 'en', 'en-US')).toMatch(/, 3:34\s?PM$/);
   });
 });

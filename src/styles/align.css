@@ -421,3 +421,10 @@
     margin-left: 0;
   }
 }
+
+/* Phones: the session name placeholder must fit on one line. */
+@media (max-width: 640px) {
+  .plan-w .inp.inp-title {
+    font-size: clamp(20px, 6.2vw, 36px);
+  }
+}

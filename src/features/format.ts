@@ -37,11 +37,10 @@ export function formatElapsed(ms: number): string {
 const locales: Record<Language, string> = { en: 'en-GB', it: 'it-IT' };
 
 /** Local short date and time: "8 Nov, 10:00" / "8 nov, 10:00". */
-export function formatDateTime(ms: number, language: Language): string {
+export function formatDateTime(ms: number, language: Language, deviceLocale?: string): string {
   const d = new Date(ms);
   const date = new Intl.DateTimeFormat(locales[language], { day: 'numeric', month: 'short' }).format(d).replace('.', '');
-  const time = new Intl.DateTimeFormat(locales[language], { hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
-  return `${date}, ${time}`;
+  return `${date}, ${formatClock(ms, language, deviceLocale)}`;
 }
 
 /** Short weekday: "Mon" / "lun". */
@@ -54,7 +53,17 @@ export function formatShortDate(ms: number, language: Language): string {
   return new Intl.DateTimeFormat(locales[language], { day: 'numeric', month: 'short' }).format(new Date(ms)).replace('.', '');
 }
 
-/** Local clock time: "16:20". */
-export function formatTime(ms: number, language: Language): string {
-  return new Intl.DateTimeFormat(locales[language], { hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(ms));
+/**
+ * The one formatter for every clock time in the app. It follows the device's
+ * hour style: "16:20" (24 h) or "4:20 PM" (12 h, no leading zero). The app
+ * language is only the fallback when the device gives no locale.
+ */
+export function formatClock(ms: number, language: Language, deviceLocale?: string): string {
+  const locale = deviceLocale ?? (typeof navigator === 'undefined' ? undefined : navigator.language) ?? locales[language];
+  const use = locale || locales[language];
+  const twelve = new Intl.DateTimeFormat(use, { hour: 'numeric' }).resolvedOptions().hour12 === true;
+  return new Intl.DateTimeFormat(use, { hour: twelve ? 'numeric' : '2-digit', minute: '2-digit' }).format(new Date(ms));
 }
+
+/** Same as formatClock; kept as the name the Plan screen uses. */
+export const formatTime = formatClock;
