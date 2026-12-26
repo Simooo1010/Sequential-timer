@@ -10,6 +10,7 @@ export type AuthErrorKey =
   | 'account-exists'
   | 'google-in-use'
   | 'google-unavailable'
+  | 'google-no-session'
   | 'cancelled'
   | 'generic';
 
@@ -34,6 +35,7 @@ const CODES: Record<string, AuthErrorKey> = {
   'auth/popup-closed-by-user': 'cancelled',
   'auth/cancelled-popup-request': 'cancelled',
   'auth/user-cancelled': 'cancelled',
+  'app/no-redirect-session': 'google-no-session',
 };
 
 /** Popup problems where a full-page redirect can still work. */
@@ -44,9 +46,13 @@ export function shouldFallbackToRedirect(error: unknown): boolean {
   return typeof code === 'string' && REDIRECT_FALLBACK.has(code);
 }
 
-/** Phones and tablets: popups are unreliable there, so go straight to the redirect flow. */
-export function prefersRedirect(userAgent: string): boolean {
-  return /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent);
+/**
+ * Use a full-page redirect only in an installed app window, where popups cannot open.
+ * In a normal browser tab use a popup: Safari and other browsers that split storage between
+ * sites lose the result of a redirect, so the person comes back signed out.
+ */
+export function prefersRedirect(standalone: boolean): boolean {
+  return standalone;
 }
 
 export function authErrorKey(error: unknown): AuthErrorKey {

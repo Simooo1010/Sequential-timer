@@ -96,9 +96,12 @@ describe('Google sign-in errors', () => {
     expect(shouldFallbackToRedirect(new Error('x'))).toBe(false);
   });
 
-  it('uses the redirect flow on phones', () => {
-    expect(prefersRedirect('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)')).toBe(true);
-    expect(prefersRedirect('Mozilla/5.0 (Linux; Android 14) Mobile Safari/537.36')).toBe(true);
-    expect(prefersRedirect('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120')).toBe(false);
+  it('uses the redirect flow only in an installed app window', () => {
+    expect(prefersRedirect(true)).toBe(true);
+    expect(prefersRedirect(false)).toBe(false);
+  });
+
+  it('maps a redirect that returns without a session to its own message', () => {
+    expect(authErrorKey({ code: 'app/no-redirect-session' })).toBe('google-no-session');
   });
 });
