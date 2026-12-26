@@ -574,7 +574,13 @@ export const uiEn = {
   sync: {
     title: 'Sync',
     switch: 'Sync this account',
-    hint: 'Saved sequences and history are copied to the cloud and to your other devices where you sign in. A session in progress stays on this device.',
+    hint: 'Signing in saves your sequences and history to your account, so you find them on every device where you sign in. A session in progress stays on this device. Turn this off to keep data on this device only.',
+    notice: {
+      title: 'Sync is on',
+      body: 'Your sequences and history are now saved to your account and to your other devices. You can switch this off at any time in Account.',
+      ok: 'OK',
+      off: 'Turn off',
+    },
     needsVerified: 'Check your email address first (see above).',
     now: 'Sync now',
     invalidRemote: 'Cloud records that could not be read and were ignored: {{count}}.',
@@ -651,7 +657,7 @@ export const uiEn = {
   },
   account: {
     title: 'Account',
-    lead: 'You do not need an account to use the timer. With an account, your sequences and history are kept apart from this device’s guest data.',
+    lead: 'You do not need an account to use the timer. With an account, signing in saves your sequences and history to the account, so you find them on every device. This stays on unless you switch sync off. Account data is kept apart from this device’s guest data.',
     off: 'Accounts are not set up in this version of the app. Your sequences and history stay on this device.',
     loading: 'Loading your account…',
     unavailable: 'The account service could not load. Check your connection and reload. The timer works without an account.',
@@ -1314,7 +1320,13 @@ export const uiIt: Widen<typeof uiEn> = {
   sync: {
     title: 'Sincronizzazione',
     switch: 'Sincronizza questo account',
-    hint: 'Sequenze salvate e cronologia vengono copiate nel cloud e sugli altri dispositivi dove accedi. Una sessione in corso resta su questo dispositivo.',
+    hint: 'Quando accedi, sequenze e cronologia vengono salvate nel tuo account, così le ritrovi su ogni dispositivo dove accedi. Una sessione in corso resta su questo dispositivo. Disattiva per tenere i dati solo su questo dispositivo.',
+    notice: {
+      title: 'La sincronizzazione è attiva',
+      body: 'Le tue sequenze e la cronologia ora sono salvate nel tuo account e sugli altri dispositivi. Puoi disattivarla quando vuoi in Account.',
+      ok: 'OK',
+      off: 'Disattiva',
+    },
     needsVerified: 'Prima verifica il tuo indirizzo email (vedi sopra).',
     now: 'Sincronizza ora',
     invalidRemote: 'Record nel cloud non leggibili e ignorati: {{count}}.',
@@ -1391,7 +1403,7 @@ export const uiIt: Widen<typeof uiEn> = {
   },
   account: {
     title: 'Account',
-    lead: 'Non serve un account per usare il timer. Con un account, sequenze e cronologia restano separate dai dati ospite di questo dispositivo.',
+    lead: 'Non serve un account per usare il timer. Con un account, quando accedi sequenze e cronologia vengono salvate nell’account, così le ritrovi su ogni dispositivo. Resta attivo finché non disattivi la sincronizzazione. I dati dell’account restano separati dai dati ospite di questo dispositivo.',
     off: 'Gli account non sono configurati in questa versione dell’app. Sequenze e cronologia restano su questo dispositivo.',
     loading: 'Caricamento dell’account…',
     unavailable: 'Non è stato possibile caricare il servizio account. Controlla la connessione e ricarica. Il timer funziona anche senza account.',

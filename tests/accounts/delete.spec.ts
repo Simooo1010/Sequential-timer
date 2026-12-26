@@ -39,6 +39,8 @@ async function uidOf(request: APIRequestContext, email: string): Promise<string>
   return body.localId ?? '';
 }
 
+let cloudBefore = 0;
+
 async function setUp(page: Page, request: APIRequestContext): Promise<string> {
   await page.goto('/tests/browser/harness/storage.html');
   await page.waitForFunction(() => window.harnessReady);
@@ -67,6 +69,9 @@ async function setUp(page: Page, request: APIRequestContext): Promise<string> {
   await verifyEmail(request, EMAIL);
   await page.getByRole('button', { name: 'I opened the link' }).click();
   await expect(page.getByRole('button', { name: 'Delete account…' })).toBeVisible();
+  // Sync is on by default: let the first pass finish and stop sync, so the cloud count stays stable.
+  await expect(page.getByText(/Last sync:/)).toBeVisible();
+  await page.getByRole('switch', { name: 'Sync this account' }).click();
   const uid = await uidOf(request, EMAIL);
   // Seed one cloud record as the emulator owner (sync is not needed for this test).
   const seeded = await request.patch(`${FIRESTORE}/users/${uid}/sequences/seeded`, {
@@ -74,7 +79,9 @@ async function setUp(page: Page, request: APIRequestContext): Promise<string> {
     data: { fields: { payload: { stringValue: '' }, revision: { integerValue: '1' }, deleted: { booleanValue: true }, deviceId: { stringValue: 'test' } } },
   });
   expect(seeded.ok()).toBe(true);
-  expect(await cloudCount(request, uid)).toBe(1);
+  // Sync is on by default, so the copied sequence may be in the cloud too: remember how many records exist now.
+  cloudBefore = await cloudCount(request, uid);
+  expect(cloudBefore).toBeGreaterThanOrEqual(1);
   return uid;
 }
 
@@ -90,7 +97,7 @@ test('deleting the account needs the password and the typed email, then removes 
   await dialog.getByLabel(/To confirm, type your email address/).fill(EMAIL);
   await confirm.click();
   await expect(dialog.getByRole('alert')).toContainText('The email or password is not correct.');
-  expect(await cloudCount(request, uid)).toBe(1);
+  expect(await cloudCount(request, uid)).toBe(cloudBefore);
 
   await dialog.getByLabel('Your password (for your security)').fill(PASSWORD);
   await confirm.click();
