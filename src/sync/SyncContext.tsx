@@ -6,39 +6,23 @@ import { readConflicts, resolveConflict, runSync, type ResolveResult, type SyncS
 import type { Conflict, Resolution } from './plan';
 import { firestoreRemote, syncErrorCode, type RemoteStore, type SyncErrorCode } from './remote';
 import { SyncGate } from './gate';
+import { hasStoredChoice, isSyncOn, readSyncChoice, writeSyncChoice, type SyncChoice } from './syncChoice';
 
 /**
- * Opt-in sync for the signed-in account (step 5d). Sync runs only when the
- * user turned it on for this account on this device and the email address is
- * verified. It runs when turned on, when the app starts or comes back to the
+ * Sync for the signed-in account (step 5d). It is on by default for each
+ * account on each device, unless the person switched it off (see syncChoice.ts).
+ * It runs only when the email address is verified. It runs when turned on, when the app starts or comes back to the
  * front, when the connection returns, every few minutes while visible, and on
  * "Sync now". Live session control is never synced.
  */
-export const SYNC_ENABLED_KEY = 'sequential-timer.sync.v1';
 export const SYNC_INTERVAL_MS = 5 * 60_000;
 
-function readEnabled(store: KeyValueStore | null): string[] {
-  try {
-    const raw = store?.getItem(SYNC_ENABLED_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
 export function isSyncEnabled(store: KeyValueStore | null, uid: string): boolean {
-  return readEnabled(store).includes(uid);
+  return isSyncOn(readSyncChoice(store, uid));
 }
 
 export function setSyncEnabled(store: KeyValueStore | null, uid: string, on: boolean): boolean {
-  const list = readEnabled(store).filter((v) => v !== uid);
-  try {
-    store?.setItem(SYNC_ENABLED_KEY, JSON.stringify(on ? [...list, uid] : list));
-    return true;
-  } catch {
-    return false;
-  }
+  return writeSyncChoice(store, uid, on ? 'on' : 'off');
 }
 
 export type SyncStatus =
@@ -51,6 +35,9 @@ export interface SyncState {
   /** Sync can run here: signed in with a verified email, storage ready. */
   available: boolean;
   enabled: boolean;
+  /** Sync was turned on by the default and the person did not see the notice yet. */
+  notice: boolean;
+  dismissNotice(): void;
   status: SyncStatus;
   conflicts: Conflict[];
   setEnabled(on: boolean): void;
@@ -66,6 +53,8 @@ const noop = () => Promise.resolve();
 const SyncContext = createContext<SyncState>({
   available: false,
   enabled: false,
+  notice: false,
+  dismissNotice: () => undefined,
   status: { kind: 'idle' },
   conflicts: [],
   setEnabled: () => undefined,
@@ -84,10 +73,11 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const uid = user?.uid ?? null;
   const verified = user?.emailVerified ?? false;
   // Each piece of state remembers the account it belongs to, so a change of account starts clean.
-  const [enabledState, setEnabledState] = useState<{ uid: string; on: boolean } | null>(null);
+  const [choiceState, setChoiceState] = useState<{ uid: string; choice: SyncChoice } | null>(null);
   const [statusState, setStatusState] = useState<{ uid: string | null; status: SyncStatus }>({ uid: null, status: { kind: 'idle' } });
   const [conflictState, setConflicts] = useState<{ uid: string; list: Conflict[] } | null>(null);
-  const enabled = uid !== null && (enabledState?.uid === uid ? enabledState.on : isSyncEnabled(browserStore(), uid));
+  const choice: SyncChoice | null = uid === null ? null : choiceState?.uid === uid ? choiceState.choice : readSyncChoice(browserStore(), uid);
+  const enabled = choice !== null && isSyncOn(choice);
   const status = useMemo<SyncStatus>(() => (statusState.uid === uid ? statusState.status : { kind: 'idle' }), [statusState, uid]);
   const conflicts = useMemo(() => (conflictState?.uid === uid ? conflictState.list : []), [conflictState, uid]);
   const setStatus = useCallback((next: SyncStatus) => {
@@ -127,6 +117,18 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   }, [ready, uid]);
 
   const available = ready !== null && uid !== null && verified;
+
+  // The default: remember it once, so the notice shows once and the choice stays stable.
+  useEffect(() => {
+    if (!uid || hasStoredChoice(browserStore(), uid)) return;
+    if (readSyncChoice(browserStore(), uid) === 'auto') writeSyncChoice(browserStore(), uid, 'auto');
+  }, [uid]);
+  const notice = enabled && choice === 'auto' && available;
+  const dismissNotice = useCallback(() => {
+    if (!uid) return;
+    writeSyncChoice(browserStore(), uid, 'on');
+    setChoiceState({ uid, choice: 'on' });
+  }, [uid]);
 
   const syncNow = useCallback(async () => {
     if (!available || gate.running) return;
@@ -171,8 +173,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const setEnabled = useCallback(
     (on: boolean) => {
       if (!uid) return;
-      setSyncEnabled(browserStore(), uid, on);
-      setEnabledState({ uid, on });
+      writeSyncChoice(browserStore(), uid, on ? 'on' : 'off');
+      setChoiceState({ uid, choice: on ? 'on' : 'off' });
       if (!on) setStatus({ kind: 'idle' });
     },
     [uid, setStatus],
@@ -195,8 +197,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<SyncState>(
-    () => ({ available, enabled, status, conflicts, setEnabled, syncNow, resolve, remote: getRemote, pause }),
-    [available, enabled, status, conflicts, setEnabled, syncNow, resolve, getRemote, pause],
+    () => ({ available, enabled, notice, dismissNotice, status, conflicts, setEnabled, syncNow, resolve, remote: getRemote, pause }),
+    [available, enabled, notice, dismissNotice, status, conflicts, setEnabled, syncNow, resolve, getRemote, pause],
   );
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;
 }

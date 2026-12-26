@@ -75,7 +75,7 @@ test('sign up, copy guest data, verify the email, sign out and sign in again', a
   await expect(page.getByRole('alert')).toContainText('not checked yet');
   await verifyEmail(request, email);
   await page.getByRole('button', { name: 'I opened the link' }).click();
-  await expect(page.getByRole('status')).toContainText('Email address checked.');
+  await expect(page.getByRole('region', { name: 'Your account' }).getByRole('status')).toContainText('Email address checked.');
 
   // The copy is in the account; the guest data stays.
   await page.goto('/#/');

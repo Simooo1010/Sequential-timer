@@ -42,7 +42,7 @@ async function seedGuestSequence(page: Page, title: string): Promise<void> {
 
 const syncSwitch = (page: Page) => page.getByRole('switch', { name: 'Sync this account' });
 
-test('sync is off by default, needs a checked email, and brings data to a second device', async ({ browser, request }) => {
+test('sync is on by default, waits for a checked email, and brings data to a second device', async ({ browser, request }) => {
   const email = 'sync@example.test';
   const a = await (await browser.newContext()).newPage();
   await seedGuestSequence(a, 'Travels with me');
@@ -55,24 +55,40 @@ test('sync is off by default, needs a checked email, and brings data to a second
   await expect(a.getByRole('status').first()).toContainText('Copied.');
 
   await expect(syncSwitch(a)).toBeDisabled();
-  await expect(syncSwitch(a)).toHaveAttribute('aria-checked', 'false');
+  await expect(syncSwitch(a)).toHaveAttribute('aria-checked', 'true');
+  await expect(a.getByText(/Last sync:/)).toHaveCount(0); // not verified yet: nothing is uploaded
   await verifyEmail(request, email);
   await a.getByRole('button', { name: 'I opened the link' }).click();
   await expect(syncSwitch(a)).toBeEnabled();
-  await syncSwitch(a).click();
   await expect(a.getByText(/Last sync:/)).toBeVisible();
+  await expect(a.getByRole('region', { name: 'Sync is on' })).toBeVisible();
 
   const b = await (await browser.newContext()).newPage();
   await b.goto('/#/account');
   await b.getByLabel('Email').fill(email);
   await b.getByLabel('Password').fill(PASSWORD);
   await b.getByRole('button', { name: 'Sign in' }).last().click();
-  await expect(syncSwitch(b)).toHaveAttribute('aria-checked', 'false'); // opt-in on each device
-  await b.goto('/#/');
-  await expect(b.getByText('Travels with me')).toHaveCount(0);
-  await b.goto('/#/account');
-  await syncSwitch(b).click();
+  await expect(syncSwitch(b)).toHaveAttribute('aria-checked', 'true'); // on by default on each device
   await expect(b.getByText(/Last sync:/)).toBeVisible();
   await b.goto('/#/');
   await expect(b.getByText('Travels with me')).toBeVisible();
+});
+
+test('switching sync off stays off after reload and sign-in again', async ({ browser, request }) => {
+  const email = 'off@example.test';
+  const a = await (await browser.newContext()).newPage();
+  await a.goto('/#/account');
+  await a.getByRole('button', { name: 'Create an account' }).click();
+  await a.getByLabel('Email').fill(email);
+  await a.getByLabel('Password').fill(PASSWORD);
+  await a.getByRole('button', { name: 'Create account' }).click();
+  await expect(a.getByText(`open the link we sent to ${email}`)).toBeVisible();
+  await verifyEmail(request, email);
+  await a.getByRole('button', { name: 'I opened the link' }).click();
+  await expect(a.getByText(/Last sync:/)).toBeVisible();
+  await syncSwitch(a).click();
+  await expect(syncSwitch(a)).toHaveAttribute('aria-checked', 'false');
+  await a.reload();
+  await expect(syncSwitch(a)).toHaveAttribute('aria-checked', 'false');
+  await expect(a.getByRole('region', { name: 'Sync is on' })).toHaveCount(0);
 });
