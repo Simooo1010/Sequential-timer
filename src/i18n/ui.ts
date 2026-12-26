@@ -290,6 +290,9 @@ export const uiEn = {
       keep: 'Keep the running session',
     },
     sequenceMissing: 'The saved sequence was not found. Your current plan is unchanged.',
+    otherVersion: 'You and another device changed this plan at the same time. This screen keeps the version from this device. The other version was saved too.',
+    otherVersionOpen: 'Open the other version',
+    otherVersionKeep: 'Keep this one',
   },
   session: {
     title: 'Session',
@@ -490,7 +493,7 @@ export const uiEn = {
   },
   settings: {
     title: 'Settings',
-    lead: 'Settings are saved on this device.',
+    lead: 'Settings are saved on this device. With sync on, the language and the Focus times follow your account.',
     language: {
       label: 'Language',
       device: 'Device language',
@@ -1057,6 +1060,9 @@ export const uiIt: Widen<typeof uiEn> = {
       keep: 'Mantieni la sessione in corso',
     },
     sequenceMissing: 'La sequenza salvata non è stata trovata. Il piano attuale non è cambiato.',
+    otherVersion: 'Tu e un altro dispositivo avete cambiato questo piano nello stesso momento. Questa schermata tiene la versione di questo dispositivo. Anche l\'altra versione è stata salvata.',
+    otherVersionOpen: 'Apri l\'altra versione',
+    otherVersionKeep: 'Tieni questa',
   },
   session: {
     title: 'Sessione',
@@ -1257,7 +1263,7 @@ export const uiIt: Widen<typeof uiEn> = {
   },
   settings: {
     title: 'Impostazioni',
-    lead: 'Le impostazioni sono salvate su questo dispositivo.',
+    lead: 'Le impostazioni sono salvate su questo dispositivo. Con la sincronizzazione attiva, la lingua e i tempi del Focus seguono il tuo account.',
     language: {
       label: 'Lingua',
       device: 'Lingua del dispositivo',

@@ -3,6 +3,9 @@ import type { Session } from '../../domain/schema';
 import { isActive } from '../../domain/schema';
 import { parseLiveDoc, type DeviceLabel, type LiveDoc } from './liveDoc';
 
+/** A device record older than this does not count as "another device" (it saves live writes when you use one device only). */
+export const OTHER_DEVICE_DAYS = 14;
+
 export interface PublishInput {
   session: Session;
   /** The seq this device last saw for this session (0: not shared yet). */
@@ -25,6 +28,11 @@ export interface LiveRemote {
   publish(input: PublishInput, serverNow: number): Promise<PublishResult>;
   /** Write this device's presence; returns this clock's offset to server time (server minus local), or null. */
   presence(label: DeviceLabel): Promise<number | null>;
+  /**
+   * Listen to the device records of this account. The callback gets the number of OTHER devices
+   * seen in the last 14 days, and is called again when it changes. Returns the stop function.
+   */
+  watchOthers(onCount: (count: number) => void, onError: (error: unknown) => void, now: () => number): () => void;
   /** Delete the live session of this account (no one is told). */
   clear(): Promise<void>;
 }
@@ -103,6 +111,23 @@ export function firestoreLiveRemote(db: Firestore, uid: string, deviceId: string
         const seen: unknown = snap?.data()?.['lastSeen'];
         if (!(seen instanceof fs.Timestamp)) return null;
         return seen.toMillis() - Math.round((before + after) / 2);
+      },
+      watchOthers(onCount, onError, now) {
+        const col = fs.collection(db, 'users', uid, 'devices');
+        let last = -1;
+        return fs.onSnapshot(
+          col,
+          (snap) => {
+            // Records of other devices only: this device's own record never counts.
+            const cutoff = now() - OTHER_DEVICE_DAYS * 86_400_000;
+            const count = snap.docs.filter((d) => d.id !== deviceId && toMs(d.data()['lastSeen']) > cutoff).length;
+            if (count !== last) {
+              last = count;
+              onCount(count);
+            }
+          },
+          onError,
+        );
       },
       async clear() {
         await fs.deleteDoc(liveRef);

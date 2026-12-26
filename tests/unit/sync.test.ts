@@ -34,6 +34,9 @@ class FakeRemote implements RemoteStore {
     if (this.failAfterWrite) return Promise.reject(Object.assign(new Error('lost reply'), { code: 'unavailable' }));
     return Promise.resolve({ ok: true as const, revision });
   }
+  watch() {
+    return () => undefined;
+  }
   deleteAll() {
     const n = this.docs.size;
     this.docs.clear();

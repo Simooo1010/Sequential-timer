@@ -8,6 +8,7 @@ import { browserStore, readPreferences } from './app/preferences';
 import { createAppRouter } from './app/router';
 import { StorageProvider } from './app/StorageContext';
 import { AccountProvider } from './app/AccountContext';
+import { PrefsSync } from './sync/PrefsSync';
 import { SyncProvider } from './sync/SyncContext';
 import { LiveProvider } from './sync/live/LiveContext';
 import { SessionHeartbeat } from './app/SessionHeartbeat';
@@ -39,6 +40,7 @@ async function start(): Promise<void> {
             <StorageProvider>
               <SyncProvider>
                 <LiveProvider>
+                  <PrefsSync />
                   <SessionHeartbeat />
                   <SessionProtection />
                   <RouterProvider router={createAppRouter()} />

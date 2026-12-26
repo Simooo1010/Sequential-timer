@@ -2,6 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useAccount } from '../app/AccountContext';
 import { useStorage } from '../app/StorageContext';
 import { browserStore, type KeyValueStore } from '../app/preferences';
+import { accountNamespace, onLocalChange } from '../storage';
+import { runDraftSync } from './drafts';
+import { bumpSyncedData } from './syncedData';
 import { readConflicts, resolveConflict, runSync, type ResolveResult, type SyncSummary } from './engine';
 import type { Conflict, Resolution } from './plan';
 import { firestoreRemote, syncErrorCode, type RemoteStore, type SyncErrorCode } from './remote';
@@ -12,10 +15,11 @@ import { hasStoredChoice, isSyncOn, readSyncChoice, writeSyncChoice, type SyncCh
  * Sync for the signed-in account (step 5d). It is on by default for each
  * account on each device, unless the person switched it off (see syncChoice.ts).
  * It runs only when the email address is verified. It runs when turned on, when the app starts or comes back to the
- * front, when the connection returns, every few minutes while visible, and on
- * "Sync now". Live session control is never synced.
+ * front, when the connection returns, soon after a change made here, when another device
+ * changed something (a listener, while visible), every 15 minutes while visible as a safety
+ * net, and on "Sync now". The running session has its own channel (live/).
  */
-export const SYNC_INTERVAL_MS = 5 * 60_000;
+export const SYNC_INTERVAL_MS = 15 * 60_000;
 
 export function isSyncEnabled(store: KeyValueStore | null, uid: string): boolean {
   return isSyncOn(readSyncChoice(store, uid));
@@ -84,6 +88,10 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     setStatusState({ uid, status: next });
   }, [uid]);
   const gate = useRef(new SyncGate()).current;
+  // Drafts that were skipped because the person is typing in them: try again soon.
+  const deferred = useRef(false);
+  // A pass was asked for while another one ran: ask again soon.
+  const skipped = useRef(false);
   const remoteRef = useRef<{ uid: string; remote: RemoteStore } | null>(null);
 
   const getRemote = useCallback(async (): Promise<RemoteStore | null> => {
@@ -131,13 +139,22 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   }, [uid]);
 
   const syncNow = useCallback(async () => {
-    if (!available || gate.running) return;
+    if (!available) return;
+    if (gate.running) {
+      skipped.current = true;
+      return;
+    }
+    skipped.current = false;
     await gate.run(async () => {
       setStatus({ kind: 'running' });
       try {
         const remote = await getRemote();
         if (!remote) return;
         const summary = await runSync(ready.store, remote);
+        // The plan being written: after plans, so a plan saved from a draft is in the cloud first.
+        const drafts = await runDraftSync(ready.store, remote);
+        deferred.current = drafts.deferred > 0;
+        if (summary.downloaded > 0 || summary.conflicts > 0) bumpSyncedData();
         setStatus({ kind: 'done', at: Date.now(), summary });
       } catch (error) {
         setStatus({ kind: 'error', at: Date.now(), code: syncErrorCode(error) });
@@ -169,6 +186,58 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('online', onOnline);
     };
   }, [available, enabled, syncNow]);
+
+  // Soon after a change made here, and when another device changes something: no waiting for the 5 minute timer.
+  useEffect(() => {
+    if (!available || !enabled || !uid) return;
+    const ns = accountNamespace(uid);
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let stopped = false;
+    const later = (ms: number) => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        if (stopped || document.visibilityState !== 'visible') return;
+        void syncNow().then(() => {
+          // A pass already running skipped this request: ask again. A draft being typed in waits for a pause.
+          if (!stopped && (skipped.current || deferred.current)) later(3000);
+        });
+      }, ms);
+    };
+    const offLocal = onLocalChange((changed) => {
+      if (changed === ns) later(3000);
+    });
+    let stopWatch: (() => void) | null = null;
+    const attach = () => {
+      if (stopWatch || document.visibilityState !== 'visible') return;
+      void getRemote().then((remote) => {
+        if (!remote || stopped || stopWatch || document.visibilityState !== 'visible') return;
+        stopWatch = remote.watch(
+          () => {
+            later(300);
+          },
+          () => undefined,
+        );
+      });
+    };
+    const detach = () => {
+      stopWatch?.();
+      stopWatch = null;
+    };
+    const onVis = () => {
+      if (document.visibilityState === 'visible') attach();
+      else detach();
+    };
+    attach();
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+      offLocal();
+      detach();
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [available, enabled, uid, syncNow, getRemote]);
 
   const setEnabled = useCallback(
     (on: boolean) => {

@@ -90,6 +90,17 @@ async function setUp(page: Page, request: APIRequestContext): Promise<string> {
     data: { fields: { label: { stringValue: 'phone' } } },
   });
   expect(device.ok()).toBe(true);
+  // So are a draft and the synced preferences.
+  const draftSeed = await request.patch(`${FIRESTORE}/users/${uid}/drafts/00000000-0000-4000-8000-0000000000d1`, {
+    headers: { Authorization: 'Bearer owner' },
+    data: { fields: { payload: { stringValue: '{}' }, revision: { integerValue: '1' }, deleted: { booleanValue: false }, deviceId: { stringValue: 'test' } } },
+  });
+  expect(draftSeed.ok()).toBe(true);
+  const prefsSeed = await request.patch(`${FIRESTORE}/users/${uid}/settings/prefs`, {
+    headers: { Authorization: 'Bearer owner' },
+    data: { fields: { payload: { stringValue: '{}' }, deviceId: { stringValue: 'test' } } },
+  });
+  expect(prefsSeed.ok()).toBe(true);
   // Sync is on by default, so the copied sequence may be in the cloud too: remember how many records exist now.
   cloudBefore = await cloudCount(request, uid);
   expect(cloudBefore).toBeGreaterThanOrEqual(1);
@@ -117,6 +128,8 @@ test('deleting the account needs the password and the typed email, then removes 
   expect(await cloudCount(request, uid)).toBe(0);
   expect((await request.get(`${FIRESTORE}/users/${uid}/live/current`, { headers: { Authorization: 'Bearer owner' } })).status()).toBe(404);
   expect((await request.get(`${FIRESTORE}/users/${uid}/devices/00000000-0000-4000-8000-000000000001`, { headers: { Authorization: 'Bearer owner' } })).status()).toBe(404);
+  expect((await request.get(`${FIRESTORE}/users/${uid}/drafts/00000000-0000-4000-8000-0000000000d1`, { headers: { Authorization: 'Bearer owner' } })).status()).toBe(404);
+  expect((await request.get(`${FIRESTORE}/users/${uid}/settings/prefs`, { headers: { Authorization: 'Bearer owner' } })).status()).toBe(404);
 
   // The sign-in identity is gone.
   await page.getByLabel('Email').fill(EMAIL);

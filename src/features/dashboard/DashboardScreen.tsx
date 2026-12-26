@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Sequence, Session } from '../../domain/schema';
 import { completedActivityCount, dashboardTotals, sessionFocusMs, workActivityCount } from '../../engine/stats';
+import { useSyncedDataVersion } from '../../sync/syncedData';
 import { useStorage } from '../../app/StorageContext';
 import { usePreferences } from '../../app/PreferencesContext';
 import { useDocumentTitle } from '../../app/useDocumentTitle';
@@ -29,6 +30,7 @@ export function DashboardScreen() {
   const { t } = useTranslation();
   const { language } = usePreferences();
   const storage = useStorage();
+  const syncedVersion = useSyncedDataVersion();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [period, setPeriod] = useState<ChartPeriod>('day');
@@ -65,7 +67,7 @@ export function DashboardScreen() {
     return () => {
       cancelled = true;
     };
-  }, [storage]);
+  }, [storage, syncedVersion]);
 
   const empty = data !== null && data.history.length === 0;
   const title = t(empty ? 'ui.dashboard.titleEmpty' : 'ui.dashboard.title');

@@ -93,9 +93,20 @@ describe('access is limited to the verified owner', () => {
     await denied(getDoc(ref(unverified())));
   });
 
+  it('drafts (the plan being written) follow the same rules as plans', async () => {
+    const db = alice();
+    await setDoc(ref(db, 'alice', 'drafts'), record());
+    await updateDoc(ref(db, 'alice', 'drafts'), { ...record(2) });
+    await denied(updateDoc(ref(db, 'alice', 'drafts'), { ...record(2) })); // not +1 again
+    await denied(setDoc(ref(db, 'alice', 'drafts', 'not-a-uuid'), record()));
+    await denied(getDoc(ref(bob(), 'alice', 'drafts')));
+    await denied(setDoc(ref(bob(), 'alice', 'drafts', '00000000-0000-4000-8000-000000000002'), record()));
+    await deleteDoc(ref(db, 'alice', 'drafts'));
+  });
+
   it('other collections and the user document itself are denied', async () => {
     const db = alice();
-    await denied(setDoc(ref(db, 'alice', 'drafts'), record()));
+    await denied(setDoc(ref(db, 'alice', 'notes'), record()));
     await denied(setDoc(doc(db, 'users', 'alice'), { a: 1 }));
     await denied(setDoc(doc(db, 'other', ID), record()));
   });
@@ -287,5 +298,34 @@ describe('device records (users/{uid}/devices/{id})', () => {
     await denied(getDoc(dev(bob(), 'alice')));
     await denied(setDoc(dev(bob(), 'alice'), { label: 'phone', lastSeen: serverTimestamp() }));
     await deleteDoc(dev(db));
+  });
+});
+
+describe('synced preferences (users/{uid}/settings/prefs)', () => {
+  const prefs = (db: Firestore, uid = 'alice', id = 'prefs') => doc(db, 'users', uid, 'settings', id);
+  const body = (extra: Record<string, unknown> = {}) => ({ payload: '{"language":{"v":"it","at":5}}', deviceId: 'dev-1', updatedAt: serverTimestamp(), ...extra });
+  it('the owner writes and reads one small document; only the name "prefs" exists', async () => {
+    const db = alice();
+    await setDoc(prefs(db), body());
+    await setDoc(prefs(db), body({ payload: '{}' }));
+    expect((await getDoc(prefs(db))).data()?.['deviceId']).toBe('dev-1');
+    await denied(setDoc(prefs(db, 'alice', 'other'), body()));
+    await deleteDoc(prefs(db));
+  });
+  it('shape, size and server time are enforced', async () => {
+    const db = alice();
+    await denied(setDoc(prefs(db), body({ extra: 1 })));
+    await denied(setDoc(prefs(db), body({ payload: 'x'.repeat(4001) })));
+    await denied(setDoc(prefs(db), body({ payload: 5 })));
+    await denied(setDoc(prefs(db), body({ deviceId: '' })));
+    await denied(setDoc(prefs(db), body({ updatedAt: new Date(0) })));
+  });
+  it('other users, signed-out clients and unverified emails are denied', async () => {
+    await setDoc(prefs(alice()), body());
+    await denied(getDoc(prefs(bob(), 'alice')));
+    await denied(setDoc(prefs(bob(), 'alice'), body()));
+    await denied(deleteDoc(prefs(bob(), 'alice')));
+    await denied(getDoc(prefs(anonymous(), 'alice')));
+    await denied(setDoc(prefs(unverified(), 'alice'), body()));
   });
 });

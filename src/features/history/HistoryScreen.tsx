@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Session } from '../../domain/schema';
+import { useSyncedDataVersion } from '../../sync/syncedData';
 import { useStorage } from '../../app/StorageContext';
 import { usePreferences } from '../../app/PreferencesContext';
 import { useDocumentTitle } from '../../app/useDocumentTitle';
@@ -17,6 +18,7 @@ export function HistoryScreen() {
   const { t } = useTranslation();
   const { language } = usePreferences();
   const storage = useStorage();
+  const syncedVersion = useSyncedDataVersion();
   const { sessionId } = useParams();
   const [sessions, setSessions] = useState<Session[] | null>(null);
   const [invalidCount, setInvalidCount] = useState(0);
@@ -39,7 +41,7 @@ export function HistoryScreen() {
     return () => {
       cancelled = true;
     };
-  }, [storage]);
+  }, [storage, syncedVersion]);
 
   if (storage.status === 'error' || loadFailed) {
     return (
