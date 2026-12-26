@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { chromium, expect } from '@playwright/test';
 
-const [exe, installer, sigFile, newVersion, oldVersion = '0.1.0'] = process.argv.slice(2);
+const [exe, installer, sigFile, newVersion, oldVersion = '0.2.1'] = process.argv.slice(2);
 if (!exe || !installer || !sigFile || !newVersion) throw new Error('Usage: update.mjs <old exe> <setup.exe> <setup.exe.sig> <new version> [old version]');
 const serverPort = 8765;
 const debugPort = 9222;
@@ -59,6 +59,36 @@ try {
   await page.getByRole('button', { name: 'Check for updates' }).click();
   await expect(page.getByText(`Version ${newVersion} is available`).first()).toBeVisible({ timeout: 30_000 });
   console.log(`OK: the old app found version ${newVersion}`);
+
+  // Guard: with a session running, "Install and restart" must be refused and the session must stay intact.
+  await page.evaluate(() => (location.hash = '#/plan'));
+  await page.getByRole('button', { name: 'Add a step' }).click();
+  const editor = page.getByRole('form', { name: 'New activity' });
+  await editor.getByLabel('Name').fill('Guard');
+  await editor.getByLabel('Minutes').fill('5');
+  await editor.getByRole('button', { name: 'Add step' }).click();
+  await page.getByRole('button', { name: 'Start session' }).click();
+  await expect(page).toHaveURL(/#\/session$/);
+  const timer = page.getByRole('timer').first();
+  await expect(timer).toBeVisible();
+  await page.evaluate(() => (location.hash = '#/settings'));
+  await page.getByRole('button', { name: 'Install and restart' }).first().click();
+  await expect(page.getByText('A session is in progress.').first()).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(4000);
+  if (exited) throw new Error('The app closed for the update while a session was running.');
+  if (requests.includes('/setup.exe')) throw new Error('The installer was downloaded while a session was running.');
+  await page.evaluate(() => (location.hash = '#/session'));
+  await expect(timer).toBeVisible();
+  const before = await timer.innerText();
+  await page.waitForTimeout(2500);
+  expect(await timer.innerText()).not.toBe(before);
+  console.log('OK: with a session running the install was refused and the session kept running');
+  await page.getByRole('button', { name: 'End session' }).click();
+  await page.getByRole('dialog').getByRole('button').last().click();
+  await expect(timer).toBeHidden({ timeout: 15_000 });
+  await page.evaluate(() => (location.hash = '#/settings'));
+  await expect(page.getByRole('button', { name: 'Install and restart' }).first()).toBeVisible({ timeout: 15_000 });
+
   await page.getByRole('button', { name: 'Install and restart' }).first().click();
   // The app closes itself and the installer runs; wait until it is gone.
   const gone = Date.now() + 120_000;

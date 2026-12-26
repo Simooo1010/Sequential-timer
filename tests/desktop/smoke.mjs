@@ -78,6 +78,34 @@ try {
   }
   console.log('OK: Account screen works in the Windows app and reaches Firebase');
 
+  // The live sync needs Firestore: the packaged app's CSP must let the webview reach it. An unsigned request
+  // is answered with an HTTP error (any status proves the connection was allowed); a CSP block throws instead.
+  const reach = await page.evaluate(async () => {
+    try {
+      const r = await fetch('https://firestore.googleapis.com/v1/projects/sequential-timer-3e8b8/databases/(default)/documents/csp-check');
+      return { status: r.status };
+    } catch (e) {
+      return { error: String(e) };
+    }
+  });
+  if (reach.error) throw new Error(`Firestore is not reachable from the packaged app (CSP?): ${reach.error}`);
+  const cspLines = consoleLines.filter((l) => /content security policy/i.test(l));
+  if (cspLines.length > 0) throw new Error(`CSP violations in the console: ${cspLines.join(' | ')}`);
+  console.log(`OK: Firestore reachable from the packaged app (HTTP ${reach.status}), no CSP violations`);
+
+  // This device is named "computer" in the shared session (the rule in liveDoc.deviceLabelFromAgent).
+  const agent = await page.evaluate(() => navigator.userAgent);
+  if (!/Windows NT/.test(agent) || /iPad|Tablet|iPhone|Mobile|Android|Macintosh/i.test(agent)) throw new Error(`User agent would not read as a computer: ${agent}`);
+  console.log('OK: the Windows app user agent reads as a computer');
+
+  // Alerts: the packaged webview must offer sound and notifications (who plays them is decided by the shared-session rule).
+  const alertApis = await page.evaluate(() => ({
+    audio: typeof (window.AudioContext ?? window.webkitAudioContext) === 'function',
+    notification: typeof Notification === 'function' ? Notification.permission : 'missing',
+  }));
+  if (!alertApis.audio || alertApis.notification === 'missing') throw new Error(`Alert APIs missing in the packaged app: ${JSON.stringify(alertApis)}`);
+  console.log(`OK: sound and notifications exist in the packaged app (notification permission: ${alertApis.notification})`);
+
   // Plan one 1-minute step and run it.
   await page.evaluate(() => (location.hash = '#/plan'));
   await page.getByRole('button', { name: 'Add a step' }).click();
