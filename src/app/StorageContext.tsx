@@ -1,12 +1,13 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { GUEST, accountNamespace, openStorage, type NamespaceStore, type Storage } from '../storage';
-import { useAccount } from './AccountContext';
+import { readAccountHint, useAccount } from './AccountContext';
 
 /**
  * Opens the local IndexedDB storage once and gives screens the namespace of
  * the signed-in account, or the guest namespace when signed out (step 5).
- * While accounts are still loading, screens see `loading`, so guest data is
- * never shown to a signed-in user or the other way round. Screens show a clear message when
+ * While accounts are still loading, screens open the data of the last known
+ * account (a small hint kept at the last visit), or the guest data on a first
+ * visit, so they need not wait for Firebase. Screens show a clear message when
  * storage cannot open (for example, blocked in a private window).
  */
 export type StorageState =
@@ -50,8 +51,11 @@ export function StorageProvider({ children }: { children: ReactNode }) {
   const accountLoading = account.status === 'loading';
   const state = useMemo<StorageState>(() => {
     if (opened.status !== 'ready') return opened;
-    if (accountLoading) return { status: 'loading' };
-    const ns = accountId === null ? GUEST : accountNamespace(accountId);
+    // While Firebase answers, open the data of the last known account (or the
+    // guest). A signed-in user is never shown guest data; if the answer
+    // differs from the hint, the namespace switches as soon as it arrives.
+    const id = accountLoading ? readAccountHint() : accountId;
+    const ns = id === null ? GUEST : accountNamespace(id);
     return { status: 'ready', storage: opened.storage, store: opened.storage.namespace(ns) };
   }, [opened, accountId, accountLoading]);
 
