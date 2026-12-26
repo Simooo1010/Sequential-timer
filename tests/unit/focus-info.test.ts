@@ -31,7 +31,7 @@ describe('formatting', () => {
   it('follows the locale hour style', () => {
     const at = new Date(2026, 0, 1, 16, 20).getTime();
     expect(formatClock(at, 'en', 'en-GB')).toBe('16:20');
-    expect(formatClock(at, 'en', 'en-US')).toMatch(/^0?4:20\s?PM$/i);
+    expect(formatClock(at, 'en', 'en-US')).toMatch(/^4:20\s?PM$/i);
   });
   it('formats time left', () => {
     expect(formatLeft(45 * 60_000)).toBe('45 min');
