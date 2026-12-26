@@ -401,15 +401,15 @@ export function PlanningScreen() {
         {copy && (
           <div className="ban info" role="status">
             <Icon name="info" />
-            <div className="stack" style={{ gap: 8 }}>
+            <div className="stack" style={{ gap: 12 }}>
               <p>{t('ui.planning.otherVersion')}</p>
-              <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+              <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 <button type="button" className="btn btn-primary sm" onClick={openCopy}>
                   {t('ui.planning.otherVersionOpen')}
                 </button>
                 <button
                   type="button"
-                  className="btn btn-plain sm"
+                  className="btn btn-ghost sm"
                   onClick={() => {
                     setCopy(null);
                   }}

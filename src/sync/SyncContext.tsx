@@ -7,6 +7,7 @@ import { runDraftSync } from './drafts';
 import { bumpSyncedData } from './syncedData';
 import { readConflicts, resolveConflict, runSync, type ResolveResult, type SyncSummary } from './engine';
 import type { Conflict, Resolution } from './plan';
+import { QuotaPause } from './quota';
 import { firestoreRemote, syncErrorCode, type RemoteStore, type SyncErrorCode } from './remote';
 import { SyncGate } from './gate';
 import { hasStoredChoice, isSyncOn, readSyncChoice, writeSyncChoice, type SyncChoice } from './syncChoice';
@@ -92,6 +93,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const deferred = useRef(false);
   // A pass was asked for while another one ran: ask again soon.
   const skipped = useRef(false);
+  // Daily free limit reached: automatic passes wait for the renewal. The button still works.
+  const [quota] = useState(() => new QuotaPause());
   const remoteRef = useRef<{ uid: string; remote: RemoteStore } | null>(null);
 
   const getRemote = useCallback(async (): Promise<RemoteStore | null> => {
@@ -155,27 +158,36 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         const drafts = await runDraftSync(ready.store, remote);
         deferred.current = drafts.deferred > 0;
         if (summary.downloaded > 0 || summary.conflicts > 0) bumpSyncedData();
+        quota.clear();
         setStatus({ kind: 'done', at: Date.now(), summary });
       } catch (error) {
-        setStatus({ kind: 'error', at: Date.now(), code: syncErrorCode(error) });
+        const code = syncErrorCode(error);
+        if (code === 'quota') quota.hit(Date.now());
+        setStatus({ kind: 'error', at: Date.now(), code });
       } finally {
         await refreshConflicts().catch(() => undefined);
       }
     });
-  }, [available, gate, getRemote, ready, refreshConflicts, setStatus]);
+  }, [available, gate, getRemote, quota, ready, refreshConflicts, setStatus]);
+
+  // Used by every automatic trigger: no passes while the daily limit is reached.
+  const autoSync = useCallback(async () => {
+    if (quota.paused(Date.now())) return;
+    await syncNow();
+  }, [quota, syncNow]);
 
   const pause = useCallback(() => gate.pause(), [gate]);
 
   // Automatic runs while enabled.
   useEffect(() => {
     if (!available || !enabled) return;
-    const first = setTimeout(() => void syncNow(), 0);
+    const first = setTimeout(() => void autoSync(), 0);
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void syncNow();
+      if (document.visibilityState === 'visible') void autoSync();
     };
-    const onOnline = () => void syncNow();
+    const onOnline = () => void autoSync();
     const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') void syncNow();
+      if (document.visibilityState === 'visible') void autoSync();
     }, SYNC_INTERVAL_MS);
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('online', onOnline);
@@ -185,7 +197,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', onOnline);
     };
-  }, [available, enabled, syncNow]);
+  }, [available, enabled, autoSync]);
 
   // Soon after a change made here, and when another device changes something: no waiting for the 5 minute timer.
   useEffect(() => {
@@ -198,7 +210,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       timer = setTimeout(() => {
         timer = null;
         if (stopped || document.visibilityState !== 'visible') return;
-        void syncNow().then(() => {
+        void autoSync().then(() => {
           // A pass already running skipped this request: ask again. A draft being typed in waits for a pause.
           if (!stopped && (skipped.current || deferred.current)) later(3000);
         });
@@ -216,7 +228,9 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           () => {
             later(300);
           },
-          () => undefined,
+          (error) => {
+            if (syncErrorCode(error) === 'quota') quota.hit(Date.now());
+          },
         );
       });
     };
@@ -237,7 +251,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       detach();
       document.removeEventListener('visibilitychange', onVis);
     };
-  }, [available, enabled, uid, syncNow, getRemote]);
+  }, [available, enabled, uid, autoSync, quota, getRemote]);
 
   const setEnabled = useCallback(
     (on: boolean) => {

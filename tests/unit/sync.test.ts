@@ -534,6 +534,26 @@ describe('review nits for #36', () => {
     await expect(runSync(a, remote)).rejects.toMatchObject({ code: 'unavailable' });
   });
 
+  it('a reached daily quota stops after one failed call, keeps local data, and catches up later', async () => {
+    const remote = new FakeRemote();
+    const a = await device();
+    await a.sequences.put(sequence({ id: testId(1) }));
+    await a.sequences.put(sequence({ id: testId(2) }));
+    const write = remote.write.bind(remote);
+    let calls = 0;
+    remote.write = () => {
+      calls++;
+      return Promise.reject(Object.assign(new Error('quota'), { code: 'resource-exhausted' }));
+    };
+    await expect(runSync(a, remote)).rejects.toMatchObject({ code: 'resource-exhausted' });
+    expect(calls).toBe(1);
+    expect((await a.sequences.get(testId(1)))?.id).toBe(testId(1));
+    expect((await a.sequences.get(testId(2)))?.id).toBe(testId(2));
+    // The next day the limit is renewed: everything is uploaded, nothing lost.
+    remote.write = write;
+    expect(await runSync(a, remote)).toMatchObject({ uploaded: 2, failed: 0 });
+  });
+
   it('the cursor never passes a damaged cloud document, so it is read again', async () => {
     const remote = new FakeRemote();
     const a = await device();
