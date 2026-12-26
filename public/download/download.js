@@ -13,7 +13,6 @@
       if (el) el.textContent = text;
     };
     set('ver', info.version);
-    set('sha', info.sha256);
     soon.hidden = true;
     ready.hidden = false;
   } catch {
