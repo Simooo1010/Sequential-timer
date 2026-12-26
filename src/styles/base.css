@@ -1784,7 +1784,7 @@ textarea.inp {
     display: none;
   }
 }
-@container (max-width: 40px) {
+@container (max-width: 56px) {
   .pb-tag {
     display: none;
   }
@@ -2368,6 +2368,12 @@ textarea.inp {
 /* Dashboard header: the button lines up with the heading, not the eyebrow. */
 .dash > .row.between:first-child {
   align-items: flex-end;
+}
+@media (max-width: 767px) {
+  /* Keep the title block on the same left edge as the button and list below. */
+  .dash > .row.between.mstack:first-child {
+    align-items: stretch;
+  }
 }
 
 /* Stats on phones: an even two-column grid, rows and columns aligned. */
