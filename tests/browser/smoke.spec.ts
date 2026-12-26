@@ -197,3 +197,19 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   }
 }
+
+test('menu opens the feedback dialog, which checks the message before sending', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Menu: settings and account' }).click();
+  await page.getByRole('button', { name: 'Send feedback' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Send feedback' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Send' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Write at least a few words.');
+  // This build has no Firebase config, so a valid message is told it cannot be sent here.
+  await dialog.getByLabel('Your message').fill('I was not sure what the tape shows');
+  await dialog.getByRole('button', { name: 'Send' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Feedback is not available here right now.');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
