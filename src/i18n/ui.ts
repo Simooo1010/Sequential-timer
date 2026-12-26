@@ -33,6 +33,7 @@ export const uiEn = {
     upToDate: 'You have the latest version.',
     installing: 'Installing the update. The app will restart.',
     error: 'Could not check for updates. Check your connection and try again.',
+    unavailable: 'Update information is not available right now. Try again later.',
   },
   storageClosed: {
     title: 'The app was updated in another tab',
@@ -778,6 +779,7 @@ export const uiIt: Widen<typeof uiEn> = {
     upToDate: 'Hai l’ultima versione.',
     installing: 'Installazione in corso. L’app si riavvierà.',
     error: 'Impossibile cercare aggiornamenti. Controlla la connessione e riprova.',
+    unavailable: 'Le informazioni sugli aggiornamenti non sono disponibili ora. Riprova più tardi.',
   },
   storageClosed: {
     title: 'L’app è stata aggiornata in un’altra scheda',

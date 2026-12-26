@@ -13,14 +13,14 @@ export function SyncOnNotice() {
           <p className="h3">{t('ui.sync.notice.title')}</p>
           <p className="small">{t('ui.sync.notice.body')}</p>
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="btn sm" onClick={() => {
+            <button type="button" className="btn btn-ghost sm" onClick={() => {
                 sync.dismissNotice();
               }}>
               {t('ui.sync.notice.ok')}
             </button>
             <button
               type="button"
-              className="btn sm"
+              className="btn btn-ghost sm"
               onClick={() => {
                 sync.setEnabled(false);
               }}

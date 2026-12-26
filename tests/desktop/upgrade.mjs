@@ -46,6 +46,13 @@ try {
     await page.evaluate(() => (location.hash = '#/settings'));
     await expect(page.getByText(`Version ${version}`)).toBeVisible();
     console.log(`OK: Settings shows Version ${version} (old build)`);
+    // A setting that must survive the upgrade: flip the first switch and remember where it ended.
+    const sw = page.getByRole('switch').first();
+    await sw.click();
+    const state = await sw.getAttribute('aria-checked');
+    await page.evaluate((v) => localStorage.setItem('ci.settingKept', v), state);
+    await page.waitForTimeout(1000);
+    console.log(`OK: first Settings switch saved as aria-checked=${state}`);
   } else {
     await page.evaluate(() => (location.hash = '#/'));
     const saved = page.locator('section').filter({ hasText: 'Saved sequences' });
@@ -54,6 +61,10 @@ try {
     await page.evaluate(() => (location.hash = '#/settings'));
     await expect(page.getByText(`Version ${version}`)).toBeVisible();
     console.log(`OK: Settings shows Version ${version}`);
+    const kept = await page.evaluate(() => localStorage.getItem('ci.settingKept'));
+    expect(kept).not.toBeNull();
+    expect(await page.getByRole('switch').first().getAttribute('aria-checked')).toBe(kept);
+    console.log('OK: the changed setting and the browser storage survived the upgrade');
   }
   await browser.close();
 } catch (err) {

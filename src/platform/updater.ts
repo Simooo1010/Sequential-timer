@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { currentRuntime } from './runtime';
-import { noticeVisible, parseSnooze, RECHECK_MS, SNOOZE_MS, type Snooze } from './updateRules';
+import { classifyUpdateError, noticeVisible, parseSnooze, RECHECK_MS, SNOOZE_MS, type Snooze } from './updateRules';
 
 /** In-app updates for the Windows app (Tauri updater). On the web there is nothing to do. */
 export type UpdateStatus =
@@ -9,7 +9,9 @@ export type UpdateStatus =
   | { kind: 'none' }
   | { kind: 'available'; version: string }
   | { kind: 'installing'; version: string }
-  | { kind: 'error' };
+  | { kind: 'error' }
+  /** The server answered, but has no usable update file. Not a connection problem. */
+  | { kind: 'unavailable' };
 
 const SNOOZE_KEY = 'stepclock.update.snooze';
 
@@ -59,8 +61,8 @@ export async function checkForUpdate(options: { manual?: boolean } = {}): Promis
       handle = null;
       set({ kind: 'none' });
     }
-  } catch {
-    set({ kind: 'error' });
+  } catch (error) {
+    set({ kind: classifyUpdateError(error) === 'unavailable' ? 'unavailable' : 'error' });
   }
 }
 
