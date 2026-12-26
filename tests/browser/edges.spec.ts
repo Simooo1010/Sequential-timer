@@ -21,7 +21,7 @@ async function textEdges(page: Page) {
       const box = range.getBoundingClientRect();
       // Skip clipped screen-reader text and text scrolled away on purpose.
       if (box.width <= 1 || box.height <= 1 || box.right < 0 || box.left > vw) continue;
-      found.push({ text: text.slice(0, 40), left: Math.round(box.left), right: Math.round(vw - box.right), cls: String(el.className) });
+      found.push({ text: text.slice(0, 40), left: Math.round(box.left), right: Math.round(vw - box.right), cls: el.className });
     }
     return found;
   });
