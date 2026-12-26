@@ -200,6 +200,18 @@
   font-size: 13px;
   font-weight: 600;
 }
+/* A block is a size container: when it is too narrow for its text, the text is hidden
+   (the sr-only copy still names the block) instead of being cut off as "Wr..." or "1..". */
+.tape-mid .tb {
+  container-type: inline-size;
+}
+@container (max-width: 63px) {
+  .tb .tb-name,
+  .tb .tb-dur,
+  .tb .tb-word {
+    display: none;
+  }
+}
 .tb-dur {
   display: block;
   font-size: 13px;
@@ -402,4 +414,10 @@
   flex-wrap: wrap;
   max-width: 100%;
   margin-left: auto;
+}
+@media (max-width: 767px) {
+  /* On phones the totals row sits under the name, on the same left edge. */
+  .plan-top > .plan-totals {
+    margin-left: 0;
+  }
 }

@@ -185,3 +185,62 @@ for (const width of [360, 390, 430]) {
     ).toEqual([]);
   });
 }
+
+async function addPlanStep(
+  page: Page,
+  name: string,
+  minutes: string,
+  kind: "Focus" | "Break",
+) {
+  await page.getByRole("button", { name: "Add a step" }).click();
+  const editor = page.getByRole("form", { name: "New activity" });
+  await editor.getByLabel("Name").fill(name);
+  await editor.getByRole("button", { name: kind }).click();
+  await editor.getByLabel("Minutes").fill(minutes);
+  await editor.getByRole("button", { name: "Add step" }).click();
+}
+
+for (const width of [360, 390, 430]) {
+  test(`plan ${width}px: totals row shares the left edge of the session name; session tape never shows cut-off text`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/#/plan");
+    await addPlanStep(page, "Write intro", "50", "Focus");
+    await addPlanStep(page, "Pause", "5", "Break");
+    await addPlanStep(page, "Edit", "2", "Focus");
+    await addPlanStep(page, "Short", "1", "Break");
+    const lefts = await page.evaluate(() => {
+      const text = (sel: string) => {
+        const el = document.querySelector(sel);
+        if (!el) return NaN;
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return Math.round(range.getBoundingClientRect().left);
+      };
+      return [text(".plan-head .lab"), text(".plan-totals .pt-v")];
+    });
+    expect(
+      new Set(lefts).size,
+      `Plan left edges differ: ${lefts.join(", ")}`,
+    ).toBe(1);
+
+    await page.getByRole("button", { name: "Manual" }).click();
+    await page.getByRole("button", { name: "Start session" }).click();
+    await expect(page.getByRole("timer").first()).toBeVisible();
+    const cut = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          ".tape-mid .tb-name, .tape-mid .tb-dur, .tape-mid .tb-word",
+        ),
+      ]
+        .filter(
+          (el) =>
+            getComputedStyle(el).display !== "none" &&
+            el.scrollWidth > el.clientWidth,
+        )
+        .map((el) => el.textContent),
+    );
+    expect(cut, "tape text is cut off").toEqual([]);
+  });
+}
