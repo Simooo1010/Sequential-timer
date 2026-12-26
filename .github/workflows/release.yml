@@ -62,15 +62,23 @@ jobs:
           New-Item -ItemType Directory -Force e2e | Out-Null
           Copy-Item (Get-ChildItem src-tauri/target/release/bundle/nsis -Filter *-setup.exe | Select-Object -First 1).FullName e2e/test-setup.exe
           Copy-Item (Get-ChildItem src-tauri/target/release/bundle/nsis -Filter *-setup.exe.sig | Select-Object -First 1).FullName e2e/test-setup.exe.sig
-      # Old test build: the same source labelled as the previous version, so that the upgrade can be tested.
-      - name: Build the old-version test installer (0.1.0 label, debug port)
+      # Old test build: the source of the previous PUBLIC release (tag v0.2.0), with the same debug port
+      # and test update server, so the upgrade and the in-app update are tested from the old code, not a relabel.
+      - name: Build the old-version test installer (source of tag v0.2.0, debug port)
         shell: pwsh
         run: |
-          (Get-Content package.json -Raw) -replace '"version": "[0-9.]+"', '"version": "0.1.0"' | Set-Content package.json -NoNewline
+          git fetch --no-tags origin "refs/tags/v0.2.0:refs/tags/v0.2.0"
+          git worktree add old-src v0.2.0
+          Copy-Item e2e.conf.json old-src/e2e.conf.json
+          Push-Location old-src
+          npm ci
+          $env:CARGO_TARGET_DIR = "$((Resolve-Path ..).Path)/src-tauri/target"
           npx tauri build --ci --bundles nsis --config e2e.conf.json
-          Copy-Item (Get-ChildItem src-tauri/target/release/bundle/nsis -Filter *-setup.exe | Select-Object -First 1).FullName e2e/old-setup.exe
-          git checkout package.json
-      - name: Upgrade test (old version, save data, install new over it, check data and version)
+          Pop-Location
+          $old = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter "*_0.2.0_*-setup.exe" | Select-Object -First 1
+          if (-not $old) { throw "Old 0.2.0 test installer not found" }
+          Copy-Item $old.FullName e2e/old-setup.exe
+      - name: Upgrade test (old version 0.2.0, save data, install new over it, check data, settings and version)
         shell: pwsh
         run: |
           $v = (Get-Content package.json | ConvertFrom-Json).version
@@ -82,7 +90,7 @@ jobs:
           }
           function Stop-App { Get-Process step-clock -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3 }
           $old = Install-Test e2e/old-setup.exe
-          node tests/desktop/upgrade.mjs seed $old.FullName 0.1.0
+          node tests/desktop/upgrade.mjs seed $old.FullName 0.2.0
           if ($LASTEXITCODE -ne 0) { throw "Seeding the old version failed" }
           Stop-App
           $new = Install-Test e2e/test-setup.exe
@@ -114,10 +122,10 @@ jobs:
           }
           function Stop-App { Get-Process step-clock -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3 }
           $old = Install-Test e2e/old-setup.exe
-          node tests/desktop/upgrade.mjs seed $old.FullName 0.1.0
+          node tests/desktop/upgrade.mjs seed $old.FullName 0.2.0
           if ($LASTEXITCODE -ne 0) { throw "Seeding the old version failed" }
           Stop-App
-          node tests/desktop/update.mjs $old.FullName e2e/test-setup.exe e2e/test-setup.exe.sig $v 0.1.0
+          node tests/desktop/update.mjs $old.FullName e2e/test-setup.exe e2e/test-setup.exe.sig $v 0.2.0
           if ($LASTEXITCODE -ne 0) { throw "The in-app update failed" }
           for ($i = 0; $i -lt 60; $i++) {
             if ((Get-Item $old.FullName).VersionInfo.ProductVersion -like "$v*") { break }
@@ -130,6 +138,59 @@ jobs:
           Stop-App
           $dir = Split-Path $old.FullName
           Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
+          Start-Sleep 5
+          Remove-Item "$env:LOCALAPPDATA\com.simooo1010.stepclock" -Recurse -Force -ErrorAction SilentlyContinue
+      - name: Real public 0.2.0 installer, upgraded by the new installer (version, Start menu, new icon)
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          Add-Type -AssemblyName System.Drawing
+          function Get-Icon32($bitmapSource) {
+            $bmp = New-Object System.Drawing.Bitmap 32, 32
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.DrawImage($bitmapSource, 0, 0, 32, 32)
+            $g.Dispose()
+            return $bmp
+          }
+          function Icon-Distance($a, $b) {
+            $sum = 0
+            for ($x = 0; $x -lt 32; $x++) { for ($y = 0; $y -lt 32; $y++) {
+              $p = $a.GetPixel($x, $y); $q = $b.GetPixel($x, $y)
+              $sum += [Math]::Abs($p.R - $q.R) + [Math]::Abs($p.G - $q.G) + [Math]::Abs($p.B - $q.B) + [Math]::Abs($p.A - $q.A)
+            } }
+            return $sum / (32 * 32 * 4)
+          }
+          function Exe-Icon($exe) { return Get-Icon32 ([System.Drawing.Icon]::ExtractAssociatedIcon($exe).ToBitmap()) }
+          Invoke-WebRequest "https://github.com/Simooo1010/Sequential-timer/releases/download/v0.2.0/Step-Clock-setup.exe" -OutFile e2e/public-0.2.0.exe
+          $h = (Get-FileHash e2e/public-0.2.0.exe -Algorithm SHA256).Hash.ToLower()
+          if ($h -ne "730d7d41a758f5b5ccf24c1923835f6df900c44dde0e0139aeca30e0ae57ea4a") { throw "Public 0.2.0 installer hash changed: $h" }
+          function Install-Test($file) {
+            $p = Start-Process $file -ArgumentList '/S' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Installer $file exit code $($p.ExitCode)" }
+            $dir = Get-ChildItem "$env:LOCALAPPDATA" -Directory | Where-Object { $_.Name -like 'Step*Clock*' } | Select-Object -First 1
+            return Get-ChildItem $dir.FullName -Filter *.exe | Where-Object { $_.Name -notlike 'uninstall*' } | Select-Object -First 1
+          }
+          $exe = Install-Test e2e/public-0.2.0.exe
+          if (-not ((Get-Item $exe.FullName).VersionInfo.ProductVersion -like "0.2.0*")) { throw "Public installer is not 0.2.0" }
+          $oldIcon = Exe-Icon $exe.FullName
+          $new = Install-Test e2e/test-setup.exe
+          if ($new.FullName -ne $exe.FullName) { throw "New installer did not install over the public 0.2.0: $($exe.FullName) vs $($new.FullName)" }
+          if (-not ((Get-Item $new.FullName).VersionInfo.ProductVersion -like "$v*")) { throw "Installed version is not $v" }
+          $newIcon = Exe-Icon $new.FullName
+          $expected = Get-Icon32 ((New-Object System.Drawing.Icon("src-tauri/icons/icon.ico", 32, 32)).ToBitmap())
+          $dNew = Icon-Distance $newIcon $expected
+          $dOld = Icon-Distance $oldIcon $expected
+          "Icon distance to the new icon file: installed now $dNew, public 0.2.0 had $dOld"
+          if ($dNew -gt 12) { throw "The installed app does not show the new icon" }
+          if ($dOld -lt 20) { throw "The old icon looks the same as the new one: check is not telling them apart" }
+          $lnk = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter "*Step Clock*.lnk" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $lnk) { throw "No Start menu shortcut for Step Clock" }
+          $target = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk.FullName).TargetPath
+          if ($target -ne $new.FullName) { throw "Start menu shortcut points to $target, not $($new.FullName)" }
+          "Start menu shortcut OK: $($lnk.FullName)"
+          Get-Process step-clock -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 3
+          Start-Process (Join-Path (Split-Path $new.FullName) 'uninstall.exe') -ArgumentList '/S' -Wait
           Start-Sleep 5
           Remove-Item "$env:LOCALAPPDATA\com.simooo1010.stepclock" -Recurse -Force -ErrorAction SilentlyContinue
       - name: Build the shipping NSIS installer
@@ -145,7 +206,9 @@ jobs:
           # Update manifest for installed apps. Only a PUBLISHED release is ever offered (GitHub "latest" skips drafts).
           $sig = (Get-Content "$($src.FullName).sig" -Raw).Trim()
           $tag = "${{ inputs.tag || 'v0.1.0' }}"
-          @{ version = $v; notes = "Step Clock $v"; pub_date = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); platforms = @{ 'windows-x86_64' = @{ signature = $sig; url = "https://github.com/Simooo1010/Sequential-timer/releases/download/$tag/Step-Clock-setup.exe" } } } | ConvertTo-Json -Depth 10 | Out-File -Encoding ascii dist-release/latest.json
+          $notesFile = "release-notes/$tag.md"
+          $notes = if (Test-Path $notesFile) { (Get-Content $notesFile -Raw).Trim() } else { "Step Clock $v" }
+          @{ version = $v; notes = $notes; pub_date = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); platforms = @{ 'windows-x86_64' = @{ signature = $sig; url = "https://github.com/Simooo1010/Sequential-timer/releases/download/$tag/Step-Clock-setup.exe" } } } | ConvertTo-Json -Depth 10 | Out-File -Encoding ascii dist-release/latest.json
           $h = (Get-FileHash dist-release/Step-Clock-setup.exe -Algorithm SHA256).Hash.ToLower()
           "$h  Step-Clock-setup.exe" | Out-File -Encoding ascii dist-release/SHA256SUMS.txt
           Get-Content dist-release/SHA256SUMS.txt
@@ -183,10 +246,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          $tag = "${{ inputs.tag || 'v0.1.0' }}"
+          $human = if (Test-Path "release-notes/$tag.md") { (Get-Content "release-notes/$tag.md" -Raw).Trim() } else { "Step Clock for Windows." }
+          "$human`n`nThe installer is not signed with a Windows certificate, so Windows SmartScreen may warn: choose More info, then Run anyway. SHA-256: $env:SHA256" | Out-File -Encoding utf8 release-notes.md
           gh release view "${{ inputs.tag || 'v0.1.0' }}" 2>$null
           if ($LASTEXITCODE -ne 0) {
-            gh release create "${{ inputs.tag || 'v0.1.0' }}" --draft --target "$env:GITHUB_SHA" --title "Step Clock ${{ inputs.tag || 'v0.1.0' }} for Windows" --notes "Unsigned Windows installer. Windows SmartScreen may warn: choose More info, then Run anyway. Verify with SHA256SUMS.txt (SHA-256: $env:SHA256)." dist-release/Step-Clock-setup.exe dist-release/SHA256SUMS.txt dist-release/latest.json
+            gh release create "${{ inputs.tag || 'v0.1.0' }}" --draft --target "$env:GITHUB_SHA" --title "Step Clock ${{ inputs.tag || 'v0.1.0' }} for Windows" --notes-file release-notes.md dist-release/Step-Clock-setup.exe dist-release/SHA256SUMS.txt dist-release/latest.json
           } else {
             gh release upload "${{ inputs.tag || 'v0.1.0' }}" dist-release/Step-Clock-setup.exe dist-release/SHA256SUMS.txt dist-release/latest.json --clobber
-            gh release edit "${{ inputs.tag || 'v0.1.0' }}" --title "Step Clock ${{ inputs.tag || 'v0.1.0' }} for Windows" --notes "Unsigned Windows installer. Windows SmartScreen may warn: choose More info, then Run anyway. Verify with SHA256SUMS.txt (SHA-256: $env:SHA256)."
+            gh release edit "${{ inputs.tag || 'v0.1.0' }}" --title "Step Clock ${{ inputs.tag || 'v0.1.0' }} for Windows" --notes-file release-notes.md
           }

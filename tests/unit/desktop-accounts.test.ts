@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { appFirebaseMode, DESKTOP_FIREBASE_OPTIONS, FIREBASE_PROJECT_ID } from '../../src/account/config';
 import { newState, parseBrowserAnswer } from '../../src/account/desktopGoogle';
 import { desktopCallbackUrl, validDesktopRequest } from '../../src/screens/DesktopSignIn';
-import { noticeVisible, parseSnooze, SNOOZE_MS } from '../../src/platform/updateRules';
+import { classifyUpdateError, noticeVisible, parseSnooze, SNOOZE_MS } from '../../src/platform/updateRules';
 
 describe('desktop Firebase config', () => {
   it('uses the built-in public config in the Windows app when the build has none', () => {
@@ -65,5 +65,16 @@ describe('update notice rules', () => {
     expect(parseSnooze('not json')).toBeNull();
     expect(parseSnooze('{"version":1}')).toBeNull();
     expect(parseSnooze('{"version":"0.2.0","until":5}')).toEqual({ version: '0.2.0', until: 5 });
+  });
+});
+
+describe('update error text', () => {
+  it('does not blame the connection when the server answered without an update file', () => {
+    expect(classifyUpdateError(new Error('Could not fetch a valid release JSON from the remote'))).toBe('unavailable');
+    expect(classifyUpdateError('request failed with status code 404')).toBe('unavailable');
+  });
+  it('blames the connection for network failures', () => {
+    expect(classifyUpdateError(new Error('error sending request for url (https://github.com/...)'))).toBe('connection');
+    expect(classifyUpdateError('timed out')).toBe('connection');
   });
 });
