@@ -89,8 +89,16 @@ try {
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible({ timeout: 30_000 });
   await page.getByLabel('Email').fill('ci-check-nobody@example.com');
   await page.getByLabel('Password').fill('not-the-password-123');
+  const consoleLines = [];
+  page.on('console', (m) => consoleLines.push(`${m.type()}: ${m.text().slice(0, 300)}`));
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-  await expect(page.getByText('The email or password is not correct.')).toBeVisible({ timeout: 30_000 });
+  try {
+    await expect(page.getByText('The email or password is not correct.')).toBeVisible({ timeout: 20_000 });
+  } catch (err) {
+    console.error('Account page text:', (await page.locator('main, .body').first().innerText()).slice(0, 800));
+    console.error('Console:', consoleLines.join(' | '));
+    throw err;
+  }
   console.log('OK: Account screen works in the Windows app and reaches Firebase');
 
   // Feedback from the Windows app: one real message, clearly marked as a test (same inbox as the website).
