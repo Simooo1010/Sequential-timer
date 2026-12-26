@@ -52,7 +52,7 @@ export function UpdateNotice() {
             >
               {t('ui.update.install')}
             </button>
-            <button type="button" className="btn sm" onClick={postponeUpdate}>
+            <button type="button" className="btn btn-ghost sm" onClick={postponeUpdate}>
               {t('ui.update.later')}
             </button>
           </div>

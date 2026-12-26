@@ -30,12 +30,12 @@ export function MoveNotice() {
             <Link to="/settings" className="btn btn-primary sm">
               {t('ui.moveNotice.export')}
             </Link>
-            <a href={NEW_ORIGIN} className="btn sm">
+            <a href={NEW_ORIGIN} className="btn btn-ghost sm">
               {t('ui.moveNotice.open')}
             </a>
             <button
               type="button"
-              className="btn sm"
+              className="btn btn-ghost sm"
               onClick={() => {
                 try {
                   localStorage.setItem(MOVE_NOTICE_DISMISSED_KEY, '1');

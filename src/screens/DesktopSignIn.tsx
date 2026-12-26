@@ -82,7 +82,7 @@ export function DesktopSignIn() {
         {done ? (
           <div className="stack">
             <p role="status">{t('ui.desktopSignIn.done')}</p>
-            <a className="btn" href={done}>
+            <a className="btn btn-ghost" href={done}>
               {t('ui.desktopSignIn.again')}
             </a>
           </div>

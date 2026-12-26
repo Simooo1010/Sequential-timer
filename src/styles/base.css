@@ -574,7 +574,7 @@ textarea {
   display: flex;
   flex-direction: column;
 }
-.list-plain li {
+.list-plain > li {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -582,7 +582,7 @@ textarea {
   padding: var(--space-12) 0;
   border-bottom: 1px solid var(--line);
 }
-.list-plain li:last-child {
+.list-plain > li:last-child {
   border-bottom: 0;
 }
 .go {
@@ -1906,10 +1906,10 @@ textarea.inp {
   border: 2px dashed var(--ink);
   border-radius: 18px;
 }
-.dash .list-plain li {
+.dash .list-plain > li {
   border-bottom: 1.5px solid var(--ink);
 }
-.dash .list-plain li:last-child {
+.dash .list-plain > li:last-child {
   border-bottom: 0;
 }
 .li-main {

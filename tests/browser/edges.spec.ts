@@ -244,3 +244,44 @@ for (const width of [360, 390, 430]) {
     expect(cut, "tape text is cut off").toEqual([]);
   });
 }
+
+test("mini tapes keep the full outline on every block, the last one too", async ({
+  page,
+}) => {
+  await page.goto("/#/plan");
+  const editor = page.getByRole("form", { name: "New activity" });
+  for (const [name, minutes] of [
+    ["A", "5"],
+    ["B", "10"],
+  ] as const) {
+    await page.getByRole("button", { name: "Add a step" }).click();
+    await editor.getByLabel("Name").fill(name);
+    await editor.getByLabel("Minutes").fill(minutes);
+    await editor.getByRole("button", { name: "Add step" }).click();
+  }
+  await page.getByRole("button", { name: "Save as sequence" }).first().click();
+  const dialog = page.getByRole("dialog");
+  if ((await dialog.count()) > 0) {
+    await dialog.getByRole("textbox").first().fill("Seq");
+    await dialog.getByRole("button", { name: /save/i }).last().click();
+  }
+  await page.goto("/#/");
+  await expect(page.locator(".mini-tape .tb").nth(1)).toBeVisible();
+  // The list rules for rows (no border on the last row) must not leak into the tape's own blocks.
+  const widths = await page.evaluate(() =>
+    [...document.querySelectorAll(".mini-tape .tb")].map((el) => {
+      const style = getComputedStyle(el);
+      return [
+        style.borderTopWidth,
+        style.borderBottomWidth,
+        style.paddingTop,
+        style.paddingBottom,
+      ];
+    }),
+  );
+  expect(widths.length).toBeGreaterThan(1);
+  for (const [top, bottom, padTop, padBottom] of widths) {
+    expect(bottom).toBe(top);
+    expect(padBottom).toBe(padTop);
+  }
+});
