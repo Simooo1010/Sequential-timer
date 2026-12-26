@@ -212,6 +212,21 @@ describe('sessions', () => {
     expect(await repo.get(s.id)).toBeNull();
   });
 
+  it('replaces a finished session with an edited one, never the active one', async () => {
+    const clock = new FakeClock();
+    const { storage } = await fresh();
+    const repo = storage.namespace(GUEST).sessions;
+    const s = newSession(clock);
+    const v0 = await repo.start(s);
+    await expectStorageError(repo.replaceFinished(s), 'not-active-session');
+    const ended = must(endEarly(s, clock.tick(S).ctx));
+    await repo.commit(ended, v0);
+    const edited = { ...ended, plan: { ...ended.plan, title: 'Edited' }, updatedAt: ended.updatedAt + 1 };
+    await repo.replaceFinished(edited);
+    expect((await repo.get(s.id))?.plan.title).toBe('Edited');
+    expect((await repo.history()).items).toHaveLength(1);
+  });
+
   it('a new session can start when the pointer refers to a session that already ended', async () => {
     const clock = new FakeClock();
     const { storage, name } = await fresh();

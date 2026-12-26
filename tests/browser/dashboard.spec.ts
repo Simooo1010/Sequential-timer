@@ -153,3 +153,37 @@ test('New session opens the planning screen', async ({ page }) => {
   await page.getByRole('link', { name: 'New session' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Make a little plan.' })).toBeVisible();
 });
+
+test('history: edit a session (with errors), restore it, and delete it', async ({ page }) => {
+  await seedFinishedSessions(page);
+  await page.goto(`${DEV}/#/history`);
+  const list = page.getByRole('navigation', { name: 'Past sessions' });
+  await list.getByRole('link', { name: /Writing warm-up/ }).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit session' });
+  await expect(dialog).toBeVisible();
+
+  // A step longer than the session is refused, with the message near the steps.
+  await dialog.getByRole('textbox', { name: 'Write: minutes' }).fill('90');
+  await dialog.getByRole('button', { name: 'Save changes' }).click();
+  await expect(dialog.getByText('The steps add up to more than the time between start and end.')).toBeVisible();
+
+  await dialog.getByRole('textbox', { name: 'Write: minutes' }).fill('8');
+  await dialog.getByLabel('Name').fill('Writing, fixed');
+  await dialog.getByLabel('Note (optional)').fill('Forgot to press stop');
+  await dialog.getByRole('button', { name: 'Save changes' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('heading', { level: 2, name: 'Writing, fixed' })).toBeVisible();
+  await expect(page.getByText('Forgot to press stop')).toBeVisible();
+  await expect(list.getByText('Edited')).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByRole('button', { name: 'Restore original' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Writing warm-up' })).toBeVisible();
+  await expect(list.getByText('Edited')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  const confirm = page.getByRole('dialog', { name: 'Delete this session?' });
+  await confirm.getByRole('button', { name: 'Delete session' }).click();
+  await expect(list.getByRole('link')).toHaveCount(1);
+});
