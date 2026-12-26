@@ -161,3 +161,44 @@ describe('record shape and revisions', () => {
     expect((await getDoc(ref(db))).exists()).toBe(false);
   });
 });
+
+describe('feedback', () => {
+  const FID = '00000000-0000-4000-8000-0000000000aa';
+  const fb = (extra: Record<string, unknown> = {}) => ({
+    message: 'I got stuck on the plan screen',
+    app: '0.1.1',
+    runtime: 'web',
+    lang: 'en',
+    screen: '/plan',
+    agent: 'test agent',
+    createdAt: serverTimestamp(),
+    ...extra,
+  });
+
+  it('anyone can create one, with or without an account', async () => {
+    await setDoc(doc(anonymous(), 'feedback', FID), fb());
+    await setDoc(doc(alice(), 'feedback', '00000000-0000-4000-8000-0000000000ab'), fb({ contact: 'me@example.test' }));
+  });
+
+  it('nobody can read, list, change or delete it', async () => {
+    await setDoc(doc(anonymous(), 'feedback', FID), fb());
+    for (const db of [anonymous(), alice()]) {
+      await denied(getDoc(doc(db, 'feedback', FID)));
+      await denied(getDocs(collection(db, 'feedback')));
+      await denied(updateDoc(doc(db, 'feedback', FID), { message: 'changed text' }));
+      await denied(deleteDoc(doc(db, 'feedback', FID)));
+    }
+  });
+
+  it('size limits, field names and server time are enforced', async () => {
+    const db = anonymous();
+    await denied(setDoc(doc(db, 'feedback', FID), fb({ message: 'x'.repeat(2001) })));
+    await denied(setDoc(doc(db, 'feedback', FID), fb({ message: 'ab' })));
+    await denied(setDoc(doc(db, 'feedback', FID), fb({ contact: 'x'.repeat(201) })));
+    await denied(setDoc(doc(db, 'feedback', FID), fb({ agent: 'x'.repeat(301) })));
+    await denied(setDoc(doc(db, 'feedback', FID), fb({ runtime: 'other' })));
+    await denied(setDoc(doc(db, 'feedback', FID), fb({ extra: true })));
+    await denied(setDoc(doc(db, 'feedback', FID), fb({ createdAt: new Date(0) })));
+    await denied(setDoc(doc(db, 'feedback', 'not-a-uuid'), fb()));
+  });
+});

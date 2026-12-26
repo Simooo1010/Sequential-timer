@@ -2,11 +2,13 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Icon } from './Icon';
+import { FeedbackDialog } from '../features/feedback/FeedbackDialog';
 
 /** Header menu with Settings and Account. Escape, a click outside or focus moving outside closes it. */
 export function HeaderMenu() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [feedback, setFeedback] = useState(false);
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -94,7 +96,28 @@ export function HeaderMenu() {
             {t('ui.nav.account')}
           </Link>
         </li>
+        <li>
+          <button
+            type="button"
+            className="menu-btn"
+            onClick={() => {
+              close();
+              setFeedback(true);
+            }}
+          >
+            <Icon name="chat" />
+            {t('ui.nav.feedback')}
+          </button>
+        </li>
       </ul>
+      {feedback && (
+        <FeedbackDialog
+          onClose={() => {
+            setFeedback(false);
+            buttonRef.current?.focus();
+          }}
+        />
+      )}
     </div>
   );
 }

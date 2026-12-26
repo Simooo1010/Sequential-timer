@@ -55,6 +55,26 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    // Feedback from the "Send feedback" dialog. Anyone (signed in or not) can
+    // create one document; nobody can read, change or delete it from the app.
+    // The owner reads it in the Firebase console. Fields have fixed sizes.
+    match /feedback/{id} {
+      allow create: if validId(id)
+        && request.resource.data.keys().hasOnly(['message', 'contact', 'app', 'runtime', 'lang', 'screen', 'agent', 'createdAt'])
+        && request.resource.data.keys().hasAll(['message', 'app', 'runtime', 'lang', 'screen', 'agent', 'createdAt'])
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 3
+        && request.resource.data.message.size() <= 2000
+        && (!('contact' in request.resource.data.keys())
+            || (request.resource.data.contact is string && request.resource.data.contact.size() <= 200))
+        && request.resource.data.app is string && request.resource.data.app.size() <= 20
+        && request.resource.data.runtime in ['web', 'tauri']
+        && request.resource.data.lang in ['en', 'it']
+        && request.resource.data.screen is string && request.resource.data.screen.size() <= 40
+        && request.resource.data.agent is string && request.resource.data.agent.size() <= 300
+        && request.resource.data.createdAt == request.time;
+    }
+
     match /users/{uid}/{collection}/{recordId} {
       allow read: if signedInAs(uid)
         && collection in ['sequences', 'sessions'];

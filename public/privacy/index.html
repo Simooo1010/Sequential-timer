@@ -10,7 +10,7 @@
 
 <section id="it" lang="it">
 <h1>Informativa sulla privacy</h1>
-<p class="draft"><strong>BOZZA da revisionare.</strong> Questo testo descrive cosa fa il codice oggi. Non è consulenza legale: va verificato da un professionista prima del lancio pubblico. Ultimo aggiornamento: 24 dicembre 2026.</p>
+<p class="draft"><strong>BOZZA da revisionare.</strong> Questo testo descrive cosa fa il codice oggi. Non è consulenza legale: va verificato da un professionista prima del lancio pubblico. Ultimo aggiornamento: 26 dicembre 2026.</p>
 
 <h2>Chi è il titolare</h2>
 <p>Titolare del trattamento: Simone di Raimondo. Contatto per la privacy: <a href="mailto:s01237586@gmail.com">s01237586@gmail.com</a>.</p>
@@ -26,6 +26,7 @@
 <tr><td>Piani (sequenze) e sessioni completate, con un identificativo casuale del dispositivo.</td><td>Sincronizzazione tra dispositivi.</td><td>Google Cloud Firestore, sotto il tuo identificativo utente. Solo tu puoi leggerli (regole di sicurezza).</td></tr>
 <tr><td>Chiave API del provider AI che scegli (facoltativa), cifrata dal nostro server con AES-256-GCM e legata al tuo utente.</td><td>Funzione AI.</td><td>Firestore (solo testo cifrato). Senza account resta in chiaro nel browser di questo dispositivo.</td></tr>
 <tr><td>Testo che scrivi nel pannello AI.</td><td>Generare un piano. Viene inviato solo quando premi il pulsante.</td><td>Passa dal nostro server al provider AI che hai scelto (Groq, OpenAI, Anthropic, Google (Gemini), OpenRouter o Mistral), con la tua chiave. Senza account va dal tuo browser direttamente al provider. Non lo salviamo.</td></tr>
+<tr><td>Messaggio che invii con "Lascia un parere", contatto facoltativo (se lo scrivi) e dettagli tecnici: versione dell'app, tipo di app (web o Windows), lingua, schermata, nome del browser.</td><td>Capire dove gli utenti si bloccano e migliorare l'app. Invio solo quando premi "Invia", anche senza account. Non scrivere dati privati.</td><td>Google Cloud Firestore. Non è collegato al tuo account e solo il titolare lo legge, dalla console. Lo conserviamo finché serve a migliorare l'app; puoi chiederne la cancellazione scrivendo al contatto qui sopra.</td></tr>
 <tr><td>Dati tecnici di richiesta (indirizzo IP, browser, data).</td><td>Funzionamento e sicurezza dell'hosting.</td><td>Vercel (log del server).</td></tr>
 </table>
 
@@ -49,7 +50,7 @@
 
 <section id="en" lang="en">
 <h1>Privacy notice</h1>
-<p class="draft"><strong>DRAFT for review.</strong> This text describes what the code does today. It is not legal advice and must be checked by a professional before a public launch. Last updated: 24 December 2026.</p>
+<p class="draft"><strong>DRAFT for review.</strong> This text describes what the code does today. It is not legal advice and must be checked by a professional before a public launch. Last updated: 26 December 2026.</p>
 
 <h2>Who is responsible</h2>
 <p>Data controller: Simone di Raimondo. Privacy contact: <a href="mailto:s01237586@gmail.com">s01237586@gmail.com</a>.</p>
@@ -65,6 +66,7 @@
 <tr><td>Plans (sequences) and finished sessions, with a random device identifier.</td><td>Sync between devices.</td><td>Google Cloud Firestore, under your user ID. Only you can read them (security rules).</td></tr>
 <tr><td>API key of the AI provider you choose (optional), encrypted by our server with AES-256-GCM and bound to your user.</td><td>AI feature.</td><td>Firestore (ciphertext only). Without an account it stays in plain text in this device's browser.</td></tr>
 <tr><td>Text you type in the AI panel.</td><td>To generate a plan. Sent only when you press the button.</td><td>Goes through our server to the AI provider you chose (Groq, OpenAI, Anthropic, Google (Gemini), OpenRouter or Mistral) with your key. Without an account it goes from your browser straight to the provider. We do not store it.</td></tr>
+<tr><td>The message you send with "Send feedback", an optional contact (if you write one) and technical details: app version, app type (web or Windows), language, screen, browser name.</td><td>To learn where users get stuck and improve the app. Sent only when you press "Send", also without an account. Please do not write private data.</td><td>Google Cloud Firestore. It is not linked to your account and only the controller reads it, in the console. We keep it as long as it helps improve the app; you can ask for its deletion by writing to the contact above.</td></tr>
 <tr><td>Technical request data (IP address, browser, time).</td><td>Hosting operation and security.</td><td>Vercel (server logs).</td></tr>
 </table>
 

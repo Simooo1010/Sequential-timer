@@ -84,6 +84,8 @@ test('menu closes when keyboard focus leaves it', async ({ page }) => {
   await page.keyboard.press('Tab'); // Settings
   await page.keyboard.press('Tab'); // Account
   await expect(page.getByRole('link', { name: 'Account' })).toBeFocused();
+  await page.keyboard.press('Tab'); // Send feedback
+  await expect(page.getByRole('button', { name: 'Send feedback' })).toBeFocused();
   await page.keyboard.press('Tab'); // out of the menu
   await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
 });
@@ -118,6 +120,7 @@ test('a press that starts in the menu and ends outside does not block closing on
   await menuButton.focus();
   await page.keyboard.press('Tab'); // Settings
   await page.keyboard.press('Tab'); // Account
+  await page.keyboard.press('Tab'); // Send feedback
   await page.keyboard.press('Tab'); // out
   await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
 });
@@ -197,3 +200,19 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   }
 }
+
+test('menu opens the feedback dialog, which checks the message before sending', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Menu: settings and account' }).click();
+  await page.getByRole('button', { name: 'Send feedback' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Send feedback' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Send' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Write at least a few words.');
+  // This build has no Firebase config, so a valid message is told it cannot be sent here.
+  await dialog.getByLabel('Your message').fill('I was not sure what the tape shows');
+  await dialog.getByRole('button', { name: 'Send' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Feedback is not available here right now.');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});

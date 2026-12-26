@@ -198,7 +198,24 @@ textarea {
   text-decoration: none;
   font-weight: 600;
 }
-.menu a:hover {
+.menu .menu-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: var(--control-touch);
+  padding: 0 var(--space-12);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.menu a:hover,
+.menu .menu-btn:hover {
   background: var(--sunk);
 }
 
