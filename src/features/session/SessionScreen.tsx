@@ -298,7 +298,7 @@ function FocusView({ view, onPause, onResume, onSkip, onComplete, onBack, onEnd,
           </>,
           slot,
         )}
-      <p className="small muted" style={{ margin: 0 }}>
+      <p className="fv-note">
         {t('ui.session.alertsNote')}
       </p>
       {(info.progress || info.sessionEnd) && (

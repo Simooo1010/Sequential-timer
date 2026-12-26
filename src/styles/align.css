@@ -94,6 +94,15 @@
   align-items: stretch;
   text-align: left;
 }
+/* Notice under the header: same left edge and gutters as the rows around it. */
+.fv-tape .fv-note {
+  margin: 0;
+  padding: 12px 40px 4px;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
 .fv-tape .fv-ctx {
   padding: 4px 40px 14px;
 }
@@ -128,7 +137,7 @@
 }
 .fv-tape .stage .cd {
   font-size: clamp(56px, 21cqi, 304px);
-  margin-left: -0.04em;
+  margin-left: -0.015em;
 }
 .fv-tape .stage .cd.cd-long {
   font-size: clamp(44px, 15cqi, 220px);
@@ -208,6 +217,7 @@
   align-self: center;
 }
 @media (max-width: 767px) {
+  .fv-tape .fv-note,
   .fv-tape .fv-ctx,
   .fv-tape .stage-layer,
   .fv-tape .dock {
@@ -219,6 +229,10 @@
   }
   .fv-tape .stage-chip-l {
     left: var(--gutter-mobile);
+  }
+  .fv-tape .fv-ctx .lab {
+    white-space: normal;
+    text-wrap: balance;
   }
   .fv-tape .stage {
     min-height: 360px;
