@@ -234,8 +234,34 @@
     white-space: normal;
     text-wrap: balance;
   }
+  /* Short phones: leave room so the main controls stay above the floating navigation. */
   .fv-tape .stage {
-    min-height: 360px;
+    min-height: clamp(220px, calc(100dvh - 440px), 360px);
+  }
+  /* Hand-off: the buttons come before the tape preview, so they stay in view. */
+  .handoff > .split ~ * {
+    order: 2;
+  }
+  .handoff > .split ~ .row.mstack {
+    order: 1;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    width: 100%;
+    gap: 8px;
+  }
+  .handoff > .split ~ .row.mstack .btn {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+  .handoff {
+    gap: 12px;
+  }
+  /* Hand-off: same gutter as the rest of the page, and compact enough to show "Start next". */
+  .split-col {
+    padding: 14px var(--gutter-mobile);
+    gap: 8px;
   }
 }
 
