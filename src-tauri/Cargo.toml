@@ -1,6 +1,6 @@
 [package]
 name = "sequential-timer"
-version = "0.1.1"
+version = "0.2.0"
 description = "Sequential timer: Windows app (Tauri 2) for personal use"
 authors = ["Simooo1010"]
 license = ""
@@ -18,3 +18,4 @@ tauri-build = { version = "2.7.4", features = [] }
 
 [dependencies]
 tauri = { version = "2.12.5", features = [] }
+tauri-plugin-updater = "2"

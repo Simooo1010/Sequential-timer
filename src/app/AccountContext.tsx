@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { firebaseMode, type FirebaseMode } from '../account/config';
+import { appFirebaseMode, type FirebaseMode } from '../account/config';
+import { currentRuntime } from '../platform/runtime';
 import { createFirebaseService, type AccountService, type AccountUser } from '../account/service';
 
 /**
@@ -16,7 +17,7 @@ export type AccountState =
 
 const AccountContext = createContext<AccountState>({ status: 'off' });
 
-const defaultMode: FirebaseMode = firebaseMode(import.meta.env);
+const defaultMode: FirebaseMode = appFirebaseMode(import.meta.env, currentRuntime());
 
 export function AccountProvider({ children, mode = defaultMode }: { children: ReactNode; mode?: FirebaseMode }) {
   const [state, setState] = useState<AccountState>(mode.kind === 'off' ? { status: 'off' } : { status: 'loading' });

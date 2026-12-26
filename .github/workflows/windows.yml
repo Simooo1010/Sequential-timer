@@ -33,7 +33,8 @@ jobs:
         working-directory: src-tauri
         run: cargo clippy --all-targets --locked -- -D warnings
       - name: Build unsigned installers (NSIS and MSI)
-        run: npx tauri build --ci
+        # Pull request builds have no update signing key, so they skip the update files.
+        run: npx tauri build --ci --config '{"bundle":{"createUpdaterArtifacts":false}}'
       - name: List built installers
         shell: pwsh
         run: Get-ChildItem -Recurse src-tauri/target/release/bundle -Include *.exe,*.msi | Select-Object FullName, Length

@@ -56,3 +56,22 @@ export function firebaseMode(env: EnvLike): FirebaseMode {
   if (options.projectId !== FIREBASE_PROJECT_ID) return { kind: 'off' };
   return { kind: 'project', options };
 }
+
+/**
+ * Public web config of the same Firebase project, built into the Windows app (not secrets: they
+ * are the same values the website serves to every visitor). The desktop build has no Vercel
+ * environment, so it falls back to these.
+ */
+export const DESKTOP_FIREBASE_OPTIONS: FirebaseWebOptions = {
+  apiKey: 'AIzaSyDL00BGHk6D2RQDC-INNe11zUbvyi2i9cI',
+  authDomain: 'sequential-timer-3e8b8.firebaseapp.com',
+  projectId: FIREBASE_PROJECT_ID,
+  appId: '1:1072439211600:web:d2306199c891f3fffdc355',
+};
+
+/** Config for this app: the build's own values, or the built-in ones in the Windows app. */
+export function appFirebaseMode(env: EnvLike, runtime: 'web' | 'tauri'): FirebaseMode {
+  const mode = firebaseMode(env);
+  if (mode.kind === 'off' && runtime === 'tauri') return { kind: 'project', options: DESKTOP_FIREBASE_OPTIONS };
+  return mode;
+}

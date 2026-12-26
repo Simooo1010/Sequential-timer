@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 import { usePreferences } from '../../app/PreferencesContext';
 import { appVersion } from '../../platform/version';
+import { currentRuntime } from '../../platform/runtime';
 import { CONTACT_MAX, FEEDBACK_MAX, submitFeedback, type FeedbackResult } from './submitFeedback';
 
 /** "Send feedback": a short form that works without an account. See submitFeedback.ts for where it goes. */
@@ -116,9 +117,11 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
           )}
           <p className="small muted">
             {t('ui.feedback.details', { version: appVersion() })}{' '}
-            <a href="/privacy/" target="_blank" rel="noreferrer">
-              {t('ui.feedback.privacy')}
-            </a>
+            {currentRuntime() !== 'tauri' && (
+              <a href="/privacy/" target="_blank" rel="noreferrer">
+                {t('ui.feedback.privacy')}
+              </a>
+            )}
           </p>
           <div className="acts">
             <button

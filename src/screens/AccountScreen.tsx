@@ -13,8 +13,8 @@ import { SyncSection } from '../sync/SyncSection';
 import { DeleteAccountSection } from '../account/DeleteAccountSection';
 import { currentRuntime } from '../platform/runtime';
 
-/** The Firebase popup does not work in the desktop webview, so the Google button is web only. */
-const googleAvailable = (): boolean => currentRuntime() === 'web';
+/** Google works on the web (popup) and in the Windows app (system browser). */
+const googleAvailable = (): boolean => true;
 
 type Note = { tone: 'ok' | 'error'; text: string } | null;
 

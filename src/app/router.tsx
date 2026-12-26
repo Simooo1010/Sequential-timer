@@ -8,6 +8,7 @@ import { HistoryScreen } from '../features/history/HistoryScreen';
 import { PlanningScreen } from '../features/planning/PlanningScreen';
 import { SessionScreen } from '../features/session/SessionScreen';
 import { ImportScreen } from '../features/starter/ImportScreen';
+import { DesktopSignIn } from '../screens/DesktopSignIn';
 import { CompactScreen } from '../features/session/CompactScreen';
 
 /**
@@ -18,6 +19,8 @@ export function createAppRouter() {
   return createHashRouter([
     // Compact view (step 4b): no header or navigation, for the small always-on-top window.
     { path: 'compact', element: <CompactScreen /> },
+    // Opened in the system browser by the Windows app to sign in with Google (no header or navigation).
+    { path: 'desktop-signin', element: <DesktopSignIn /> },
     {
       element: <AppShell />,
       children: [
