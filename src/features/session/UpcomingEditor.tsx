@@ -49,7 +49,7 @@ export function UpcomingEditor({ session, commit, onClose }: { session: Session;
         <h2 className="h2" id={`${id}-t`}>
           {t('ui.session.upcoming.title')}
         </h2>
-        <button type="button" className="btn btn-ghost sm" onClick={onClose}>
+        <button type="button" className="btn btn-ghost sm" data-tv-back onClick={onClose}>
           {t('ui.session.upcoming.close')}
         </button>
       </div>

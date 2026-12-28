@@ -138,6 +138,7 @@ export function TvPairCard({ service, hasActiveSession }: { service: AccountServ
             <div className="row">
               <button
                 ref={cancel}
+                data-tv-back
                 type="button"
                 className="btn btn-primary"
                 onClick={() => {
