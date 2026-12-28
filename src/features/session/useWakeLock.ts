@@ -13,6 +13,14 @@ interface WakeLockApi {
  * ends. Silent where the API is missing or refused.
  */
 export function useWakeLock(active: boolean): void {
+  // The TV app's WebView may lack the Wake Lock API: ask the app itself.
+  useEffect(() => {
+    if (!active) return;
+    window.StepClockTv?.keepScreenOn(true);
+    return () => {
+      window.StepClockTv?.keepScreenOn(false);
+    };
+  }, [active]);
   useEffect(() => {
     const api = (navigator as { wakeLock?: WakeLockApi }).wakeLock;
     if (!active || !api) return;

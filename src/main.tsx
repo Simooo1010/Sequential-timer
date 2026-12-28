@@ -18,6 +18,9 @@ import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/align.css';
+import './tv/tv.css';
+import { isTv } from './tv/detect';
+import { startTvRemote } from './tv/remote';
 
 async function start(): Promise<void> {
   const runtime = currentRuntime();
@@ -25,6 +28,10 @@ async function start(): Promise<void> {
   if (!serviceWorkerAllowed(runtime)) {
     // Navigator.serviceWorker is undefined in some WebViews; the types say it always exists.
     void removeServiceWorkers((navigator as { serviceWorker?: ServiceWorkerContainer }).serviceWorker).catch(() => undefined);
+  }
+  if (isTv()) {
+    document.documentElement.dataset['tv'] = '';
+    startTvRemote();
   }
   const deviceLanguages = navigator.languages;
   const language = resolveLanguage(readPreferences(browserStore()), detectLanguage(deviceLanguages));
