@@ -33,6 +33,8 @@ export interface AccountService {
   signUp(email: string, password: string): Promise<void>;
   signIn(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
+  /** TV sign-in confirmed on the phone (see src/tvpair). */
+  signInWithCustomToken(token: string): Promise<void>;
   sendVerification(): Promise<void>;
   /** Reload the user from the server (for example after the user opened the verification link). */
   reload(): Promise<AccountUser | null>;
@@ -171,6 +173,9 @@ export async function createFirebaseService(mode: Exclude<FirebaseMode, { kind: 
     },
     async signIn(email, password) {
       await authModule.signInWithEmailAndPassword(auth, email.trim(), password);
+    },
+    async signInWithCustomToken(token) {
+      await authModule.signInWithCustomToken(auth, token);
     },
     async signOut() {
       await authModule.signOut(auth);

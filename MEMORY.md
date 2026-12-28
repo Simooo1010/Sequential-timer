@@ -54,3 +54,9 @@ Updated: 2026-11-08. This is a concise project handoff; `docs/SPEC.md` is the dr
 - Follow device language with a manual English/Italian override. Focus time is actual focus activity time excluding breaks and pauses. Account deletion requires identity re-verification and explicit confirmation. Warn and offer recovery if the system clock changes during a session.
 - On 2026-11-06 the owner replied “Yes, I approve” to a handoff describing the spec as incomplete. Recorded as approval of current direction; completion and explicit approval of the complete spec remain required before implementation.
 - The owner delegated remaining product choices. `docs/IMPLEMENTATION-PROPOSAL.md` records recommended architecture, detailed behavior, security, design and verification criteria, with unresolved feasibility and release gates. Firebase Spark, Vercel Hobby and Tauri are candidates, not verified configurations or approved dependencies. Existing Figma design coverage remains incomplete.
+
+## TV sign-in by phone (2026-12-28)
+- TV shows a one-time code and QR; the phone signs in (email or Google), confirms on #/tv/CODE, `/api/tv-token` returns a custom token for the same account, encrypted for the TV (`tvPairings/{code}`, 5 minutes, one answer).
+- Own pairing chosen over Google's device flow: the device flow covers only Google accounts and needs a client secret.
+- Needs Vercel env `FIREBASE_SIGNER_EMAIL` and `FIREBASE_SIGNER_KEY` (service account with no roles; never in the repository) and the published `firestore.rules`. Without the key the TV hides the option.
+- New dependency: `qrcode-generator` 2.0.4 (MIT).
