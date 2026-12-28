@@ -1,5 +1,5 @@
 /** TV app only: sign in by scanning a code with the phone. */
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import qrcode from 'qrcode-generator';
 import { useTranslation } from 'react-i18next';
 import type { AccountService } from '../account/service';
@@ -30,6 +30,15 @@ export function TvPairCard({ service, hasActiveSession }: { service: AccountServ
   const [ready, setReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<State>({ step: 'idle' });
+
+  // The remote's focus went to the form below while the code was being made: bring it back, so
+  // the whole code is on the screen.
+  const cancel = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (state.step !== 'code') return;
+    cancel.current?.focus({ preventScroll: true });
+    cancel.current?.closest('section')?.scrollIntoView({ block: 'nearest' });
+  }, [state.step]);
 
   useEffect(() => {
     let cancelled = false;
@@ -126,6 +135,19 @@ export function TvPairCard({ service, hasActiveSession }: { service: AccountServ
             <p className="muted" role="status">
               {t('ui.tvLink.tv.waiting')}
             </p>
+            <div className="row">
+              <button
+                ref={cancel}
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  setAttempt(0);
+                  setState({ step: 'idle' });
+                }}
+              >
+                {t('ui.tvLink.phone.cancel')}
+              </button>
+            </div>
           </div>
         </div>
       ) : (

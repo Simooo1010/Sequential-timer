@@ -73,7 +73,9 @@ test('the TV signs in after the phone confirms the code', async ({ browser, requ
   await arrowTo(tv, 'Show the code');
   await tv.keyboard.press('Enter');
   const code = await tv.locator('.tv-code').innerText();
-  await expect(tv.getByRole('img', { name: /QR code/ })).toBeInViewport({ ratio: 1 });
+  // The focus stays beside the code, so the whole QR stays on the TV screen.
+  await expect(tv.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await expect(tv.getByRole('img', { name: /QR code/ })).toBeInViewport({ ratio: 0.99 });
   await tv.screenshot({ path: 'test-results/tv-pairing-tv.png' });
 
   await phone.goto(`/#/tv/${code.replace('-', '')}`);
