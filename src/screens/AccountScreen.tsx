@@ -12,9 +12,10 @@ import { exportToFile } from '../features/backup/exportData';
 import { SyncSection } from '../sync/SyncSection';
 import { DeleteAccountSection } from '../account/DeleteAccountSection';
 import { currentRuntime } from '../platform/runtime';
+import { isTv } from '../tv/detect';
 
-/** Google works on the web (popup) and in the Windows app (system browser). */
-const googleAvailable = (): boolean => true;
+/** Google works on the web (popup) and in the Windows app (system browser), not in the TV app's WebView. */
+const googleAvailable = (): boolean => !isTv();
 
 type Note = { tone: 'ok' | 'error'; text: string } | null;
 

@@ -1,0 +1,80 @@
+/*
+ * TV app only: every rule is scoped to html[data-tv], set in main.tsx.
+ * A 1280x720 TV is about 960x540 CSS px, seen from a sofa.
+ */
+html[data-tv] :focus-visible,
+html[data-tv] :focus {
+  outline: 4px solid var(--ring);
+  outline-offset: 3px;
+}
+html[data-tv] #main:focus {
+  outline: none;
+}
+html[data-tv] button,
+html[data-tv] a,
+html[data-tv] input {
+  scroll-margin: 40px;
+}
+/* The drag handle and hover-only seams have no use with a remote: the step editor sets the time. */
+html[data-tv] .pgrip,
+html[data-tv] .skip-link {
+  display: none;
+}
+html[data-tv] .lab,
+html[data-tv] .small,
+html[data-tv] .stage-label,
+html[data-tv] .dock-side .dur,
+html[data-tv] .fv-ends {
+  font-size: 17px;
+}
+
+/* Running step: the timer and the controls fit on one screen. */
+html[data-tv] .fv.fv-tape .fv-note {
+  display: none;
+}
+html[data-tv] .ah {
+  padding-block: 8px;
+}
+html[data-tv] .fv.fv-tape {
+  padding-block: 6px;
+  gap: 8px;
+}
+html[data-tv] .fv.fv-tape .stage {
+  height: 250px;
+  min-height: 0;
+  flex: none;
+}
+html[data-tv] .fv.fv-tape .stage .title {
+  font-size: 34px;
+}
+html[data-tv] .fv.fv-tape .stage .cd {
+  font-size: 140px;
+  line-height: 1;
+}
+html[data-tv] .fv.fv-tape .stage .cd.cd-long {
+  font-size: 116px;
+}
+html[data-tv] .fv.fv-tape .fv-info {
+  display: none;
+}
+html[data-tv] .fv.fv-tape .dock {
+  gap: 8px;
+}
+
+/* Between steps: "Start next" stays on the screen. */
+html[data-tv] .handoff.stack.lg {
+  gap: 8px;
+}
+html[data-tv] .handoff .split-col {
+  padding-block: 10px;
+  gap: 4px;
+}
+html[data-tv] .handoff .h1 {
+  font-size: 30px;
+}
+html[data-tv] .handoff .tape-mid .tape-row {
+  height: 44px;
+}
+html[data-tv] .handoff .tb {
+  min-height: 0;
+}
