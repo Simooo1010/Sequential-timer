@@ -13,6 +13,7 @@ import { SyncSection } from '../sync/SyncSection';
 import { DeleteAccountSection } from '../account/DeleteAccountSection';
 import { currentRuntime } from '../platform/runtime';
 import { isTv } from '../tv/detect';
+import { TvPairCard } from '../tv/TvPairCard';
 
 /** Google works on the web (popup) and in the Windows app (system browser), not in the TV app's WebView. */
 const googleAvailable = (): boolean => !isTv();
@@ -53,6 +54,7 @@ export function AccountScreen() {
       content = (
         <>
           <NoteBanner note={deletedNote} />
+          {isTv() && <TvPair service={account.service} />}
           <SignInForm service={account.service} />
         </>
       );
@@ -91,6 +93,10 @@ function NoteBanner({ note }: { note: Note }) {
   );
 }
 
+function TvPair({ service }: { service: AccountService }) {
+  return <TvPairCard service={service} hasActiveSession={useActiveSessionCheck()} />;
+}
+
 /** True when a session is in progress on this device: switching accounts would hide it. */
 function useActiveSessionCheck(): () => boolean {
   const storage = useStorage();
@@ -109,7 +115,7 @@ function useActiveSessionCheck(): () => boolean {
   return () => active.current;
 }
 
-function SignInForm({ service }: { service: AccountService }) {
+export function SignInForm({ service }: { service: AccountService }) {
   const { t } = useTranslation();
   const id = useId();
   const [mode, setMode] = useState<'sign-in' | 'sign-up' | 'reset'>('sign-in');

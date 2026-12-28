@@ -2762,3 +2762,21 @@ textarea.inp {
     width: 100%;
   }
 }
+
+/* TV sign-in code: big on the TV and on the phone confirmation. */
+.tv-code {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+.tv-pair-code {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+.tv-qr {
+  width: 220px;
+  height: 220px;
+  flex: none;
+}

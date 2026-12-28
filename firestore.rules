@@ -136,6 +136,30 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    // TV sign-in confirmed on the phone. The TV (not signed in) creates the document under a
+    // one-time code with its public key. One verified user can answer once, within 5 minutes,
+    // with a token encrypted for that key. Reading needs the exact code; listing is denied.
+    match /tvPairings/{code} {
+      allow get, delete: if true;
+      allow create: if code.matches('^[2-9A-HJ-NP-Z]{8}$')
+        && request.resource.data.keys().hasOnly(['pub', 'createdAt'])
+        && request.resource.data.keys().hasAll(['pub', 'createdAt'])
+        && request.resource.data.pub is string
+        && request.resource.data.pub.matches('^[A-Za-z0-9_-]{87}$')
+        && request.resource.data.createdAt == request.time;
+      allow update: if request.auth != null
+        && request.auth.token.email_verified == true
+        && !('box' in resource.data)
+        && request.time < resource.data.createdAt + duration.value(5, 'm')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['box', 'uid', 'answeredAt'])
+        && request.resource.data.keys().hasAll(['box', 'uid', 'answeredAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.answeredAt == request.time
+        && request.resource.data.box is string
+        && request.resource.data.box.matches('^v1[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+$')
+        && request.resource.data.box.size() <= 4000;
+    }
+
     match /users/{uid}/{collection}/{recordId} {
       allow read: if signedInAs(uid)
         && collection in ['sequences', 'sessions', 'drafts'];

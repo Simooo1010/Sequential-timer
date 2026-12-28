@@ -9,6 +9,7 @@ import { PlanningScreen } from '../features/planning/PlanningScreen';
 import { SessionScreen } from '../features/session/SessionScreen';
 import { ImportScreen } from '../features/starter/ImportScreen';
 import { DesktopSignIn } from '../screens/DesktopSignIn';
+import { TvLinkScreen } from '../screens/TvLinkScreen';
 import { CompactScreen } from '../features/session/CompactScreen';
 
 /**
@@ -21,6 +22,8 @@ export function createAppRouter() {
     { path: 'compact', element: <CompactScreen /> },
     // Opened in the system browser by the Windows app to sign in with Google (no header or navigation).
     { path: 'desktop-signin', element: <DesktopSignIn /> },
+    // Opened on the phone to sign in the TV app (no header or navigation).
+    { path: 'tv/:code?', element: <TvLinkScreen /> },
     {
       element: <AppShell />,
       children: [
