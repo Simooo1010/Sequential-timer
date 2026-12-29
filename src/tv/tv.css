@@ -44,8 +44,17 @@ html[data-tv] .fv.fv-tape .stage {
   min-height: 0;
   flex: none;
 }
+/* Label, one-line name and countdown fit inside the stage: nothing is cut at the top. */
+html[data-tv] .fv.fv-tape .stage .stage-layer {
+  padding-block: 6px;
+  gap: 4px;
+}
 html[data-tv] .fv.fv-tape .stage .title {
   font-size: 34px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 html[data-tv] .fv.fv-tape .stage .cd {
   font-size: 140px;

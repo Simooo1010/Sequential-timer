@@ -72,6 +72,13 @@ test('the TV signs in after the phone confirms the code', async ({ browser, requ
   await expect(tv.getByRole('button', { name: 'Show the code' })).toBeVisible();
   await arrowTo(tv, 'Show the code');
   await tv.keyboard.press('Enter');
+  // Back closes the code box at the first press; the screen stays.
+  await expect(tv.locator('.tv-code')).toBeVisible();
+  expect(await tv.evaluate(() => window.stepClockTvBack?.())).toBe(true);
+  await expect(tv.locator('.tv-code')).toHaveCount(0);
+  await expect(tv).toHaveURL(/#\/account$/);
+  await arrowTo(tv, 'Show the code');
+  await tv.keyboard.press('Enter');
   const code = await tv.locator('.tv-code').innerText();
   // The focus stays beside the code, so the whole QR stays on the TV screen.
   await expect(tv.getByRole('button', { name: 'Cancel' })).toBeFocused();

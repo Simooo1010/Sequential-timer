@@ -182,7 +182,7 @@ export function ActivityEditor({
       </div>
 
       <div className="row end mstack">
-        <button type="button" className="btn btn-ghost" onClick={onCancel}>
+        <button type="button" className="btn btn-ghost" data-tv-back onClick={onCancel}>
           {t('ui.planning.editor.cancel')}
         </button>
         <button type="submit" className="btn btn-primary">

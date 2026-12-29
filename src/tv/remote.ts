@@ -74,12 +74,17 @@ function move(direction: Direction): void {
     focusPrimary();
     return;
   }
-  const list = candidates(scope).filter((el) => el !== from);
-  const i = nextIndex(from.getBoundingClientRect(), list.map((el) => el.getBoundingClientRect()), direction);
-  const target = i === null ? undefined : list[i];
+  const all = candidates(scope).filter((el) => el !== from);
+  const pick = (list: HTMLElement[]) => {
+    const i = nextIndex(from.getBoundingClientRect(), list.map((el) => el.getBoundingClientRect()), direction);
+    return i === null ? undefined : list[i];
+  };
+  // The floating mini player is over the page, not in it: only when the page has nothing that way.
+  const target = pick(all.filter((el) => !el.closest('.mini'))) ?? pick(all);
   if (target) focus(target);
-  // Nothing further that way: scroll, so text past the last control can be read.
-  else if (direction === 'up' || direction === 'down') window.scrollBy({ top: direction === 'down' ? 160 : -160 });
+  // Nothing further that way: scroll, so text past the last control can be read. An open menu
+  // stays where it is.
+  else if ((direction === 'up' || direction === 'down') && !openMenu()) window.scrollBy({ top: direction === 'down' ? 160 : -160 });
 }
 
 /** True when the focused control needs this arrow itself. */
@@ -128,9 +133,10 @@ export function handleBack(): boolean {
     target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     return true;
   }
-  const el = document.activeElement;
-  if (isTextField(el) && el.getAttribute('inputmode') !== 'none') {
-    el.setAttribute('inputmode', 'none');
+  // An open panel (step editor, pairing code, ...) marks its own close button.
+  const close = Array.from(document.querySelectorAll<HTMLElement>('[data-tv-back]')).find(usable);
+  if (close) {
+    close.click();
     return true;
   }
   // Every screen but the dashboard goes back to the dashboard; a running session keeps running.
